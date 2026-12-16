@@ -99,9 +99,8 @@ const conditionals = (e: Eidolon, withContent: boolean): CharacterConditionalsCo
     crBuff: true,
     atkToCdConversion: true,
     teamDmgBuff: true,
-    e1Buffs: true,
-    e2AtkBuff: true,
-    e2AdditionalDmg: true,
+    e1TrueDmg: true,
+    e2Buffs: true,
     e4Buffs: true,
     e6ResPen: true,
   }
@@ -151,24 +150,17 @@ const conditionals = (e: Eidolon, withContent: boolean): CharacterConditionalsCo
       text: 'Team DMG buff',
       content: betaContent,
     },
-    e1Buffs: {
-      id: 'e1Buffs',
+    e1TrueDmg: {
+      id: 'e1TrueDmg',
       formItem: 'switch',
-      text: 'E1 Buffs',
+      text: 'E1 Basic True DMG',
       content: betaContent,
       disabled: e < 1,
     },
-    e2AtkBuff: {
-      id: 'e2AtkBuff',
+    e2Buffs: {
+      id: 'e2Buffs',
       formItem: 'switch',
-      text: 'E2 ATK buff',
-      content: betaContent,
-      disabled: e < 2,
-    },
-    e2AdditionalDmg: {
-      id: 'e2AdditionalDmg',
-      formItem: 'switch',
-      text: 'E2 Additional DMG buff',
+      text: 'E2 Buffs',
       content: betaContent,
       disabled: e < 2,
     },
@@ -194,8 +186,8 @@ const conditionals = (e: Eidolon, withContent: boolean): CharacterConditionalsCo
     ultZone: true,
     syncopationStacks: 10,
     teamDmgBuff: true,
-    e1Buffs: true,
-    e2AtkBuff: true,
+    e1TrueDmg: true,
+    e2Buffs: true,
     e6ResPen: true,
   }
 
@@ -212,8 +204,8 @@ const conditionals = (e: Eidolon, withContent: boolean): CharacterConditionalsCo
     ultZone: content.ultZone,
     syncopationStacks: content.syncopationStacks,
     teamDmgBuff: content.teamDmgBuff,
-    e1Buffs: content.e1Buffs,
-    e2AtkBuff: content.e2AtkBuff,
+    e1TrueDmg: content.e1TrueDmg,
+    e2Buffs: content.e2Buffs,
     e6ResPen: content.e6ResPen,
   }
 
@@ -282,7 +274,7 @@ const conditionals = (e: Eidolon, withContent: boolean): CharacterConditionalsCo
             HitDefinitionBuilder.linearBuff()
               .buffStat(StatKey.ATK)
               .sourceStat(StatKey.ATK)
-              .scaling(r.skillAtkBuff ? skillAtkScaling + ((e >= 2 && r.e2AtkBuff) ? 0.12 : 0) : 0)
+              .scaling(r.skillAtkBuff ? skillAtkScaling + ((e >= 2 && r.e2Buffs) ? 0.12 : 0) : 0)
               .flat(r.skillAtkBuff ? skillAtkFlat : 0)
               .build(),
           ],
@@ -300,35 +292,26 @@ const conditionals = (e: Eidolon, withContent: boolean): CharacterConditionalsCo
 
       // Trace CR buff (+50%)
       x.buff(StatKey.CR, r.crBuff ? 0.50 : 0, x.source(SOURCE_TRACE))
-
-      // E2 Additional DMG boost (+80%)
-      x.buff(
-        StatKey.BOOST,
-        (e >= 2 && r.e2AdditionalDmg && r.ultZone) ? 0.80 : 0,
-        x.target(AstraYaoEntities.AstraYao).damageType(DamageTag.ADDITIONAL).source(SOURCE_E2),
-      )
     },
     precomputeMutualEffectsContainer: (x: ComputedStatsContainer, action: OptimizerAction, context: OptimizerContext) => {
       const m = action.characterConditionals as Conditionals<typeof teammateContent>
-      const syncopationBoost = talentDmgPerStack * m.syncopationStacks
 
       // Ult vulnerability
       x.buff(StatKey.VULNERABILITY, m.ultZone ? ultVulnerability : 0, x.targets(TargetTag.FullTeam).source(SOURCE_ULT))
 
-      // Talent Basic DMG boost; E1 + Zone applies to all damage
-      if (e >= 1 && m.e1Buffs && m.ultZone) {
-        x.buff(
-          StatKey.BOOST,
-          syncopationBoost,
-          x.targets(TargetTag.FullTeam).source(SOURCE_TALENT),
-        )
-      } else {
-        x.buff(
-          StatKey.BOOST,
-          syncopationBoost,
-          x.targets(TargetTag.FullTeam).damageType(DamageTag.BASIC).source(SOURCE_TALENT),
-        )
-      }
+      // Talent Basic DMG boost
+      x.buff(
+        StatKey.BOOST,
+        talentDmgPerStack * m.syncopationStacks,
+        x.targets(TargetTag.FullTeam).damageType(DamageTag.BASIC).source(SOURCE_TALENT),
+      )
+
+      // E2 team CD per stack (+4%, max 40%)
+      x.buff(
+        StatKey.CD,
+        (e >= 2 && m.e2Buffs) ? Math.min(0.40, 0.04 * m.syncopationStacks) : 0,
+        x.targets(TargetTag.FullTeam).source(SOURCE_E2),
+      )
 
       // Trace team DMG boost (+40%)
       x.buff(
@@ -337,11 +320,11 @@ const conditionals = (e: Eidolon, withContent: boolean): CharacterConditionalsCo
         x.targets(TargetTag.FullTeam).source(SOURCE_TRACE),
       )
 
-      // E1 team DEF PEN per stack (+1.5%)
+      // E1 True damage (+24% for basic attack damage)
       x.buff(
-        StatKey.DEF_PEN,
-        (e >= 1 && m.e1Buffs) ? m.syncopationStacks * 0.015 : 0,
-        x.targets(TargetTag.FullTeam).source(SOURCE_E1),
+        StatKey.TRUE_DMG_MODIFIER,
+        (e >= 1 && m.e1TrueDmg) ? 0.24 : 0,
+        x.targets(TargetTag.FullTeam).damageType(DamageTag.BASIC).source(SOURCE_E1),
       )
 
       // E6 team RES PEN (+20%)
@@ -353,7 +336,7 @@ const conditionals = (e: Eidolon, withContent: boolean): CharacterConditionalsCo
     },
     precomputeTeammateEffectsContainer: (x: ComputedStatsContainer, action: OptimizerAction, context: OptimizerContext) => {
       const t = action.characterConditionals as Conditionals<typeof teammateContent>
-      const derivedAtk = t.skillAtkBuff ? t.teammateATKValue * (skillAtkScaling + ((e >= 2 && t.e2AtkBuff) ? 0.12 : 0)) : 0
+      const derivedAtk = t.skillAtkBuff ? t.teammateATKValue * (skillAtkScaling + ((e >= 2 && t.e2Buffs) ? 0.12 : 0)) : 0
       const flatAtk = t.skillAtkBuff ? skillAtkFlat : 0
 
       // Skill team ATK buff
@@ -377,13 +360,13 @@ const conditionals = (e: Eidolon, withContent: boolean): CharacterConditionalsCo
         },
         effect: function(x: ComputedStatsContainer, action: OptimizerAction, context: OptimizerContext) {
           const r = action.characterConditionals as Conditionals<typeof content>
-          const ratio = skillAtkScaling + ((e >= 2 && r.e2AtkBuff) ? 0.12 : 0)
+          const ratio = skillAtkScaling + ((e >= 2 && r.e2Buffs) ? 0.12 : 0)
 
           dynamicStatConversionContainer(Stats.ATK, Stats.ATK, this, x, action, context, SOURCE_SKILL, (convertibleValue) => convertibleValue * ratio)
         },
         gpu: function(action: OptimizerAction, context: OptimizerContext) {
           const r = action.characterConditionals as Conditionals<typeof content>
-          const ratio = skillAtkScaling + ((e >= 2 && r.e2AtkBuff) ? 0.12 : 0)
+          const ratio = skillAtkScaling + ((e >= 2 && r.e2Buffs) ? 0.12 : 0)
 
           return gpuDynamicStatConversion(Stats.ATK, Stats.ATK, this, action, context, `convertibleValue * ${ratio}`, wgslTrue(r.skillAtkBuff))
         },
