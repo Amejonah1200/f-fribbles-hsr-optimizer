@@ -83,7 +83,7 @@ export const RecentRelicCard = memo((props: RelicCardProps) => {
           score,
           isSelected: id === scoringCharacter,
           icon: Assets.getCharacterAvatarById(id),
-          equipPotentialDiff: isRecon ? computeEquipPotentialDiff(relic, id, score) : null,
+          equipPotentialDiff: computeEquipPotentialDiff(relic, id, score),
         }
       })
       .sort((a, b) => {
