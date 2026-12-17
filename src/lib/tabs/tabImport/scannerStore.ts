@@ -76,6 +76,9 @@ type ScannerState = {
 
   // Array of relic IDs for any ongoing relic recon, these IDs are stable throughout the event
   reconRelics: Array<Relic['id']>,
+
+  // The relic currently displayed in the relic box during an ongoing relic recon, if any
+  reconBoxRelic: BoxRelic | null,
 }
 
 type ScannerActions = {
@@ -136,6 +139,9 @@ type PrivateScannerActions = {
 
   // Add a relic id to the relicRecon id list
   addReconRelic: (id: Relic['id']) => void,
+
+  // Set the relic box relic for an ongoing relic recon, or null once the recon is finished
+  setReconBoxRelic: (relic: BoxRelic | null) => void,
 }
 
 export type ScannerStore =
@@ -169,6 +175,8 @@ export const usePrivateScannerState = createTabAwareStore<ScannerStore>((set, ge
   activatedBuffs: {},
 
   reconRelics: [],
+
+  reconBoxRelic: null,
 
   setWebsocketUrl: (websocketUrl: string) => {
     set({ websocketUrl })
@@ -256,6 +264,7 @@ export const usePrivateScannerState = createTabAwareStore<ScannerStore>((set, ge
       gachaFunds: null,
       activatedBuffs: {},
       lastScanData: null,
+      reconBoxRelic: null,
     }),
 
   updateInitialScan: (data: ScannerParserJson) =>
@@ -401,6 +410,9 @@ export const usePrivateScannerState = createTabAwareStore<ScannerStore>((set, ge
     }),
   addReconRelic: (id) => {
     set({ reconRelics: [...get().reconRelics, id] })
+  },
+  setReconBoxRelic: (relic) => {
+    set({ reconBoxRelic: relic })
   },
 }))
 
