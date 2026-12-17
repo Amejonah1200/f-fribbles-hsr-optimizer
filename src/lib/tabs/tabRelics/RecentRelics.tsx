@@ -80,8 +80,9 @@ export const RecentRelics = memo(() => {
           style={{
             display: 'flex',
             gap: 4,
-            padding: 4,
-            border: `2px solid ${RECON_BORDER_COLOR}`,
+            // outline is painted outside the box, so the pair stays aligned
+            // with the neighboring cards instead of being pushed out by a border
+            outline: `2px solid ${RECON_BORDER_COLOR}`,
             borderRadius: 'var(--radius-md)',
           }}
         >
