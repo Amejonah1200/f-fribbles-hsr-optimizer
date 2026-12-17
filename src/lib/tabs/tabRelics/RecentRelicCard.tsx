@@ -6,6 +6,10 @@ import {
 import chroma from 'chroma-js'
 import { buffedCharacters } from 'lib/importer/kelzFormatParser'
 import { RelicScorer } from 'lib/relics/scoring/relicScorer'
+import {
+  GRADE_CONFIG,
+  type ValidGrade,
+} from 'lib/relics/scoring/scoringConstants'
 import { Assets } from 'lib/rendering/assets'
 import { ScoringType } from 'lib/scoring/scoringConfig'
 import { getGameMetadata } from 'lib/state/gameMetadata'
@@ -98,6 +102,11 @@ export const RecentRelicCard = memo((props: RelicCardProps) => {
 
   const avgPotential = Math.floor(potentialScore?.averagePct ?? 0)
   const maxPotential = Math.floor(potentialScore?.bestPct ?? 0)
+
+  // A maxed-out relic has no upgrade rolls left, so its average and max potential
+  // are the same — the best-for rows collapse them into a single number
+  const gradeConfig = GRADE_CONFIG[relic.grade as ValidGrade]
+  const isMaxed = gradeConfig != null && relic.enhance >= gradeConfig.maxEnhance
 
   return (
     <div
@@ -210,8 +219,12 @@ export const RecentRelicCard = memo((props: RelicCardProps) => {
                           <Tooltip label={t('Tooltip') /* Average and maximum potential scores for this character */}>
                             <div className={classes.scoreText}>
                               <span style={{ color: getColorAtPercent(avgPct) }}>{avgPct}%</span>
-                              <span style={{ color: token.colorTextSecondary }}>/</span>
-                              <span style={{ color: getColorAtPercent(maxPct) }}>{maxPct}%</span>
+                              {!isMaxed && (
+                                <>
+                                  <span style={{ color: token.colorTextSecondary }}>/</span>
+                                  <span style={{ color: getColorAtPercent(maxPct) }}>{maxPct}%</span>
+                                </>
+                              )}
                             </div>
                           </Tooltip>
                         </div>
