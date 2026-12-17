@@ -15,7 +15,7 @@ function padArray<T>(array: T[], length: number, filler: T): T[] {
   return [...array, ...Array(length - array.length).fill(filler)]
 }
 
-const RECON_BORDER_COLOR = '#ffd700'
+const PAIR_BORDER_COLOR = '#ffd700'
 
 export const RecentRelics = memo(() => {
   const { focusCharacter: scoringCharacter, selectedRelicId, setSelectedRelicsIds } = useRelicsTabStore(
@@ -27,6 +27,8 @@ export const RecentRelics = memo(() => {
   )
   const recentRelicIDs = useScannerState((s) => s.recentRelics)
   const reconBoxRelic = useScannerState((s) => s.reconBoxRelic)
+  const rerollRelic = useScannerState((s) => s.rerollRelic)
+  const activatedBuffs = useScannerState((s) => s.activatedBuffs)
   const { allRelics, reconRelicIdByPart } = useRelicStore(useShallow((s) => ({
     allRelics: s.relicsById,
     reconRelicIdByPart: s.reconRelicIdByPart,
@@ -60,11 +62,24 @@ export const RecentRelics = memo(() => {
     const originalRelicId = reconRelicIdByPart[part]
     const originalRelic = originalRelicId ? allRelics[originalRelicId] : undefined
     if (!originalRelic) return null
-    return { originalRelic, incomingRelic: incomingReconRelic }
+    return { originalRelic, previewRelic: incomingReconRelic }
   }, [reconBoxRelic, incomingReconRelic, allRelics, reconRelicIdByPart])
 
-  // The recon pair occupies the first two slots, so only show the remaining recent relics
-  const visibleRelics = reconPair ? recentRelics.slice(2, 6) : recentRelics.slice(0, 6)
+  // While a relic reroll is pending, the original substats and the rerolled preview
+  // take over the first two slots of the recent relics row
+  const rerollPair = useMemo(() => {
+    if (!rerollRelic?.reroll_substats?.length) return null
+    const originalRelic = ReliquaryArchiverParser.parseRelic(rerollRelic, activatedBuffs, rerollRelic.substats)
+    const rerolledRelic = ReliquaryArchiverParser.parseRelic(rerollRelic, activatedBuffs, rerollRelic.reroll_substats)
+    if (!originalRelic || !rerolledRelic) return null
+    return { originalRelic, previewRelic: rerolledRelic }
+  }, [rerollRelic, activatedBuffs])
+
+  // A recon and a reroll can't happen at the same time, but recon wins if they overlap
+  const pair = reconPair ?? rerollPair
+
+  // The pair occupies the first two slots, so only show the remaining recent relics
+  const visibleRelics = pair ? recentRelics.slice(2, 6) : recentRelics.slice(0, 6)
 
   return (
     <div
@@ -75,32 +90,32 @@ export const RecentRelics = memo(() => {
         padding: '0px 10px 10px 10px',
       }}
     >
-      {reconPair && (
+      {pair && (
         <div
           style={{
             display: 'flex',
             gap: 4,
             // outline is painted outside the box, so the pair stays aligned
             // with the neighboring cards instead of being pushed out by a border
-            outline: `2px solid ${RECON_BORDER_COLOR}`,
+            outline: `2px solid ${PAIR_BORDER_COLOR}`,
             borderRadius: 'var(--radius-md)',
           }}
         >
           <RecentRelicCard
-            key={reconPair.originalRelic.id}
-            relic={reconPair.originalRelic}
-            isSelected={reconPair.originalRelic.id === selectedRelicId}
+            key={pair.originalRelic.id}
+            relic={pair.originalRelic}
+            isSelected={pair.originalRelic.id === selectedRelicId}
             scoringCharacter={scoringCharacter}
             setSelectedRelicID={setSelectedRelicID}
           />
           <RecentRelicCard
-            key='recon-incoming'
-            relic={reconPair.incomingRelic}
+            key='pair-preview'
+            relic={pair.previewRelic}
             scoringCharacter={scoringCharacter}
           />
         </div>
       )}
-      {padArray(visibleRelics, reconPair ? 4 : 6, undefined).map((relic, i) => (
+      {padArray(visibleRelics, pair ? 4 : 6, undefined).map((relic, i) => (
         <RecentRelicCard
           key={relic?.id ?? i}
           relic={relic}

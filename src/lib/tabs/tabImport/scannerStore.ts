@@ -79,6 +79,9 @@ type ScannerState = {
 
   // The relic currently displayed in the relic box during an ongoing relic recon, if any
   reconBoxRelic: BoxRelic | null,
+
+  // The relic with a pending substat reroll (reforge) detected by the scanner, if any
+  rerollRelic: V4ParserRelic | null,
 }
 
 type ScannerActions = {
@@ -142,6 +145,9 @@ type PrivateScannerActions = {
 
   // Set the relic box relic for an ongoing relic recon, or null once the recon is finished
   setReconBoxRelic: (relic: BoxRelic | null) => void,
+
+  // Set the relic with a pending reroll, or null once the reroll is resolved in game
+  setRerollRelic: (relic: V4ParserRelic | null) => void,
 }
 
 export type ScannerStore =
@@ -177,6 +183,8 @@ export const usePrivateScannerState = createTabAwareStore<ScannerStore>((set, ge
   reconRelics: [],
 
   reconBoxRelic: null,
+
+  rerollRelic: null,
 
   setWebsocketUrl: (websocketUrl: string) => {
     set({ websocketUrl })
@@ -265,6 +273,7 @@ export const usePrivateScannerState = createTabAwareStore<ScannerStore>((set, ge
       activatedBuffs: {},
       lastScanData: null,
       reconBoxRelic: null,
+      rerollRelic: null,
     }),
 
   updateInitialScan: (data: ScannerParserJson) =>
@@ -413,6 +422,9 @@ export const usePrivateScannerState = createTabAwareStore<ScannerStore>((set, ge
   },
   setReconBoxRelic: (relic) => {
     set({ reconBoxRelic: relic })
+  },
+  setRerollRelic: (relic) => {
+    set({ rerollRelic: relic })
   },
 }))
 
