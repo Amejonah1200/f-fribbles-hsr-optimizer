@@ -17,6 +17,7 @@ import {
   availableBanners,
   collapseThreeStar,
   POOL_GACHA_TYPES,
+  type ThreeStarRun,
   useWarpHistoryStore,
   type WarpHistoryPull,
   type WarpPullResult,
@@ -215,8 +216,8 @@ function HistoryBody() {
 
 function PoolSection({ pulls }: { pulls: WarpHistoryPull[] }) {
   const { t } = useTranslation('warpHistoryTab')
-  const { visible, collapsed } = collapseThreeStar(pulls)
-  const shown = visible.slice(0, MAX_ROWS_PER_POOL)
+  const lines = collapseThreeStar(pulls)
+  const shown = lines.slice(0, MAX_ROWS_PER_POOL)
 
   return (
     <Paper withBorder p={12}>
@@ -224,9 +225,9 @@ function PoolSection({ pulls }: { pulls: WarpHistoryPull[] }) {
         <Badge size='sm' variant='light'>
           {pulls.length}
         </Badge>
-        {shown.length < visible.length && (
+        {lines.length > shown.length && (
           <Text size='sm' c='dimmed'>
-            {t('ShowingLatest', { shown: shown.length, total: visible.length })}
+            {t('ShowingLatest', { shown: shown.length, total: pulls.length })}
           </Text>
         )}
       </Flex>
@@ -240,28 +241,37 @@ function PoolSection({ pulls }: { pulls: WarpHistoryPull[] }) {
           </Table.Tr>
         </Table.Thead>
         <Table.Tbody>
-          {shown.map((pull) => <PullRow key={pull.key} pull={pull} />)}
-          {collapsed > 0 && (
-            <Table.Tr>
-              <Table.Td c='dimmed'>
-                {new Date(pulls[pulls.length - 1].time).toLocaleDateString()}
-              </Table.Td>
-              <Table.Td c='dimmed'>
-                {t('Collapsed', { count: collapsed })}
-              </Table.Td>
-              <Table.Td>
-                <Text component='span' fw={600} c={RARITY_COLORS[3]}>
-                  3★
-                </Text>
-              </Table.Td>
-              <Table.Td c='dimmed'>
-                —
-              </Table.Td>
-            </Table.Tr>
+          {shown.map((line, index) =>
+            line.kind === 'pull'
+              ? <PullRow key={`${line.pull.key}-${index}`} pull={line.pull} />
+              : <RunRow key={`run-${index}`} run={line.run} />
           )}
         </Table.Tbody>
       </Table>
     </Paper>
+  )
+}
+
+function RunRow({ run }: { run: ThreeStarRun }) {
+  const { t } = useTranslation('warpHistoryTab')
+
+  return (
+    <Table.Tr>
+      <Table.Td c='dimmed'>
+        {new Date(run.time).toLocaleString()}
+      </Table.Td>
+      <Table.Td c='dimmed'>
+        {t('Collapsed', { times: run.count })}
+      </Table.Td>
+      <Table.Td>
+        <Text component='span' fw={600} c={RARITY_COLORS[3]}>
+          3★
+        </Text>
+      </Table.Td>
+      <Table.Td c='dimmed'>
+        —
+      </Table.Td>
+    </Table.Tr>
   )
 }
 

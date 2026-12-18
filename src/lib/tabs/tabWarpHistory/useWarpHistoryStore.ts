@@ -189,19 +189,49 @@ export function availableBanners(pulls: WarpHistoryPull[], pool: number | null):
   return [...banners].sort((a, b) => a - b)
 }
 
-// 3★ items make up most of a history, so only the newest ones stay as rows; the older ones fold
-// into a single count row and the pulls worth looking at stay in view
+// 3★ items make up most of a history, so only the newest ones stay as rows; each older stretch of
+// 3★ pulls folds into a marker at its spot in the timeline, showing how many were missed
 const MAX_VISIBLE_THREE_STAR = 20
 
-/** Splits a pool's pulls into the rows to show and how many older 3★ pulls folded away */
-export function collapseThreeStar(pulls: WarpHistoryPull[]): { visible: WarpHistoryPull[], collapsed: number } {
-  let seenThreeStar = 0
-  const visible = pulls.filter((pull) => {
-    if (pull.rarity !== 3) return true
-    seenThreeStar += 1
-    return seenThreeStar <= MAX_VISIBLE_THREE_STAR
-  })
-  return { visible, collapsed: pulls.length - visible.length }
+/** A stretch of consecutive 3★ pulls, folded into a single marker row */
+export type ThreeStarRun = {
+  /** The time of the run's newest pull */
+  time: number,
+  count: number,
+}
+
+/** One row of a pool's table: a pull, or a run of folded 3★ pulls */
+export type PullLine = { kind: 'pull', pull: WarpHistoryPull } | { kind: 'run', run: ThreeStarRun }
+
+/** Lays out a pool's newest-first pulls: the newest 20 3★ stay as rows, older runs fold into markers */
+export function collapseThreeStar(pulls: WarpHistoryPull[]): PullLine[] {
+  const lines: PullLine[] = []
+  let keptThreeStar = 0
+  let run: ThreeStarRun | null = null
+
+  const closeRun = () => {
+    if (run) {
+      lines.push({ kind: 'run', run })
+      run = null
+    }
+  }
+
+  for (const pull of pulls) {
+    if (pull.rarity === 3) {
+      if (keptThreeStar < MAX_VISIBLE_THREE_STAR) {
+        closeRun()
+        keptThreeStar += 1
+        lines.push({ kind: 'pull', pull })
+        continue
+      }
+      run = run ? { time: run.time, count: run.count + 1 } : { time: pull.time, count: 1 }
+      continue
+    }
+    closeRun()
+    lines.push({ kind: 'pull', pull })
+  }
+  closeRun()
+  return lines
 }
 
 /** What the optimizer's game data knows of a warp item, for placeholders appended from events */

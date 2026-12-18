@@ -4,6 +4,7 @@ import {
   mergePulls,
   parsePullsCsv,
   poolOfGachaId,
+  type ThreeStarRun,
   type WarpHistoryPull,
 } from 'lib/tabs/tabWarpHistory/useWarpHistoryStore'
 import {
@@ -167,31 +168,52 @@ describe('mergePulls', () => {
 })
 
 describe('collapseThreeStar', () => {
-  it('keeps every non-3★ pull and the newest twenty 3★ pulls', () => {
+  it('keeps every non-3★ pull and the newest twenty 3★ pulls as rows', () => {
     const pulls = [
       makePull({ key: 'four', rarity: 4 }),
       ...Array.from({ length: 25 }, (_, i) => makePull({ key: `three-${i}`, rarity: 3 })),
       makePull({ key: 'five', rarity: 5 }),
     ]
 
-    const { visible, collapsed } = collapseThreeStar(pulls)
+    const lines = collapseThreeStar(pulls)
 
-    expect(collapsed).toBe(5)
-    expect(visible).toHaveLength(22) // the 4★, the 5★, and twenty 3★
-    const keys = visible.map((pull) => pull.key)
-    expect(keys).toContain('four')
-    expect(keys).toContain('five')
-    expect(keys).toContain('three-0')
-    expect(keys).not.toContain('three-24')
+    const pullKeys = lines.filter((line) => line.kind === 'pull').map((line) => line.pull.key)
+    expect(pullKeys).toHaveLength(22) // the 4★, the 5★, and twenty 3★
+    expect(pullKeys).toContain('four')
+    expect(pullKeys).toContain('five')
+    expect(pullKeys).toContain('three-0')
+    expect(pullKeys).not.toContain('three-24')
+  })
+
+  it('marks each older stretch of 3★ where it happened', () => {
+    const pulls = [
+      ...Array.from({ length: 21 }, (_, i) => makePull({ key: `three-${i}`, rarity: 3, time: 30000 - i })),
+      makePull({ key: 'four', rarity: 4, time: 9000 }),
+      ...Array.from({ length: 3 }, (_, i) => makePull({ key: `old-${i}`, rarity: 3, time: 8000 - i * 1000 })),
+    ]
+
+    const lines = collapseThreeStar(pulls)
+
+    const signature = lines.map((line) => line.kind === 'pull' ? line.pull.key : `run:${line.run.count}`)
+    expect(signature).toEqual([
+      ...Array.from({ length: 20 }, (_, i) => `three-${i}`),
+      'run:1',
+      'four',
+      'run:3',
+    ])
+
+    const runs = lines.filter((line): line is { kind: 'run', run: ThreeStarRun } => line.kind === 'run')
+    // Each marker carries its stretch's newest pull time
+    expect(runs.map((line) => line.run.time)).toEqual([29980, 8000])
   })
 
   it('folds nothing when there are twenty 3★ pulls or fewer', () => {
     const pulls = Array.from({ length: 20 }, (_, i) => makePull({ key: `three-${i}`, rarity: 3 }))
-    expect(collapseThreeStar(pulls)).toEqual({ visible: pulls, collapsed: 0 })
+    expect(collapseThreeStar(pulls)).toEqual(pulls.map((pull) => ({ kind: 'pull', pull })))
   })
 
   it('handles an empty pool', () => {
-    expect(collapseThreeStar([])).toEqual({ visible: [], collapsed: 0 })
+    expect(collapseThreeStar([])).toEqual([])
   })
 })
 
