@@ -12,6 +12,8 @@ import {
   Tabs,
   Text,
 } from '@mantine/core'
+import { getCharacterConfig } from 'lib/conditionals/resolver/characterConfigRegistry'
+import { Assets } from 'lib/rendering/assets'
 import { useScannerState } from 'lib/tabs/tabImport/ScannerWebsocketClient'
 import {
   availableBanners,
@@ -28,6 +30,8 @@ import {
   useMemo,
 } from 'react'
 import { useTranslation } from 'react-i18next'
+import iconClasses from 'style/icons.module.css'
+import { type CharacterId } from 'types/character'
 
 /** How many of a pool's newest pulls a section shows, to keep large histories light */
 const MAX_ROWS_PER_POOL = 200
@@ -277,6 +281,9 @@ function RunRow({ run }: { run: ThreeStarRun }) {
 
 function PullRow({ pull }: { pull: WarpHistoryPull }) {
   const { t } = useTranslation('warpHistoryTab')
+  // Character pulls resolve through the character registry; light cones have no entry, so they
+  // stay as plain text
+  const characterConfig = getCharacterConfig(String(pull.itemId) as CharacterId)
 
   return (
     <Table.Tr>
@@ -284,7 +291,12 @@ function PullRow({ pull }: { pull: WarpHistoryPull }) {
         {new Date(pull.time).toLocaleString()}
       </Table.Td>
       <Table.Td>
-        {pull.name}
+        <Flex gap={6} align='center'>
+          {characterConfig && <img src={Assets.getCharacterAvatarById(String(pull.itemId))} className={iconClasses.icon20} />}
+          <Text component='span' c={characterConfig?.display.showcaseColor}>
+            {pull.name}
+          </Text>
+        </Flex>
       </Table.Td>
       <Table.Td>
         {pull.rarity > 0
