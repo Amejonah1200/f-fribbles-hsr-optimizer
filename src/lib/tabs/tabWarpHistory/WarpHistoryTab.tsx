@@ -57,6 +57,12 @@ const RESULT_KEYS: Record<WarpPullResult, string> = {
   guaranteed: 'Results.Guaranteed',
 }
 
+const RESULT_COLORS: Record<WarpPullResult, string> = {
+  won: 'yellow',
+  lost: 'red',
+  guaranteed: 'green',
+}
+
 const RARITY_OPTIONS = [5, 4, 3].map((rarity) => ({ value: String(rarity), label: `${rarity}★` }))
 
 export function WarpHistoryTab() {
@@ -308,7 +314,13 @@ function PullRow({ pull }: { pull: WarpHistoryPull }) {
           : '—'}
       </Table.Td>
       <Table.Td>
-        {pull.result ? t(RESULT_KEYS[pull.result]) : '—'}
+        {pull.result
+          ? (
+            <Text component='span' fw={600} c={RESULT_COLORS[pull.result]}>
+              {t(RESULT_KEYS[pull.result])}
+            </Text>
+          )
+          : '—'}
       </Table.Td>
     </Table.Tr>
   )
