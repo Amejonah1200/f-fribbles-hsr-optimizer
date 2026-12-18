@@ -180,6 +180,30 @@ export function mergePulls(server: WarpHistoryPull[], previous: WarpHistoryPull[
   return merged
 }
 
+/** Banners the history has under the given pool. A null pool means every pool */
+export function availableBanners(pulls: WarpHistoryPull[], pool: number | null): number[] {
+  const banners = new Set<number>()
+  for (const pull of pulls) {
+    if (pool == null || pull.gachaType === pool) banners.add(pull.gachaId)
+  }
+  return [...banners].sort((a, b) => a - b)
+}
+
+// 3★ items make up most of a history, so only the newest ones stay as rows; the older ones fold
+// into a single count row and the pulls worth looking at stay in view
+const MAX_VISIBLE_THREE_STAR = 20
+
+/** Splits a pool's pulls into the rows to show and how many older 3★ pulls folded away */
+export function collapseThreeStar(pulls: WarpHistoryPull[]): { visible: WarpHistoryPull[], collapsed: number } {
+  let seenThreeStar = 0
+  const visible = pulls.filter((pull) => {
+    if (pull.rarity !== 3) return true
+    seenThreeStar += 1
+    return seenThreeStar <= MAX_VISIBLE_THREE_STAR
+  })
+  return { visible, collapsed: pulls.length - visible.length }
+}
+
 /** What the optimizer's game data knows of a warp item, for placeholders appended from events */
 function knownItem(itemId: number): { name: string, rarity: number } | null {
   const id = String(itemId)
@@ -195,6 +219,12 @@ type WarpHistoryState = {
   pulls: WarpHistoryPull[],
   loading: boolean,
   error: string | null,
+  /** The pool the tab shows, as null until the history arrives or a pool is picked */
+  activePool: number | null,
+  /** The one banner to narrow to, when a specific banner's pulls are picked out */
+  bannerFilter: number | null,
+  /** Rarities to show pulls of. Empty means every rarity */
+  rarityFilter: number[],
 }
 
 type WarpHistoryActions = {
@@ -204,6 +234,14 @@ type WarpHistoryActions = {
   appendGachaResult: (data: GachaResultData) => void,
   /** Drops everything, as when the scanner goes away */
   clear: () => void,
+  /** Switches to the given pool, dropping the banner pick if it no longer fits */
+  setActivePool: (pool: number | null) => void,
+  /** Narrows to the one banner, as null for every banner */
+  setBannerFilter: (banner: number | null) => void,
+  /** Narrows to the given rarities. Empty means every rarity */
+  setRarityFilter: (rarities: number[]) => void,
+  /** Back to showing everything */
+  clearFilters: () => void,
 }
 
 let fetching = false
@@ -213,6 +251,9 @@ export const useWarpHistoryStore = createTabAwareStore<WarpHistoryState & WarpHi
   pulls: [],
   loading: false,
   error: null,
+  activePool: null,
+  bannerFilter: null,
+  rarityFilter: [],
 
   fetchPulls: async (baseUrl, uid) => {
     if (fetching) return
@@ -230,9 +271,11 @@ export const useWarpHistoryStore = createTabAwareStore<WarpHistoryState & WarpHi
       if (!response.ok) {
         // The bridge explains its failures in the body; carry them through so the tab shows why
         const detail = (await response.text()).trim()
-        throw new Error(detail
-          ? `the archiver answered ${response.status}: ${detail}`
-          : `the archiver answered ${response.status}`)
+        throw new Error(
+          detail
+            ? `the archiver answered ${response.status}: ${detail}`
+            : `the archiver answered ${response.status}`,
+        )
       }
       const server = parsePullsCsv(await response.text())
       set({ pulls: mergePulls(server, get().pulls), loading: false })
@@ -274,4 +317,18 @@ export const useWarpHistoryStore = createTabAwareStore<WarpHistoryState & WarpHi
   },
 
   clear: () => set({ pulls: [], loading: false, error: null }),
+
+  setActivePool: (pool) =>
+    set((s) => ({
+      activePool: pool,
+      bannerFilter: s.bannerFilter != null && availableBanners(s.pulls, pool).includes(s.bannerFilter)
+        ? s.bannerFilter
+        : null,
+    })),
+
+  setBannerFilter: (banner) => set({ bannerFilter: banner }),
+
+  setRarityFilter: (rarities) => set({ rarityFilter: rarities }),
+
+  clearFilters: () => set({ activePool: null, bannerFilter: null, rarityFilter: [] }),
 }))

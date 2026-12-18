@@ -1,10 +1,16 @@
 import {
+  availableBanners,
+  collapseThreeStar,
   mergePulls,
-  poolOfGachaId,
   parsePullsCsv,
+  poolOfGachaId,
   type WarpHistoryPull,
 } from 'lib/tabs/tabWarpHistory/useWarpHistoryStore'
-import { describe, expect, it } from 'vitest'
+import {
+  describe,
+  expect,
+  it,
+} from 'vitest'
 
 const HEADER = 'id,uid,gacha_type,pool,gacha_id,item_id,name,rarity,time,request_no,batch_index,result'
 
@@ -130,9 +136,9 @@ describe('mergePulls', () => {
       key: 'placeholder-0-0',
       id: null,
       optimistic: true,
-      time: Date.parse('2026-05-01T12:00:00Z'),
+      time: Date.now() - 10 * 1000,
     })
-    const server = [makePull({ key: 'id-1', time: Date.parse('2026-05-01T12:00:05Z') })]
+    const server = [makePull({ key: 'id-1', time: Date.now() - 5 * 1000 })]
     expect(mergePulls(server, [placeholder])).toEqual(server)
   })
 
@@ -142,9 +148,9 @@ describe('mergePulls', () => {
       id: null,
       optimistic: true,
       itemId: 999999,
-      time: Date.parse('2026-05-01T12:00:00Z'),
+      time: Date.now() - 10 * 1000,
     })
-    const server = [makePull({ key: 'id-1', time: Date.parse('2026-05-01T12:00:05Z') })]
+    const server = [makePull({ key: 'id-1', time: Date.now() - 30 * 1000 })]
     expect(mergePulls(server, [placeholder])).toEqual([placeholder, ...server])
   })
 
@@ -157,5 +163,53 @@ describe('mergePulls', () => {
     const older = makePull({ key: 'older', time: 1000 })
     const newer = makePull({ key: 'newer', time: 2000 })
     expect(mergePulls([older, newer], [])).toEqual([newer, older])
+  })
+})
+
+describe('collapseThreeStar', () => {
+  it('keeps every non-3★ pull and the newest twenty 3★ pulls', () => {
+    const pulls = [
+      makePull({ key: 'four', rarity: 4 }),
+      ...Array.from({ length: 25 }, (_, i) => makePull({ key: `three-${i}`, rarity: 3 })),
+      makePull({ key: 'five', rarity: 5 }),
+    ]
+
+    const { visible, collapsed } = collapseThreeStar(pulls)
+
+    expect(collapsed).toBe(5)
+    expect(visible).toHaveLength(22) // the 4★, the 5★, and twenty 3★
+    const keys = visible.map((pull) => pull.key)
+    expect(keys).toContain('four')
+    expect(keys).toContain('five')
+    expect(keys).toContain('three-0')
+    expect(keys).not.toContain('three-24')
+  })
+
+  it('folds nothing when there are twenty 3★ pulls or fewer', () => {
+    const pulls = Array.from({ length: 20 }, (_, i) => makePull({ key: `three-${i}`, rarity: 3 }))
+    expect(collapseThreeStar(pulls)).toEqual({ visible: pulls, collapsed: 0 })
+  })
+
+  it('handles an empty pool', () => {
+    expect(collapseThreeStar([])).toEqual({ visible: [], collapsed: 0 })
+  })
+})
+
+describe('availableBanners', () => {
+  it('lists every banner when no pool is picked', () => {
+    const pulls = [
+      makePull({ gachaId: 3116, gachaType: 12 }),
+      makePull({ gachaId: 2142, gachaType: 11 }),
+    ]
+    expect(availableBanners(pulls, null)).toEqual([2142, 3116])
+  })
+
+  it('lists only the picked pool\'s banners', () => {
+    const pulls = [
+      makePull({ gachaId: 2142, gachaType: 11 }),
+      makePull({ gachaId: 3116, gachaType: 12 }),
+      makePull({ gachaId: 1001, gachaType: 1 }),
+    ]
+    expect(availableBanners(pulls, 11)).toEqual([2142])
   })
 })

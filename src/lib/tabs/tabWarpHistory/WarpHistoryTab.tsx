@@ -1,14 +1,32 @@
-import { Badge, Center, Flex, Loader, LoadingOverlay, Paper, Table, Text } from '@mantine/core'
-import type { ReactNode } from 'react'
-import { useTranslation } from 'react-i18next'
+import {
+  Badge,
+  Button,
+  Center,
+  Flex,
+  Loader,
+  LoadingOverlay,
+  MultiSelect,
+  Paper,
+  Select,
+  Table,
+  Tabs,
+  Text,
+} from '@mantine/core'
 import { useScannerState } from 'lib/tabs/tabImport/ScannerWebsocketClient'
 import {
+  availableBanners,
+  collapseThreeStar,
   POOL_GACHA_TYPES,
   useWarpHistoryStore,
   type WarpHistoryPull,
   type WarpPullResult,
 } from 'lib/tabs/tabWarpHistory/useWarpHistoryStore'
 import { useWarpHistorySync } from 'lib/tabs/tabWarpHistory/useWarpHistorySync'
+import {
+  type ReactNode,
+  useMemo,
+} from 'react'
+import { useTranslation } from 'react-i18next'
 
 /** How many of a pool's newest pulls a section shows, to keep large histories light */
 const MAX_ROWS_PER_POOL = 200
@@ -33,6 +51,8 @@ const RESULT_KEYS: Record<WarpPullResult, string> = {
   lost: 'Results.Lost',
   guaranteed: 'Results.Guaranteed',
 }
+
+const RARITY_OPTIONS = [5, 4, 3].map((rarity) => ({ value: String(rarity), label: `${rarity}★` }))
 
 export function WarpHistoryTab() {
   const { t } = useTranslation('warpHistoryTab')
@@ -78,6 +98,41 @@ function HistoryBody() {
   const pulls = useWarpHistoryStore((s) => s.pulls)
   const loading = useWarpHistoryStore((s) => s.loading)
   const error = useWarpHistoryStore((s) => s.error)
+  const activePool = useWarpHistoryStore((s) => s.activePool)
+  const bannerFilter = useWarpHistoryStore((s) => s.bannerFilter)
+  const rarityFilter = useWarpHistoryStore((s) => s.rarityFilter)
+  const setActivePool = useWarpHistoryStore((s) => s.setActivePool)
+  const setBannerFilter = useWarpHistoryStore((s) => s.setBannerFilter)
+  const setRarityFilter = useWarpHistoryStore((s) => s.setRarityFilter)
+  const clearFilters = useWarpHistoryStore((s) => s.clearFilters)
+
+  const presentPools = useMemo(() => {
+    const present = new Set(pulls.map((pull) => pull.gachaType))
+    return [
+      ...POOL_GACHA_TYPES.filter((gachaType) => present.has(gachaType)),
+      ...[...present].filter((gachaType) => !POOL_GACHA_TYPES.includes(gachaType)),
+    ]
+  }, [pulls])
+
+  // A pick the history no longer has falls back to the first pool it does have
+  const pool = activePool != null && presentPools.includes(activePool) ? activePool : presentPools[0] ?? null
+
+  const filtered = useMemo(
+    () =>
+      pulls.filter((pull) =>
+        (pool == null || pull.gachaType === pool)
+        && (bannerFilter == null || pull.gachaId === bannerFilter)
+        && (rarityFilter.length === 0 || rarityFilter.includes(pull.rarity))
+      ),
+    [pulls, pool, bannerFilter, rarityFilter],
+  )
+
+  const bannerOptions = useMemo(
+    () =>
+      availableBanners(pulls, pool)
+        .map((gachaId) => ({ value: String(gachaId), label: t('Filters.BannerOption', { id: gachaId }) })),
+    [pulls, pool, t],
+  )
 
   if (error && pulls.length === 0) {
     return (
@@ -99,13 +154,11 @@ function HistoryBody() {
     )
   }
 
-  const sections = POOL_GACHA_TYPES
-    .map((gachaType) => ({ gachaType, pulls: pulls.filter((pull) => pull.gachaType === gachaType) }))
-    .filter((section) => section.pulls.length > 0)
+  const anyFilter = bannerFilter != null || rarityFilter.length > 0
 
   return (
     <Paper withBorder p={16} style={{ width: '100%' }} pos='relative'>
-      {sections.length === 0
+      {pool == null
         ? (
           <Center h={120}>
             <Text>{t('Empty')}</Text>
@@ -113,9 +166,46 @@ function HistoryBody() {
         )
         : (
           <Flex direction='column' gap='md'>
-            {sections.map((section) => (
-              <PoolSection key={section.gachaType} gachaType={section.gachaType} pulls={section.pulls} />
-            ))}
+            <Tabs value={String(pool)} onChange={(value) => setActivePool(value == null ? null : Number(value))} variant='pills'>
+              <Tabs.List>
+                {presentPools.map((gachaType) => (
+                  <Tabs.Tab key={gachaType} value={String(gachaType)}>
+                    {t(POOL_TITLE_KEYS[gachaType] ?? 'Pools.Other')}
+                  </Tabs.Tab>
+                ))}
+              </Tabs.List>
+            </Tabs>
+            <Flex gap='sm' wrap='wrap' align='center'>
+              <MultiSelect
+                data={RARITY_OPTIONS}
+                value={rarityFilter.map(String)}
+                onChange={(value) => setRarityFilter(value.map(Number))}
+                placeholder={t('Filters.Rarity')}
+                clearable
+                w={120}
+              />
+              <Select
+                data={bannerOptions}
+                value={bannerFilter == null ? null : String(bannerFilter)}
+                onChange={(value) => setBannerFilter(value == null ? null : Number(value))}
+                placeholder={t('Filters.Banner')}
+                searchable
+                clearable
+                w={160}
+              />
+              {anyFilter && (
+                <Button variant='subtle' size='xs' onClick={clearFilters}>
+                  {t('Filters.Clear')}
+                </Button>
+              )}
+            </Flex>
+            {filtered.length === 0
+              ? (
+                <Center h={120}>
+                  <Text>{anyFilter ? t('EmptyFiltered') : t('Empty')}</Text>
+                </Center>
+              )
+              : <PoolSection pulls={filtered} />}
             <LoadingOverlay visible={loading} />
           </Flex>
         )}
@@ -123,20 +213,20 @@ function HistoryBody() {
   )
 }
 
-function PoolSection({ gachaType, pulls }: { gachaType: number, pulls: WarpHistoryPull[] }) {
+function PoolSection({ pulls }: { pulls: WarpHistoryPull[] }) {
   const { t } = useTranslation('warpHistoryTab')
-  const shown = pulls.slice(0, MAX_ROWS_PER_POOL)
+  const { visible, collapsed } = collapseThreeStar(pulls)
+  const shown = visible.slice(0, MAX_ROWS_PER_POOL)
 
   return (
     <Paper withBorder p={12}>
       <Flex align='center' gap={8} mb={8}>
-        <Text fw={600}>{t(POOL_TITLE_KEYS[gachaType] ?? 'Pools.Other')}</Text>
         <Badge size='sm' variant='light'>
           {pulls.length}
         </Badge>
-        {pulls.length > shown.length && (
+        {shown.length < visible.length && (
           <Text size='sm' c='dimmed'>
-            {t('ShowingLatest', { shown: shown.length, total: pulls.length })}
+            {t('ShowingLatest', { shown: shown.length, total: visible.length })}
           </Text>
         )}
       </Flex>
@@ -150,9 +240,25 @@ function PoolSection({ gachaType, pulls }: { gachaType: number, pulls: WarpHisto
           </Table.Tr>
         </Table.Thead>
         <Table.Tbody>
-          {shown.map((pull) => (
-            <PullRow key={pull.key} pull={pull} />
-          ))}
+          {shown.map((pull) => <PullRow key={pull.key} pull={pull} />)}
+          {collapsed > 0 && (
+            <Table.Tr>
+              <Table.Td c='dimmed'>
+                {new Date(pulls[pulls.length - 1].time).toLocaleDateString()}
+              </Table.Td>
+              <Table.Td c='dimmed'>
+                {t('Collapsed', { count: collapsed })}
+              </Table.Td>
+              <Table.Td>
+                <Text component='span' fw={600} c={RARITY_COLORS[3]}>
+                  3★
+                </Text>
+              </Table.Td>
+              <Table.Td c='dimmed'>
+                —
+              </Table.Td>
+            </Table.Tr>
+          )}
         </Table.Tbody>
       </Table>
     </Paper>

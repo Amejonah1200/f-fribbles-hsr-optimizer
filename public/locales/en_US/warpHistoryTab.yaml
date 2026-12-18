@@ -6,6 +6,13 @@ Placeholder:
 Empty: No warps recorded yet.
 Error: 'Could not load warp history: {{message}}'
 ShowingLatest: Showing the {{shown}} newest of {{total}}
+EmptyFiltered: No pulls match the current filters.
+Collapsed: '{{count}} older 3★ pulls'
+Filters:
+  Rarity: Rarity
+  Banner: Banner
+  Clear: Clear filters
+  BannerOption: 'Banner {{id}}'
 Columns:
   Time: Time
   Item: Item
