@@ -19,6 +19,7 @@ export type PageHash =
   | '#showcase'
   | '#changelog'
   | '#warp'
+  | '#warp-history'
   | '#benchmarks'
   | '#aha'
   | '#ehr'
@@ -44,6 +45,7 @@ export enum AppPages {
   CHANGELOG = 'CHANGELOG',
   SHOWCASE = 'SHOWCASE',
   WARP = 'WARP',
+  WARP_HISTORY = 'WARP_HISTORY',
   BENCHMARKS = 'BENCHMARKS',
   CALCULATORS = 'CALCULATORS',
   LEADERBOARD = 'LEADERBOARD',
@@ -58,6 +60,7 @@ export const PageToHash = {
   [AppPages.BENCHMARKS]: '#benchmarks',
   [AppPages.CALCULATORS]: CALCULATOR_PANEL_HASH[CalculatorPanel.AHA],
   [AppPages.WARP]: '#warp',
+  [AppPages.WARP_HISTORY]: '#warp-history',
 
   [AppPages.OPTIMIZER]: '#main',
   [AppPages.CHARACTERS]: CHARACTERS_HASH,

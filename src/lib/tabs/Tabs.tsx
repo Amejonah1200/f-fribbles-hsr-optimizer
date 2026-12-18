@@ -13,6 +13,7 @@ import { OptimizerTab } from 'lib/tabs/tabOptimizer/OptimizerTab'
 import { RelicsTab } from 'lib/tabs/tabRelics/RelicsTab'
 import { ShowcaseTab } from 'lib/tabs/tabShowcase/ShowcaseTab'
 import { WarpCalculatorTab } from 'lib/tabs/tabWarp/WarpCalculatorTab'
+import { WarpHistoryTab } from 'lib/tabs/tabWarpHistory/WarpHistoryTab'
 
 import {
   TabVisibilityContext,
@@ -54,6 +55,7 @@ const TAB_COMPONENTS: [AppPages, React.ComponentType][] = [
   [AppPages.IMPORT, ImportTab],
   [AppPages.SHOWCASE, ShowcaseTab],
   [AppPages.WARP, WarpCalculatorTab],
+  [AppPages.WARP_HISTORY, WarpHistoryTab],
   [AppPages.BENCHMARKS, BenchmarksTab],
   [AppPages.CALCULATORS, CalculatorsTab],
   [AppPages.LEADERBOARD, LeaderboardTab],
@@ -69,6 +71,7 @@ const MOUNT_PRIORITY: AppPages[] = [
   AppPages.OPTIMIZER,
   AppPages.HOME,
   AppPages.WARP,
+  AppPages.WARP_HISTORY,
   AppPages.BENCHMARKS,
   AppPages.CALCULATORS,
   AppPages.LEADERBOARD,

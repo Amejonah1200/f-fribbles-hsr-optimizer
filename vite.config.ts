@@ -1,6 +1,11 @@
 import react from '@vitejs/plugin-react'
 import { readFileSync } from 'node:fs'
 import {
+  type IncomingMessage,
+  request as httpRequest,
+} from 'node:http'
+import { request as httpsRequest } from 'node:https'
+import {
   join,
   resolve,
 } from 'node:path'
@@ -30,10 +35,54 @@ function serveLeaderboardJson(): Plugin {
   }
 }
 
+/**
+ * The archiver sends no CORS headers, so a browser won't let the page read its warp history when
+ * the two sit on different origins. In dev the dev server makes the call instead: the page asks
+ * for /archiver-bridge/... with an X-Archer-Upstream header naming the archiver, and the server
+ * forwards it, where CORS doesn't apply.
+ */
+function archiverBridge(): Plugin {
+  const prefix = '/archiver-bridge/'
+  return {
+    name: 'archiver-bridge',
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        if (!req.url?.startsWith(prefix)) return next()
+
+        const upstream = req.headers['x-archiver-upstream']
+        if (typeof upstream !== 'string' || !/^https?:\/\//.test(upstream)) {
+          res.statusCode = 400
+          res.end('the archiver bridge needs an X-Archer-Upstream header naming the archiver')
+          return
+        }
+
+        // Bridge-only: ARCHIVER_BRIDGE_INSECURE=1 reaches an archiver on a privately-signed
+        // certificate without verifying it, which is what a home-lab CA needs
+        const target = new URL(req.url.slice(prefix.length - 1), upstream)
+        const forward = (remote: IncomingMessage) => {
+          res.statusCode = remote.statusCode ?? 502
+          const contentType = remote.headers['content-type']
+          if (contentType) res.setHeader('content-type', contentType)
+          remote.pipe(res)
+        }
+        const request = target.protocol === 'https:'
+          ? httpsRequest(target, { rejectUnauthorized: process.env.ARCHIVER_BRIDGE_INSECURE !== '1' }, forward)
+          : httpRequest(target, forward)
+        request.on('error', (e) => {
+          res.statusCode = 502
+          res.end(`the archiver bridge could not reach the archiver: ${e.message}`)
+        })
+        request.end()
+      })
+    },
+  }
+}
+
 export default defineConfig({
   base: '/hsr-optimizer',
   plugins: [
     serveLeaderboardJson(),
+    archiverBridge(),
     react(),
   ],
   resolve: {

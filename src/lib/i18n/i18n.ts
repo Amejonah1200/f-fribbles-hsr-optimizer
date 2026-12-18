@@ -34,6 +34,7 @@ const namespaces = [
   'sidebar',
   'teamShowcaseTab',
   'warpCalculatorTab',
+  'warpHistoryTab',
 ] as const
 export type Namespaces = typeof namespaces[number]
 

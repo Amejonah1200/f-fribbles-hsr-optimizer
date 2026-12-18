@@ -10,6 +10,7 @@ import {
   IconCalculator,
   IconChartRadar,
   IconDiamond,
+  IconHistory,
   IconHome,
   IconLayoutGrid,
   IconLink,
@@ -265,6 +266,7 @@ export function MenuDrawer({ collapsed }: { collapsed: boolean }) {
         { key: AppPages.BENCHMARKS, label: t('Tools.Benchmarks'), icon: <IconLayoutGrid size={16} /> },
         { key: AppPages.CALCULATORS, label: t('Tools.Calculators'), icon: <IconCalculator size={16} /> },
         { key: AppPages.WARP, label: t('Tools.WarpPlanner'), icon: <IconDiamond size={16} /> },
+        { key: AppPages.WARP_HISTORY, label: t('Tools.WarpHistory'), icon: <IconHistory size={16} /> },
       ],
     },
     {

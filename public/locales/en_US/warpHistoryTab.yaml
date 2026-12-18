@@ -1,0 +1,25 @@
+Title: Warp History
+Placeholder:
+  IngestOff: Enable Live Import on the Import tab to see your warp history here.
+  Disconnected: Connect to the Reliquary Archiver to see your warp history here.
+  WaitingForScan: Waiting for the scanner to send the account's data...
+Empty: No warps recorded yet.
+Error: 'Could not load warp history: {{message}}'
+ShowingLatest: Showing the {{shown}} newest of {{total}}
+Columns:
+  Time: Time
+  Item: Item
+  Rarity: Rarity
+  Result: Result
+Pools:
+  Character: Character
+  LightCone: Light Cone
+  Standard: Stellar Warp
+  CollabCharacter: Collab Character
+  CollabLightCone: Collab Light Cone
+  Departure: Departure Warp
+  Other: Other Warps
+Results:
+  Won: Won
+  Lost: Lost
+  Guaranteed: Guaranteed
