@@ -61,7 +61,18 @@ const RARITY_COLORS: Record<number, string> = {
   3: 'blue',
 }
 
-const POOL_TITLE_KEYS: Record<number, string> = {
+/** The keys are typed as literals so i18next's type augmentation resolves them to their strings —
+ * left as plain `string`, the typed t() falls back to a union that includes the resource tree's
+ * object nodes, which aren't renderable */
+type PoolTitleKey =
+  | 'Pools.Character'
+  | 'Pools.LightCone'
+  | 'Pools.Standard'
+  | 'Pools.CollabCharacter'
+  | 'Pools.CollabLightCone'
+  | 'Pools.Departure'
+
+const POOL_TITLE_KEYS: Record<number, PoolTitleKey> = {
   11: 'Pools.Character',
   12: 'Pools.LightCone',
   1: 'Pools.Standard',
@@ -70,7 +81,9 @@ const POOL_TITLE_KEYS: Record<number, string> = {
   2: 'Pools.Departure',
 }
 
-const RESULT_KEYS: Record<WarpPullResult, string> = {
+type ResultKey = 'Results.Won' | 'Results.Lost' | 'Results.Guaranteed'
+
+const RESULT_KEYS: Record<WarpPullResult, ResultKey> = {
   won: 'Results.Won',
   lost: 'Results.Lost',
   guaranteed: 'Results.Guaranteed',
