@@ -12,6 +12,8 @@ import {
   Tabs,
   Text,
 } from '@mantine/core'
+import { DEFAULT_CONFIG } from 'lib/characterPreview/color/colorPipelineConfig'
+import { oklchCharacterListColor } from 'lib/characterPreview/color/colorUtilsOklch'
 import { getCharacterConfig } from 'lib/conditionals/resolver/characterConfigRegistry'
 import { Assets } from 'lib/rendering/assets'
 import { useScannerState } from 'lib/tabs/tabImport/ScannerWebsocketClient'
@@ -29,6 +31,7 @@ import {
 } from 'lib/tabs/tabWarpHistory/useWarpHistoryStore'
 import { useWarpHistorySync } from 'lib/tabs/tabWarpHistory/useWarpHistorySync'
 import {
+  type CSSProperties,
   type ReactNode,
   useEffect,
   useMemo,
@@ -79,6 +82,17 @@ const LEFT_FADE_END = 28
 /** Where the result-color fade on a row's right edge starts, as a share of the row's width */
 const RIGHT_FADE_START = 55
 
+/** The frost laid over a treated row's portrait — the Characters tab's frost tint, baked into
+ * the gradient, since a table row's background can't carry the tab's mask */
+const PORTRAIT_SCRIM = 'linear-gradient(90deg, rgba(0, 0, 0, 0.2) 0%, rgba(0, 0, 0, 0.1) 50%, transparent 100%)'
+
+/** How tall the row's portrait stands — cropped top and bottom the way the Characters tab crops
+ * its card portraits — anchored to the row's right edge */
+const PORTRAIT_SIZE = 'auto 150%'
+
+/** The shadow the Characters tab lays under text sitting on a portrait */
+const OVER_PORTRAIT_SHADOW = '0 1px 3px rgba(0, 0, 0, 0.8), 0 0 6px rgba(0, 0, 0, 0.5)'
+
 /** Blends an accent color into transparency for a row's edge fade */
 function edgeFade(color: string, alpha: number): string {
   return `color-mix(in srgb, ${color} ${alpha}%, transparent)`
@@ -97,6 +111,14 @@ function featuredName(title: string | undefined): string | null {
   return name !== '' ? name : null
 }
 
+/** The `${id}b1` id when the registry knows a Novaflare-upgraded kit for the character, else
+ * null. The base kit's art is the grayed-out deprecated form and its color may be the deprecated
+ * black, so a character's displays always prefer the upgraded kit */
+function novaflareKitId(itemId: number): string | null {
+  const upgraded = `${itemId}b1` as CharacterId
+  return getCharacterConfig(upgraded) != null ? upgraded : null
+}
+
 /** The icon of the item a banner features, when there is one to show: light cone banners carry
  * the light cone's icon, character banners the character's avatar. The standard and departure
  * warps feature no character, so their pills stay plain */
@@ -106,9 +128,9 @@ function featuredAvatar(banner: WarpBanner | undefined, pool: number | null): Re
   if (pool === 12 || pool === 22) {
     return <img src={Assets.getLightConeIconById(itemId)} className={iconClasses.icon20} alt='' />
   }
-  return getCharacterConfig(itemId as CharacterId)
-    ? <img src={Assets.getCharacterAvatarById(itemId)} className={iconClasses.icon20} alt='' />
-    : null
+  if (!getCharacterConfig(itemId as CharacterId)) return null
+  // A featured character with a Novaflare upgrade shows its upgraded kit's avatar
+  return <img src={Assets.getCharacterAvatarById(novaflareKitId(banner.artItem) ?? itemId)} className={iconClasses.icon20} alt='' />
 }
 
 const RARITY_OPTIONS = [5, 4, 3].map((rarity) => ({ value: String(rarity), label: `${rarity}★` }))
@@ -390,15 +412,27 @@ function PullRow({ pull }: { pull: WarpHistoryPull }) {
   const { t } = useTranslation('warpHistoryTab')
   // Character pulls resolve through the character registry; light cones have no entry there
   const characterConfig = getCharacterConfig(String(pull.itemId) as CharacterId)
-  const showcaseColor = characterConfig?.display.showcaseColor
-  // The item's icon: a character's avatar, or a 4 or 5 star light cone's icon. The 3 star light
-  // cones stay text — there are too many of them to single out
+  // A Novaflare character's entry shows its upgraded `${id}b1` kit: the base kit's art is the
+  // grayed-out deprecated form, and its color may be the deprecated black (Seele's, for one)
+  const kitId = characterConfig != null ? novaflareKitId(pull.itemId) ?? String(pull.itemId) : null
+  const showcaseColor = kitId != null
+    ? getCharacterConfig(kitId as CharacterId)?.display.showcaseColor
+    : undefined
+  // The item's icon: a character's avatar — the upgraded kit's when it has one — or a 4 or 5
+  // star light cone's icon. The 3 star light cones stay text — too many of them to single out
   const itemId = String(pull.itemId)
-  const itemIcon = characterConfig
-    ? <img src={Assets.getCharacterAvatarById(itemId)} className={iconClasses.icon20} alt='' />
+  const itemIcon = kitId != null
+    ? <img src={Assets.getCharacterAvatarById(kitId)} className={iconClasses.icon20} alt='' />
     : pull.rarity >= 4 && isLightCone(pull.itemId)
     ? <img src={Assets.getLightConeIconById(itemId)} className={iconClasses.icon20} alt='' />
     : null
+
+  // The Characters-tab treatment for 5 star characters: their portrait cropped into the row's
+  // right edge under the tab's frost, the character's theme color tinting the row like a card
+  const portraitUrl = pull.rarity === 5 && kitId != null ? Assets.getCharacterPreviewById(kitId) : null
+  const rowTint = showcaseColor != null && portraitUrl != null
+    ? oklchCharacterListColor(showcaseColor, true, DEFAULT_CONFIG)
+    : undefined
 
   // The row's edges fade: the character's theme color on the left, how the pull turned out on
   // the right. Inline, so it covers the table's striped and hover row backgrounds.
@@ -406,17 +440,35 @@ function PullRow({ pull }: { pull: WarpHistoryPull }) {
   const fadeAlpha = pull.rarity === 4 ? FOUR_STAR_FADE_ALPHA : FADE_ALPHA
   if (showcaseColor) stops.push(`${edgeFade(showcaseColor, fadeAlpha)} 0%`, `transparent ${LEFT_FADE_END}%`)
   if (pull.result) stops.push(`transparent ${RIGHT_FADE_START}%`, `${edgeFade(RESULT_FADE_COLORS[pull.result], fadeAlpha)} 100%`)
-  const rowBackground = stops.length > 0 ? `linear-gradient(90deg, ${stops.join(', ')})` : undefined
+
+  // The row's background layers, topmost first: the edge fades, the frost, the portrait
+  const layers: string[] = []
+  if (stops.length > 0) layers.push(`linear-gradient(90deg, ${stops.join(', ')})`)
+  if (portraitUrl != null) layers.push(PORTRAIT_SCRIM, `url("${portraitUrl}")`)
+
+  const rowStyle: CSSProperties | undefined = rowTint == null && layers.length === 0
+    ? undefined
+    : {
+      ...(rowTint != null && { backgroundColor: rowTint }),
+      ...(layers.length > 0 && {
+        backgroundImage: layers.join(', '),
+        backgroundRepeat: 'no-repeat',
+        ...(portraitUrl != null && {
+          backgroundSize: `${'auto, '.repeat(layers.length - 1)}${PORTRAIT_SIZE}`,
+          backgroundPosition: `${'0 0, '.repeat(layers.length - 1)}right center`,
+        }),
+      }),
+    }
 
   return (
-    <Table.Tr style={rowBackground == null ? undefined : { background: rowBackground }}>
+    <Table.Tr style={rowStyle}>
       <Table.Td>
         {new Date(pull.time).toLocaleString()}
       </Table.Td>
       <Table.Td>
         <Flex gap={6} align='center'>
           {itemIcon}
-          <Text component='span' c={showcaseColor}>
+          <Text component='span' c={showcaseColor} style={portraitUrl != null ? { textShadow: OVER_PORTRAIT_SHADOW } : undefined}>
             {pull.name}
           </Text>
         </Flex>
@@ -430,7 +482,7 @@ function PullRow({ pull }: { pull: WarpHistoryPull }) {
           )
           : '—'}
       </Table.Td>
-      <Table.Td>
+      <Table.Td style={portraitUrl != null ? { textShadow: OVER_PORTRAIT_SHADOW } : undefined}>
         {pull.result ? t(RESULT_KEYS[pull.result]) : '—'}
       </Table.Td>
     </Table.Tr>
