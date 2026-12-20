@@ -92,6 +92,39 @@ const LEFT_FADE_END = 28
 /** Where the result-color fade on a row's right edge starts, as a share of the row's width */
 const RIGHT_FADE_START = 55
 
+/** The Result column's backdrop for one pull: the row's result fade laid over the tab art of the
+ * banner the pull belongs to — the archiver serves the art as JXL for the browser to decode.
+ * A dark scrim lays the art back as a watermark, and a mask fades the whole stack out toward the
+ * cell's left edge, so the art melts into the row instead of cutting off hard where the cell
+ * starts */
+function resultColumnBackdrop(gachaId: number, fade: string | null): CSSProperties {
+  const art = `url("https://reliquary-archiver.svc.home-cluster.local/info/banners/${gachaId}/art/tab")`
+  const scrim = 'linear-gradient(rgba(255, 255, 255, 0.1), rgba(27, 27, 27, 0.49))'
+  const mask = 'linear-gradient(90deg, transparent 0%, black 40%)'
+  if (fade == null) {
+    return {
+      position: 'absolute',
+      inset: 0,
+      backgroundImage: `${scrim}, ${art}`,
+      backgroundSize: 'auto, cover',
+      backgroundPosition: '0 0, center',
+      backgroundRepeat: 'no-repeat',
+      maskImage: mask,
+      WebkitMaskImage: mask,
+    }
+  }
+  return {
+    position: 'absolute',
+    inset: 0,
+    backgroundImage: `${fade}, ${scrim}, ${art}`,
+    backgroundSize: 'auto, auto, cover',
+    backgroundPosition: '0 0, 0 0, center',
+    backgroundRepeat: 'no-repeat',
+    maskImage: mask,
+    WebkitMaskImage: mask,
+  }
+}
+
 /** The 5 star portrait, drawn inline in the item column with its left edge where the other
  * entries' avatars sit — the same crop the row's background used to carry: the preview drawn four
  * strip heights tall, so its whole figure-width is in view, and the strip — as tall as a row —
@@ -663,9 +696,7 @@ function RunRow({ run }: { run: ThreeStarRun }) {
           3★
         </Text>
       </Table.Td>
-      <Table.Td c='dimmed'>
-        —
-      </Table.Td>
+      <Table.Td c='dimmed' />
     </Table.Tr>
   )
 }
@@ -725,6 +756,12 @@ function PullRow({ pull }: { pull: WarpHistoryPull }) {
   if (showcaseColor) stops.push(`${edgeFade(showcaseColor, fadeAlpha)} 0%`, `transparent ${LEFT_FADE_END}%`)
   if (pull.result) stops.push(`transparent ${RIGHT_FADE_START}%`, `${edgeFade(RESULT_FADE_COLORS[pull.result], fadeAlpha)} 100%`)
 
+  // The Result cell lays a stronger version of that fade over the banner's art, so it reads on
+  // top of the image instead of hiding behind it
+  const resultFade = pull.result != null
+    ? `linear-gradient(90deg, transparent ${RIGHT_FADE_START}%, ${edgeFade(RESULT_FADE_COLORS[pull.result], fadeAlpha * 2)} 100%)`
+    : null
+
   // The row's background: the character-color tint plus the edge fades
   const layers: string[] = []
   if (stops.length > 0) layers.push(`linear-gradient(90deg, ${stops.join(', ')})`)
@@ -766,8 +803,11 @@ function PullRow({ pull }: { pull: WarpHistoryPull }) {
           )
           : '—'}
       </Table.Td>
-      <Table.Td style={cellStyle}>
-        {pull.result ? t(RESULT_KEYS[pull.result]) : '—'}
+      <Table.Td style={{ ...cellStyle, position: 'relative' }}>
+        <div style={resultColumnBackdrop(pull.gachaId, resultFade)} />
+        <span style={{ position: 'relative', textShadow: OVER_PORTRAIT_SHADOW }}>
+          {pull.result != null ? t(RESULT_KEYS[pull.result]) : ''}
+        </span>
       </Table.Td>
     </Table.Tr>
   )
