@@ -290,16 +290,10 @@ export const useWarpHistoryStore = createTabAwareStore<WarpHistoryState & WarpHi
     fetching = true
     set({ loading: true, error: null })
     try {
-      // In dev the page and the archiver usually sit on different origins, and the browser won't
-      // let the page read the archiver's answer; the dev server's bridge makes the call instead.
-      // A built page has no bridge, so it talks to the archiver directly.
-      const viaBridge = import.meta.env.DEV
-      const response = await fetch(
-        viaBridge ? `/archiver-bridge/accounts/${uid}/pulls/csv` : `${baseUrl}/accounts/${uid}/pulls/csv`,
-        viaBridge ? { headers: { 'x-archiver-upstream': baseUrl } } : undefined,
-      )
+      // The archiver sends CORS headers of its own, so the page reads it directly
+      const response = await fetch(`${baseUrl}/accounts/${uid}/pulls/csv`)
       if (!response.ok) {
-        // The bridge explains its failures in the body; carry them through so the tab shows why
+        // The archiver explains its failures in the body; carry them through so the tab shows why
         const detail = (await response.text()).trim()
         throw new Error(
           detail
