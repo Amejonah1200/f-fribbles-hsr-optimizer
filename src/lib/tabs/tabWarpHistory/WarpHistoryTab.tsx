@@ -92,9 +92,15 @@ const RIGHT_FADE_START = 55
  * the gradient, since a table row's background can't carry the tab's mask */
 const PORTRAIT_SCRIM = 'linear-gradient(90deg, rgba(0, 0, 0, 0.2) 0%, rgba(0, 0, 0, 0.1) 50%, transparent 100%)'
 
-/** How tall the row's portrait stands — cropped top and bottom the way the Characters tab crops
- * its card portraits — anchored to the row's right edge */
-const PORTRAIT_SIZE = 'auto 150%'
+/** How tall the row's portrait stands: about four row-heights, the way the Characters tab draws
+ * its previews at roughly four card-heights — the row shows the same crop of the face, not the
+ * whole figure shrunk to fit */
+const PORTRAIT_SIZE = 'auto 400%'
+
+/** Where the row's portrait sits: over the Item column, with the item's name — the entry's
+ * identity, as in the Characters tab. Vertically, a quarter of the row lines the image's 31% —
+ * the face — up with the row's middle, the way the tab's portrait translate does */
+const PORTRAIT_POSITION = '30% 25%'
 
 /** The shadow the Characters tab lays under text sitting on a portrait */
 const OVER_PORTRAIT_SHADOW = '0 1px 3px rgba(0, 0, 0, 0.8), 0 0 6px rgba(0, 0, 0, 0.5)'
@@ -597,21 +603,22 @@ function PullRow({ pull }: { pull: WarpHistoryPull }) {
   const showcaseColor = kitId != null
     ? getCharacterConfig(kitId as CharacterId)?.display.showcaseColor
     : undefined
-  // The item's icon: a character's avatar — the upgraded kit's when it has one — or a 4 or 5
-  // star light cone's icon. The 3 star light cones stay text — too many of them to single out
-  const itemId = String(pull.itemId)
-  const itemIcon = kitId != null
-    ? <img src={Assets.getCharacterAvatarById(kitId)} className={iconClasses.icon20} alt='' />
-    : pull.rarity >= 4 && isLightCone(pull.itemId)
-    ? <img src={Assets.getLightConeIconById(itemId)} className={iconClasses.icon20} alt='' />
-    : null
-
-  // The Characters-tab treatment for 5 star characters: their portrait cropped into the row's
-  // right edge under the tab's frost, the character's theme color tinting the row like a card
+  // The Characters-tab treatment for 5 star characters: their portrait cropped over the Item
+  // column under the tab's frost, the character's theme color tinting the row like a card
   const portraitUrl = pull.rarity === 5 && kitId != null ? Assets.getCharacterPreviewById(kitId) : null
   const rowTint = showcaseColor != null && portraitUrl != null
     ? oklchCharacterListColor(showcaseColor, true, DEFAULT_CONFIG)
     : undefined
+
+  // The item's icon: a character's avatar — the upgraded kit's when it has one — or a 4 or 5
+  // star light cone's icon. A treated row forgoes its icon: the portrait is the entry's
+  // identity, as in the Characters tab. The 3 star light cones stay text — too many to single out
+  const itemId = String(pull.itemId)
+  const itemIcon = portraitUrl == null && kitId != null
+    ? <img src={Assets.getCharacterAvatarById(kitId)} className={iconClasses.icon20} alt='' />
+    : pull.rarity >= 4 && isLightCone(pull.itemId)
+    ? <img src={Assets.getLightConeIconById(itemId)} className={iconClasses.icon20} alt='' />
+    : null
 
   // The row's edges fade: the character's theme color on the left, how the pull turned out on
   // the right. Inline, so it covers the table's striped and hover row backgrounds.
@@ -634,7 +641,7 @@ function PullRow({ pull }: { pull: WarpHistoryPull }) {
         backgroundRepeat: 'no-repeat',
         ...(portraitUrl != null && {
           backgroundSize: `${'auto, '.repeat(layers.length - 1)}${PORTRAIT_SIZE}`,
-          backgroundPosition: `${'0 0, '.repeat(layers.length - 1)}right center`,
+          backgroundPosition: `${'0 0, '.repeat(layers.length - 1)}${PORTRAIT_POSITION}`,
         }),
       }),
     }
@@ -661,7 +668,7 @@ function PullRow({ pull }: { pull: WarpHistoryPull }) {
           )
           : '—'}
       </Table.Td>
-      <Table.Td style={portraitUrl != null ? { textShadow: OVER_PORTRAIT_SHADOW } : undefined}>
+      <Table.Td>
         {pull.result ? t(RESULT_KEYS[pull.result]) : '—'}
       </Table.Td>
     </Table.Tr>
