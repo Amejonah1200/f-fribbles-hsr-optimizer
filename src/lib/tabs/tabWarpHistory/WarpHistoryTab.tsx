@@ -11,6 +11,7 @@ import {
   Table,
   Tabs,
   Text,
+  UnstyledButton,
 } from '@mantine/core'
 import { DEFAULT_CONFIG } from 'lib/characterPreview/color/colorPipelineConfig'
 import { oklchCharacterListColor } from 'lib/characterPreview/color/colorUtilsOklch'
@@ -18,9 +19,11 @@ import { getCharacterConfig } from 'lib/conditionals/resolver/characterConfigReg
 import { Assets } from 'lib/rendering/assets'
 import { useScannerState } from 'lib/tabs/tabImport/ScannerWebsocketClient'
 import {
+  type BannerArt,
   bannerTimeline,
   collapseThreeStar,
   isLightCone,
+  parseBannerArt,
   POOL_GACHA_TYPES,
   poolOfGachaId,
   type ThreeStarRun,
@@ -29,7 +32,10 @@ import {
   type WarpHistoryPull,
   type WarpPullResult,
 } from 'lib/tabs/tabWarpHistory/useWarpHistoryStore'
-import { useWarpHistorySync } from 'lib/tabs/tabWarpHistory/useWarpHistorySync'
+import {
+  httpBaseUrl,
+  useWarpHistorySync,
+} from 'lib/tabs/tabWarpHistory/useWarpHistorySync'
 import {
   type CSSProperties,
   type ReactNode,
@@ -131,6 +137,178 @@ function featuredAvatar(banner: WarpBanner | undefined, pool: number | null): Re
   if (!getCharacterConfig(itemId as CharacterId)) return null
   // A featured character with a Novaflare upgrade shows its upgraded kit's avatar
   return <img src={Assets.getCharacterAvatarById(novaflareKitId(banner.artItem) ?? itemId)} className={iconClasses.icon20} alt='' />
+}
+
+/** The banner art's canvas is square, and a card shows it whole */
+const BANNER_CARD_SIZE = 140
+
+/** A banner's art manifests, by banner id; null stands for one that failed to load, so a card
+ * doesn't fetch it again on every render */
+const bannerArtCache = new Map<number, BannerArt | null>()
+
+/** A banner's art manifest: the session cache first, then the archiver's. Undefined until it
+ * arrives, null when it can't */
+function useBannerArt(gachaId: number, baseUrl: string | null): BannerArt | null | undefined {
+  const [art, setArt] = useState<BannerArt | null | undefined>(() => bannerArtCache.get(gachaId))
+  useEffect(() => {
+    const cached = bannerArtCache.get(gachaId)
+    if (cached !== undefined) {
+      setArt(cached)
+      return
+    }
+    if (baseUrl == null) return
+    let cancelled = false
+    void (async () => {
+      try {
+        const response = await fetch(`${baseUrl}/info/banners/${gachaId}/art`)
+        if (!response.ok) throw new Error(`the archiver answered ${response.status}`)
+        const parsed = parseBannerArt(await response.json())
+        bannerArtCache.set(gachaId, parsed)
+        if (!cancelled) setArt(parsed)
+      } catch {
+        bannerArtCache.set(gachaId, null)
+        if (!cancelled) setArt(null)
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [gachaId, baseUrl])
+  return art
+}
+
+/** The manifest's 0..1 [r, g, b, a] as a CSS rgba() */
+function rgbaOf(quad: number[]): string {
+  return `rgba(${Math.round(quad[0] * 255)}, ${Math.round(quad[1] * 255)}, ${Math.round(quad[2] * 255)}, ${quad[3]})`
+}
+
+/** One current banner's card: its art composited from the manifest's layers — each placed by
+ * its box on the shared 2048² canvas, scaled to the card — over the manifest's surface
+ * gradient. A layer that fails to load hides itself; the gradient and the name remain */
+function BannerArtCard({ gachaId, banner, baseUrl, active, onPick }: {
+  gachaId: number,
+  banner: WarpBanner | undefined,
+  baseUrl: string | null,
+  active: boolean,
+  onPick: () => void,
+}) {
+  const art = useBannerArt(gachaId, baseUrl)
+  const scale = BANNER_CARD_SIZE / 2048
+  const surface = art?.surface
+  const name = featuredName(banner?.title) ?? banner?.title ?? String(gachaId)
+
+  return (
+    <UnstyledButton
+      type='button'
+      onClick={onPick}
+      aria-pressed={active}
+      title={banner?.title}
+      style={{
+        width: BANNER_CARD_SIZE,
+        borderRadius: 8,
+        overflow: 'hidden',
+        boxShadow: active ? '0 0 0 2px var(--mantine-primary-color-filled)' : undefined,
+      }}
+    >
+      <div
+        style={{
+          position: 'relative',
+          width: BANNER_CARD_SIZE,
+          height: BANNER_CARD_SIZE,
+          background: surface != null
+            ? `linear-gradient(180deg, ${rgbaOf(surface.start)} 0%, ${rgbaOf(surface.end)} 100%)`
+            : 'var(--mantine-color-dark-4)',
+        }}
+      >
+        {art?.layers.map((layer) => (
+          <img
+            key={layer.layer}
+            src={baseUrl != null ? `${baseUrl}${layer.url}` : undefined}
+            alt=''
+            draggable={false}
+            decoding='async'
+            onError={(event) => {
+              event.currentTarget.style.visibility = 'hidden'
+            }}
+            style={{
+              position: 'absolute',
+              left: layer.rect[0] * scale,
+              top: layer.rect[1] * scale,
+              width: layer.rect[2] * scale,
+              height: layer.rect[3] * scale,
+            }}
+          />
+        ))}
+        <div
+          style={{
+            position: 'absolute',
+            left: 0,
+            right: 0,
+            bottom: 0,
+            padding: '14px 6px 5px',
+            background: 'linear-gradient(180deg, transparent, rgba(0, 0, 0, 0.65))',
+            color: 'white',
+            fontSize: 11,
+            fontWeight: 600,
+            textAlign: 'center',
+            whiteSpace: 'nowrap',
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+            textShadow: OVER_PORTRAIT_SHADOW,
+          }}
+        >
+          {name}
+        </div>
+      </div>
+    </UnstyledButton>
+  )
+}
+
+/** The banners running right now, per the archiver's dates — a card apiece above the history,
+ * picked to narrow it to. The standard and departure warps run between banners and carry no
+ * end, so the date window leaves them out on its own */
+function CurrentBanners() {
+  const banners = useWarpHistoryStore((s) => s.banners)
+  const bannerFilter = useWarpHistoryStore((s) => s.bannerFilter)
+  const setActivePool = useWarpHistoryStore((s) => s.setActivePool)
+  const setBannerFilter = useWarpHistoryStore((s) => s.setBannerFilter)
+  const websocketUrl = useScannerState((s) => s.websocketUrl)
+  const baseUrl = httpBaseUrl(websocketUrl)
+
+  const current = useMemo(() => {
+    if (banners == null) return []
+    const now = Date.now()
+    return Object.entries(banners)
+      .filter(([, banner]) => banner.begin != null && banner.end != null && banner.begin <= now && now <= banner.end)
+      .map(([id]) => Number(id))
+      .sort((a, b) => a - b)
+  }, [banners])
+
+  if (current.length === 0) return null
+
+  return (
+    <Group gap={8} wrap='wrap'>
+      {current.map((gachaId) => (
+        <BannerArtCard
+          key={gachaId}
+          gachaId={gachaId}
+          banner={banners?.[gachaId]}
+          baseUrl={baseUrl}
+          active={bannerFilter === gachaId}
+          onPick={() => {
+            // Picking the chosen banner again lets it go, back to every banner
+            if (bannerFilter === gachaId) {
+              setBannerFilter(null)
+              return
+            }
+            const pool = poolOfGachaId(gachaId)
+            if (pool != null) setActivePool(pool)
+            setBannerFilter(gachaId)
+          }}
+        />
+      ))}
+    </Group>
+  )
 }
 
 const RARITY_OPTIONS = [5, 4, 3].map((rarity) => ({ value: String(rarity), label: `${rarity}★` }))
@@ -247,6 +425,7 @@ function HistoryBody() {
         )
         : (
           <Flex direction='column' gap='md'>
+            <CurrentBanners />
             {timeline.length > 0 && pool !== 1 && pool !== 2 && (
               // The active pool's banners, newest first; wraps onto as many lines as it needs.
               // The standard and departure warps have a single banner between them, so there's

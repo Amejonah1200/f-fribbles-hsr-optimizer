@@ -112,6 +112,9 @@ export type WarpBanner = {
   title: string,
   /** When the banner began, epoch ms; null for one pieced together without dates, or an unreadable date */
   begin: number | null,
+  /** When the banner ends, epoch ms; null when the archiver has no end for it — a banner missing
+   * either date can't be told whether it runs now */
+  end: number | null,
   /** The item the banner's art is filed under — the 5 star it features; null when none is known */
   artItem: number | null,
 }
@@ -123,16 +126,71 @@ export function parseBanners(body: unknown): Record<number, WarpBanner> {
   }
   const banners: Record<number, WarpBanner> = {}
   for (const entry of body) {
-    const record = entry as { gacha_id?: unknown, title?: unknown, begin?: unknown, art_item?: unknown } | null | undefined
+    const record = entry as { gacha_id?: unknown, title?: unknown, begin?: unknown, end?: unknown, art_item?: unknown } | null | undefined
     if (typeof record?.gacha_id !== 'number' || typeof record.title !== 'string') continue
     const begin = typeof record.begin === 'string' ? Date.parse(record.begin) : Number.NaN
+    const end = typeof record.end === 'string' ? Date.parse(record.end) : Number.NaN
     banners[record.gacha_id] = {
       title: record.title,
       begin: Number.isNaN(begin) ? null : begin,
+      end: Number.isNaN(end) ? null : end,
       artItem: typeof record.art_item === 'number' ? record.art_item : null,
     }
   }
   return banners
+}
+
+// ---- Banner art ----
+
+/** One layer of a banner's art, as the art manifest sends it */
+export type BannerArtLayer = {
+  /** The route serving the layer's bytes, relative to the archiver's base url */
+  url: string,
+  /** Which layer of the scene it is: backdrop, avatar, front, tab or tab_selected */
+  layer: string,
+  /** The layer's box on the manifest's shared square canvas, as [x, y, w, h] */
+  rect: [number, number, number, number],
+}
+
+/** A banner's art manifest, as GET /info/banners/{id}/art sends it */
+export type BannerArt = {
+  /** The scene's layers, in the manifest's order — backdrop first, front last */
+  layers: BannerArtLayer[],
+  /** The gradient behind the layers, each end an [r, g, b, a] in 0..1; null when there is none */
+  surface: { start: number[], end: number[] } | null,
+}
+
+/** The layers a card composites into the scene. The warp screen's tab emblems (tab,
+ * tab_selected) have no place on a history card */
+const COMPOSITED_BANNER_LAYERS = ['backdrop', 'avatar', 'front']
+
+/** Four numbers, as the manifest's rects and gradient ends arrive */
+function isNumberQuad(value: unknown): value is number[] {
+  return Array.isArray(value)
+    && value.length === 4
+    && value.every((n) => typeof n === 'number')
+}
+
+export function parseBannerArt(body: unknown): BannerArt {
+  const manifest = body as { layers?: unknown, surface?: unknown } | null | undefined
+  if (manifest == null || typeof manifest !== 'object' || Array.isArray(manifest)) {
+    throw new Error('the archiver\'s banner art is not a manifest')
+  }
+  const layers: BannerArtLayer[] = []
+  if (Array.isArray(manifest.layers)) {
+    for (const entry of manifest.layers) {
+      const layer = entry as { url?: unknown, layer?: unknown, rect?: unknown } | null | undefined
+      if (typeof layer?.url !== 'string' || typeof layer.layer !== 'string') continue
+      if (!COMPOSITED_BANNER_LAYERS.includes(layer.layer) || !isNumberQuad(layer.rect)) continue
+      layers.push({ url: layer.url, layer: layer.layer, rect: layer.rect as [number, number, number, number] })
+    }
+  }
+  const surfaceRecord = manifest.surface as { fill?: unknown } | null | undefined
+  const fill = surfaceRecord?.fill as { start?: unknown, end?: unknown } | null | undefined
+  const surface = fill != null && isNumberQuad(fill.start) && isNumberQuad(fill.end)
+    ? { start: fill.start, end: fill.end }
+    : null
+  return { layers, surface }
 }
 
 // ---- Reconciling placeholders with the archiver's record ----

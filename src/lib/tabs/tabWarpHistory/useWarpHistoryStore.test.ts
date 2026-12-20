@@ -5,6 +5,7 @@ import {
   isLightCone,
   mergeIncremental,
   mergePulls,
+  parseBannerArt,
   parseBanners,
   parsePullsJson,
   poolOfGachaId,
@@ -103,7 +104,7 @@ describe('parsePullsJson', () => {
 })
 
 describe('parseBanners', () => {
-  it('reads the title, begin date and art item the archiver knows of each banner', () => {
+  it('reads the title, dates and art item the archiver knows of each banner', () => {
     const banners = parseBanners([
       {
         gacha_id: 2142,
@@ -120,9 +121,10 @@ describe('parseBanners', () => {
       2142: {
         title: 'Character — Silver Wolf',
         begin: Date.parse('2024-11-13T11:00:00Z'),
+        end: Date.parse('2024-12-03T14:59:00Z'),
         artItem: 1006,
       },
-      3116: { title: 'Light Cone — Echoes of the End', begin: null, artItem: null },
+      3116: { title: 'Light Cone — Echoes of the End', begin: null, end: null, artItem: null },
     })
   })
 
@@ -134,16 +136,17 @@ describe('parseBanners', () => {
     expect(banners[1001]).toEqual({
       title: 'Stellar Warp — Himeko',
       begin: Date.parse('1970-01-01T00:00:00Z'),
+      end: null,
       artItem: 1003,
     })
-    expect(banners[4001]).toEqual({ title: 'Departure Warp', begin: null, artItem: null })
+    expect(banners[4001]).toEqual({ title: 'Departure Warp', begin: null, end: null, artItem: null })
   })
 
-  it('reads an unreadable begin date or art item as unknown', () => {
+  it('reads an unreadable date or art item as unknown', () => {
     const banners = parseBanners([
-      { gacha_id: 2142, title: 'Character — Someone', begin: 'not a date', art_item: '1006' },
+      { gacha_id: 2142, title: 'Character — Someone', begin: 'not a date', end: 'not a date either', art_item: '1006' },
     ])
-    expect(banners[2142]).toEqual({ title: 'Character — Someone', begin: null, artItem: null })
+    expect(banners[2142]).toEqual({ title: 'Character — Someone', begin: null, end: null, artItem: null })
   })
 
   it('skips entries without an id or a title', () => {
@@ -158,6 +161,43 @@ describe('parseBanners', () => {
 
   it('throws when the banner list isn\'t a list', () => {
     expect(() => parseBanners({ banners: [] })).toThrow(/not a list/)
+  })
+})
+
+describe('parseBannerArt', () => {
+  it('keeps the scene\'s layers, in order, and the surface gradient', () => {
+    const art = parseBannerArt({
+      art_item: 1308,
+      build: '20261029-0524',
+      layers: [
+        { url: '/info/banners/2146/art/backdrop', layer: 'backdrop', rect: [0, 0, 2048, 2048] },
+        { url: '/info/banners/2146/art/avatar', layer: 'avatar', rect: [134, 11, 1712, 2002] },
+        { url: '/info/banners/2146/art/front', layer: 'front', rect: [540, 218, 1216, 1473] },
+        { url: '/info/banners/2146/art/tab', layer: 'tab', rect: [0, 0, 2048, 2048] },
+        { url: '/info/banners/2146/art/tab_selected', layer: 'tab_selected', rect: [0, 0, 2048, 2048] },
+      ],
+      surface: { fill: { start: [0.13, 0.13, 0.22, 1], end: [0.13, 0.13, 0.22, 1] } },
+    })
+    expect(art.layers.map((layer) => layer.layer)).toEqual(['backdrop', 'avatar', 'front'])
+    expect(art.surface).toEqual({ start: [0.13, 0.13, 0.22, 1], end: [0.13, 0.13, 0.22, 1] })
+  })
+
+  it('skips layers it can\'t place, and reads a missing gradient as none', () => {
+    const art = parseBannerArt({
+      layers: [
+        { url: '/a', layer: 'avatar' },
+        { layer: 'front', rect: [0, 0, 10, 10] },
+        { url: '/b', layer: 'avatar', rect: [0, 0, 'ten', 10] },
+        { url: '/c', layer: 'avatar', rect: [0, 0, 10] },
+      ],
+    })
+    expect(art.layers).toEqual([])
+    expect(art.surface).toBeNull()
+  })
+
+  it('throws when the art isn\'t a manifest', () => {
+    expect(() => parseBannerArt([])).toThrow(/not a manifest/)
+    expect(() => parseBannerArt(null)).toThrow(/not a manifest/)
   })
 })
 
@@ -363,9 +403,9 @@ describe('bannerTimeline', () => {
       makePull({ gachaId: 3077 }),
     ]
     const banners = {
-      2005: { title: 'Character — Silver Wolf', begin: Date.parse('2023-06-06T21:00:00Z'), artItem: 1006 },
-      2142: { title: 'Character — Aeon ★ Aha', begin: Date.parse('2026-11-10T22:30:00Z'), artItem: 1511 },
-      3077: { title: 'Light Cone — Thus Burns the Dawn', begin: Date.parse('2025-07-01T23:00:00Z'), artItem: 23044 },
+      2005: { title: 'Character — Silver Wolf', begin: Date.parse('2023-06-06T21:00:00Z'), end: null, artItem: 1006 },
+      2142: { title: 'Character — Aeon ★ Aha', begin: Date.parse('2026-11-10T22:30:00Z'), end: null, artItem: 1511 },
+      3077: { title: 'Light Cone — Thus Burns the Dawn', begin: Date.parse('2025-07-01T23:00:00Z'), end: null, artItem: 23044 },
     }
     expect(bannerTimeline(pulls, banners)).toEqual([2142, 3077, 2005])
   })
@@ -379,7 +419,7 @@ describe('bannerTimeline', () => {
       makePull({ gachaId: 2109, time: Date.parse('2026-03-23T01:03:14Z') }),
     ]
     const banners = {
-      2142: { title: 'Character — Aeon ★ Aha', begin: null, artItem: 1511 },
+      2142: { title: 'Character — Aeon ★ Aha', begin: null, end: null, artItem: 1511 },
       // 2109 isn't in the banner list at all
     }
     // 2142 began later by its oldest pull; 2109's older pull sorts it behind
@@ -398,8 +438,8 @@ describe('bannerTimeline', () => {
     const pulls = [makePull({ gachaId: 2012 }), makePull({ gachaId: 2013 })]
     const sameBegin = Date.parse('2023-10-26T23:00:00Z')
     const banners = {
-      2012: { title: 'Character — Topaz & Numby', begin: sameBegin, artItem: 1112 },
-      2013: { title: 'Character — Seele', begin: sameBegin, artItem: 1102 },
+      2012: { title: 'Character — Topaz & Numby', begin: sameBegin, end: null, artItem: 1112 },
+      2013: { title: 'Character — Seele', begin: sameBegin, end: null, artItem: 1102 },
     }
     expect(bannerTimeline(pulls, banners)).toEqual([2013, 2012])
   })
