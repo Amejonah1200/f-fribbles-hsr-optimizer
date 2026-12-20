@@ -11,6 +11,7 @@ import {
   Table,
   Tabs,
   Text,
+  Tooltip,
   UnstyledButton,
 } from '@mantine/core'
 import { DEFAULT_CONFIG } from 'lib/characterPreview/color/colorPipelineConfig'
@@ -95,6 +96,15 @@ const RESULT_FADE_COLORS: Record<WarpPullResult, string> = {
   won: 'var(--mantine-color-yellow-filled)',
   lost: 'var(--mantine-color-red-filled)',
   guaranteed: 'var(--mantine-color-green-filled)',
+}
+
+/** The circle a 5★'s pity sits in on the five-star strip, by how its banner's 50/50 went; the
+ * standing warps report no outcome, so their 5★s wear gray */
+const RESULT_CIRCLE_COLORS: Record<WarpPullResult | 'none', string> = {
+  won: 'yellow',
+  lost: 'red',
+  guaranteed: 'green',
+  none: 'gray',
 }
 
 /** How strongly a row's edge fade reads — the accent color mixed into transparency */
@@ -188,6 +198,18 @@ function featuredAvatar(banner: WarpBanner | undefined, pool: number | null): Re
   if (!getCharacterConfig(itemId as CharacterId)) return null
   // A featured character with a Novaflare upgrade shows its upgraded kit's avatar
   return <img src={Assets.getCharacterAvatarById(novaflareKitId(banner.artItem) ?? itemId)} className={iconClasses.icon20} alt='' />
+}
+
+/** The icon of a 5★ pull's own item, resolved by item id: a light cone's icon or a character's
+ * avatar, the character's Novaflare-upgraded kit preferred when it has one. Null when the
+ * registry knows neither, so the chip falls back to its pity circle alone */
+function fiveStarAvatar(itemId: number): ReactNode {
+  const idText = String(itemId)
+  if (isLightCone(itemId)) {
+    return <img src={Assets.getLightConeIconById(idText)} className={iconClasses.icon26} alt='' />
+  }
+  if (!getCharacterConfig(idText as CharacterId)) return null
+  return <img src={Assets.getCharacterAvatarById(novaflareKitId(itemId) ?? idText)} className={iconClasses.icon26} alt='' />
 }
 
 /** The banner art's canvas is square, and a card shows it whole */
@@ -411,6 +433,69 @@ function CurrentBanners({ current }: { current: number[] }) {
   )
 }
 
+/** Every 5★ the active pool has pulled, newest first — the strip between the current banners and
+ * the banner filters. Each chip wears the item's icon beside a circle carrying the pity the 5★
+ * landed on, colored by how the 50/50 went; the banner filter narrows the strip, the rarity
+ * filter leaves it alone. Picking a chip narrows the history to that banner, as the pills do */
+function FiveStarStrip({ fiveStars }: { fiveStars: PullWithPity[] }) {
+  const { t } = useTranslation('warpHistoryTab')
+  const bannerFilter = useWarpHistoryStore((s) => s.bannerFilter)
+  const setBannerFilter = useWarpHistoryStore((s) => s.setBannerFilter)
+
+  if (fiveStars.length === 0) return null
+
+  return (
+    <Flex direction='column' gap={6}>
+      <Text size='sm' fw={600} c='dimmed'>
+        {t('FiveStarStrip.Title', { total: fiveStars.length })}
+      </Text>
+      <Group gap={6} wrap='wrap'>
+        {fiveStars.map((pull) => {
+          const active = bannerFilter === pull.gachaId
+          return (
+            <Tooltip key={pull.key} label={pull.name}>
+              <UnstyledButton
+                type='button'
+                aria-pressed={active}
+                onClick={() => setBannerFilter(active ? null : pull.gachaId)}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 4,
+                  padding: '3px 5px',
+                  borderRadius: 8,
+                  background: 'var(--mantine-color-dark-4)',
+                  boxShadow: active ? '0 0 0 2px var(--mantine-primary-color-filled)' : undefined,
+                }}
+              >
+                {fiveStarAvatar(pull.itemId)}
+                <Badge
+                  circle
+                  variant='filled'
+                  color={RESULT_CIRCLE_COLORS[pull.result ?? 'none']}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    width: 26,
+                    height: 26,
+                    padding: 0,
+                    fontSize: 12,
+                    fontWeight: 700,
+                    flexShrink: 0,
+                  }}
+                >
+                  {pull.pity}
+                </Badge>
+              </UnstyledButton>
+            </Tooltip>
+          )
+        })}
+      </Group>
+    </Flex>
+  )
+}
+
 const RARITY_OPTIONS = [5, 4, 3]
 
 export function WarpHistoryTab() {
@@ -502,6 +587,17 @@ function HistoryBody() {
   // not which pulls the counters walked past
   const pullsWithPity = useMemo(() => withPity(pulls), [pulls])
 
+  // Every 5★ the active pool has pulled, newest first — the banner filter narrows the strip,
+  // the rarity filter leaves it alone
+  const fiveStars = useMemo(
+    () => pullsWithPity.filter(
+      (pull) => pull.rarity === 5
+        && pull.gachaType === pool
+        && (bannerFilter == null || pull.gachaId === bannerFilter),
+    ),
+    [pullsWithPity, pool, bannerFilter],
+  )
+
   const filtered = useMemo(
     () =>
       pullsWithPity.filter((pull) =>
@@ -550,6 +646,12 @@ function HistoryBody() {
             {current.length > 0 && (
               <>
                 <CurrentBanners current={current} />
+                <Divider />
+              </>
+            )}
+            {fiveStars.length > 0 && (
+              <>
+                <FiveStarStrip fiveStars={fiveStars} />
                 <Divider />
               </>
             )}

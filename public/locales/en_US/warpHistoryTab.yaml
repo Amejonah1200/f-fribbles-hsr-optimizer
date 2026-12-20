@@ -8,6 +8,8 @@ Error: 'Could not load warp history: {{message}}'
 ShowingLatest: Showing the {{shown}} newest of {{total}}
 EmptyFiltered: No pulls match the current filters.
 Collapsed: '{{times}}× 3★'
+FiveStarStrip:
+  Title: '5★ · {{total}}'
 Filters:
   Rarity: Rarity
   Banner: Banner
