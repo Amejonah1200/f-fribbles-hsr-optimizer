@@ -645,7 +645,9 @@ function HistoryBody() {
                   <Text>{anyFilter ? t('EmptyFiltered') : t('Empty')}</Text>
                 </Center>
               )
-              : <PoolSection pulls={filtered} />}
+              // The standard and departure warps report no 50/50 outcome, so their tables
+              // carry no Result column
+              : <PoolSection pulls={filtered} showResult={pool !== 1 && pool !== 2} />}
             <LoadingOverlay visible={loading} />
           </Flex>
         )}
@@ -653,7 +655,7 @@ function HistoryBody() {
   )
 }
 
-function PoolSection({ pulls }: { pulls: WarpHistoryPull[] }) {
+function PoolSection({ pulls, showResult }: { pulls: WarpHistoryPull[], showResult: boolean }) {
   const { t } = useTranslation('warpHistoryTab')
   const lines = useMemo(() => collapseThreeStar(pulls), [pulls])
   // The section grows a page at a time as its bottom comes into view, so a deep history
@@ -700,14 +702,14 @@ function PoolSection({ pulls }: { pulls: WarpHistoryPull[] }) {
             <Table.Th>{t('Columns.Time')}</Table.Th>
             <Table.Th>{t('Columns.Item')}</Table.Th>
             <Table.Th>{t('Columns.Rarity')}</Table.Th>
-            <Table.Th>{t('Columns.Result')}</Table.Th>
+            {showResult && <Table.Th>{t('Columns.Result')}</Table.Th>}
           </Table.Tr>
         </Table.Thead>
         <Table.Tbody>
           {shown.map((line, index) =>
             line.kind === 'pull'
-              ? <PullRow key={`${line.pull.key}-${index}`} pull={line.pull} />
-              : <RunRow key={`run-${index}`} run={line.run} />
+              ? <PullRow key={`${line.pull.key}-${index}`} pull={line.pull} showResult={showResult} />
+              : <RunRow key={`run-${index}`} run={line.run} showResult={showResult} />
           )}
         </Table.Tbody>
       </Table>
@@ -716,7 +718,7 @@ function PoolSection({ pulls }: { pulls: WarpHistoryPull[] }) {
   )
 }
 
-function RunRow({ run }: { run: ThreeStarRun }) {
+function RunRow({ run, showResult }: { run: ThreeStarRun, showResult: boolean }) {
   const { t } = useTranslation('warpHistoryTab')
 
   return (
@@ -732,12 +734,12 @@ function RunRow({ run }: { run: ThreeStarRun }) {
           3★
         </Text>
       </Table.Td>
-      <Table.Td c='dimmed' />
+      {showResult && <Table.Td c='dimmed' />}
     </Table.Tr>
   )
 }
 
-function PullRow({ pull }: { pull: WarpHistoryPull }) {
+function PullRow({ pull, showResult }: { pull: WarpHistoryPull, showResult: boolean }) {
   const { t } = useTranslation('warpHistoryTab')
   // Character pulls resolve through the character registry; light cones have no entry there
   const characterConfig = getCharacterConfig(String(pull.itemId) as CharacterId)
@@ -839,12 +841,14 @@ function PullRow({ pull }: { pull: WarpHistoryPull }) {
           )
           : '—'}
       </Table.Td>
-      <Table.Td style={{ ...cellStyle, position: 'relative' }}>
-        <div style={resultColumnBackdrop(pull.gachaId, resultFade)} />
-        <span style={{ position: 'relative', textShadow: OVER_PORTRAIT_SHADOW }}>
-          {pull.result != null ? t(RESULT_KEYS[pull.result]) : ''}
-        </span>
-      </Table.Td>
+      {showResult && (
+        <Table.Td style={{ ...cellStyle, position: 'relative' }}>
+          <div style={resultColumnBackdrop(pull.gachaId, resultFade)} />
+          <span style={{ position: 'relative', textShadow: OVER_PORTRAIT_SHADOW }}>
+            {pull.result != null ? t(RESULT_KEYS[pull.result]) : ''}
+          </span>
+        </Table.Td>
+      )}
     </Table.Tr>
   )
 }
