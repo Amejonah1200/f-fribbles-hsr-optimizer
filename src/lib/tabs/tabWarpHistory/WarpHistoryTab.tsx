@@ -57,10 +57,23 @@ const RESULT_KEYS: Record<WarpPullResult, string> = {
   guaranteed: 'Results.Guaranteed',
 }
 
-const RESULT_COLORS: Record<WarpPullResult, string> = {
-  won: 'yellow',
-  lost: 'red',
-  guaranteed: 'green',
+/** The colors each 50/50 outcome fades the row's right edge into */
+const RESULT_FADE_COLORS: Record<WarpPullResult, string> = {
+  won: 'var(--mantine-color-yellow-filled)',
+  lost: 'var(--mantine-color-red-filled)',
+  guaranteed: 'var(--mantine-color-green-filled)',
+}
+
+/** How strongly a row's edge fade reads — the accent color mixed into transparency */
+const FADE_ALPHA = 18
+/** Where the character-color fade on a row's left edge ends, as a share of the row's width */
+const LEFT_FADE_END = 28
+/** Where the result-color fade on a row's right edge starts, as a share of the row's width */
+const RIGHT_FADE_START = 72
+
+/** Blends an accent color into transparency for a row's edge fade */
+function edgeFade(color: string): string {
+  return `color-mix(in srgb, ${color} ${FADE_ALPHA}%, transparent)`
 }
 
 const RARITY_OPTIONS = [5, 4, 3].map((rarity) => ({ value: String(rarity), label: `${rarity}★` }))
@@ -294,16 +307,24 @@ function PullRow({ pull }: { pull: WarpHistoryPull }) {
   // Character pulls resolve through the character registry; light cones have no entry, so they
   // stay as plain text
   const characterConfig = getCharacterConfig(String(pull.itemId) as CharacterId)
+  const showcaseColor = characterConfig?.display.showcaseColor
+
+  // The row's edges fade: the character's theme color on the left, how the pull turned out on
+  // the right. Inline, so it covers the table's striped and hover row backgrounds.
+  const stops: string[] = []
+  if (showcaseColor) stops.push(`${edgeFade(showcaseColor)} 0%`, `transparent ${LEFT_FADE_END}%`)
+  if (pull.result) stops.push(`transparent ${RIGHT_FADE_START}%`, `${edgeFade(RESULT_FADE_COLORS[pull.result])} 100%`)
+  const rowBackground = stops.length > 0 ? `linear-gradient(90deg, ${stops.join(', ')})` : undefined
 
   return (
-    <Table.Tr>
+    <Table.Tr style={rowBackground == null ? undefined : { background: rowBackground }}>
       <Table.Td>
         {new Date(pull.time).toLocaleString()}
       </Table.Td>
       <Table.Td>
         <Flex gap={6} align='center'>
           {characterConfig && <img src={Assets.getCharacterAvatarById(String(pull.itemId))} className={iconClasses.icon20} />}
-          <Text component='span' c={characterConfig?.display.showcaseColor}>
+          <Text component='span' c={showcaseColor}>
             {pull.name}
           </Text>
         </Flex>
@@ -318,13 +339,7 @@ function PullRow({ pull }: { pull: WarpHistoryPull }) {
           : '—'}
       </Table.Td>
       <Table.Td>
-        {pull.result
-          ? (
-            <Text component='span' fw={600} c={RESULT_COLORS[pull.result]}>
-              {t(RESULT_KEYS[pull.result])}
-            </Text>
-          )
-          : '—'}
+        {pull.result ? t(RESULT_KEYS[pull.result]) : '—'}
       </Table.Td>
     </Table.Tr>
   )
