@@ -7,7 +7,6 @@ import {
   Group,
   Loader,
   LoadingOverlay,
-  MultiSelect,
   Paper,
   Table,
   Tabs,
@@ -348,7 +347,7 @@ function CurrentBanners({ current }: { current: number[] }) {
   )
 }
 
-const RARITY_OPTIONS = [5, 4, 3].map((rarity) => ({ value: String(rarity), label: `${rarity}★` }))
+const RARITY_OPTIONS = [5, 4, 3]
 
 export function WarpHistoryTab() {
   const { t } = useTranslation('warpHistoryTab')
@@ -530,14 +529,41 @@ function HistoryBody() {
               </Tabs.List>
             </Tabs>
             <Flex gap='sm' wrap='wrap' align='center'>
-              <MultiSelect
-                data={RARITY_OPTIONS}
-                value={rarityFilter.map(String)}
-                onChange={(value) => setRarityFilter(value.map(Number))}
-                placeholder={t('Filters.Rarity')}
-                clearable
-                w={120}
-              />
+              <Group gap={6} wrap='wrap'>
+                {RARITY_OPTIONS.map((rarity) => {
+                  const active = rarityFilter.includes(rarity)
+                  return (
+                    <Button
+                      key={rarity}
+                      type='button'
+                      size='compact-sm'
+                      radius='xl'
+                      // The pill itself takes the rarity's color only when on; the label keeps
+                      // the rarity column's colors in both states
+                      variant={'default'}
+                      color={active ? RARITY_COLORS[rarity] : undefined}
+                      aria-pressed={active}
+                      // Keeps each pill's label on one line; the row wraps instead
+                      style={{ whiteSpace: 'nowrap' }}
+                      onClick={() => {
+                        // Picking the chosen rarity again lets it go
+                        setRarityFilter(active
+                          ? rarityFilter.filter((r) => r !== rarity)
+                          : [...rarityFilter, rarity])
+                      }}
+                    >
+                      <Text
+                        component='span'
+                        fw={600}
+                        c={active ? RARITY_COLORS[rarity] : 'white'}
+                        style={active ? { textShadow: OVER_PORTRAIT_SHADOW } : undefined}
+                      >
+                        {rarity}★
+                      </Text>
+                    </Button>
+                  )
+                })}
+              </Group>
               {anyFilter && (
                 <Button variant='subtle' size='xs' onClick={clearFilters}>
                   {t('Filters.Clear')}
