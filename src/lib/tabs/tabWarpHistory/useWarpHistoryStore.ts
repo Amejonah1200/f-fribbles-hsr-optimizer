@@ -303,12 +303,20 @@ export function bannerTimeline(pulls: WarpHistoryPull[], banners: Record<number,
 
 /** The banners running right now, per the archiver's dates, by banner id. The standard and
  * departure warps run between banners and carry no end, so the date window leaves them out on
- * its own */
+ * its own. Collab banners carry no end until the reliquary learns one, so every collab whose
+ * begin has arrived counts as running; once the reliquary knows an end, the date window takes
+ * over and retires it like any other */
 export function currentBannerIds(banners: Record<number, WarpBanner> | null): number[] {
   if (banners == null) return []
   const now = Date.now()
   return Object.entries(banners)
-    .filter(([, banner]) => banner.begin != null && banner.end != null && banner.begin <= now && now <= banner.end)
+    .filter(([idText, banner]) => {
+      if (banner.begin == null || banner.begin > now) return false
+      if (banner.end != null) return now <= banner.end
+      // A collab banner runs until the reliquary learns its end date
+      const pool = poolOfGachaId(Number(idText))
+      return pool === 21 || pool === 22
+    })
     .map(([id]) => Number(id))
     .sort((a, b) => a - b)
 }

@@ -480,16 +480,22 @@ function HistoryBody() {
   const setRarityFilter = useWarpHistoryStore((s) => s.setRarityFilter)
   const clearFilters = useWarpHistoryStore((s) => s.clearFilters)
 
+  // Every pool the archiver numbers gets a tab, whether the history has pulls of it or not —
+  // the collab warps especially, so their banners can be picked before the first pull lands —
+  // then any warp type the history carries that the archiver doesn't number
   const presentPools = useMemo(() => {
     const present = new Set(pulls.map((pull) => pull.gachaType))
     return [
-      ...POOL_GACHA_TYPES.filter((gachaType) => present.has(gachaType)),
+      ...POOL_GACHA_TYPES,
       ...[...present].filter((gachaType) => !POOL_GACHA_TYPES.includes(gachaType)),
     ]
   }, [pulls])
 
-  // A pick the history no longer has falls back to the first pool it does have
-  const pool = activePool != null && presentPools.includes(activePool) ? activePool : presentPools[0] ?? null
+  // A pick the history no longer has falls back to the first pool it does have — and a history
+  // with no pulls of its own to the first pool the switch offers
+  const pool = activePool != null && presentPools.includes(activePool)
+    ? activePool
+    : presentPools.find((gachaType) => pulls.some((pull) => pull.gachaType === gachaType)) ?? presentPools[0] ?? null
 
   const filtered = useMemo(
     () =>

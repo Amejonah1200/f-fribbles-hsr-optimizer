@@ -505,6 +505,17 @@ describe('currentBannerIds', () => {
     expect(currentBannerIds(banners)).toEqual([])
   })
 
+  it('lists every begun collab banner as running, though collabs carry no end', () => {
+    const now = Date.now()
+    const banners = {
+      5001: { title: 'Collab Character — Saber', begin: now - 90 * day, end: null, artItem: null },
+      5002: { title: 'Collab Character — Archer', begin: now - 90 * day, end: null, artItem: null },
+      5003: { title: 'Collab Character — not yet', begin: now + day, end: null, artItem: null },
+      6001: { title: 'Collab Light Cone — A Thankless Coronation', begin: now - 90 * day, end: null, artItem: null },
+    }
+    expect(currentBannerIds(banners)).toEqual([5001, 5002, 6001])
+  })
+
   it('lists nothing before the banners arrive', () => {
     expect(currentBannerIds(null)).toEqual([])
   })
