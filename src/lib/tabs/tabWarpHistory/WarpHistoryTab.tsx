@@ -18,6 +18,7 @@ import { useScannerState } from 'lib/tabs/tabImport/ScannerWebsocketClient'
 import {
   bannerTimeline,
   collapseThreeStar,
+  isLightCone,
   POOL_GACHA_TYPES,
   poolOfGachaId,
   type ThreeStarRun,
@@ -357,10 +358,16 @@ function RunRow({ run }: { run: ThreeStarRun }) {
 
 function PullRow({ pull }: { pull: WarpHistoryPull }) {
   const { t } = useTranslation('warpHistoryTab')
-  // Character pulls resolve through the character registry; light cones have no entry, so they
-  // stay as plain text
+  // Character pulls resolve through the character registry; light cones have no entry there
   const characterConfig = getCharacterConfig(String(pull.itemId) as CharacterId)
   const showcaseColor = characterConfig?.display.showcaseColor
+  // The item's icon: a character's avatar, or a 4 or 5 star light cone's icon. The 3 star light
+  // cones stay text — there are too many of them to single out
+  const itemIcon = characterConfig
+    ? <img src={Assets.getCharacterAvatarById(String(pull.itemId))} className={iconClasses.icon20} />
+    : pull.rarity >= 4 && isLightCone(pull.itemId)
+    ? <img src={Assets.getLightConeIconById(String(pull.itemId))} className={iconClasses.icon20} />
+    : null
 
   // The row's edges fade: the character's theme color on the left, how the pull turned out on
   // the right. Inline, so it covers the table's striped and hover row backgrounds.
@@ -376,7 +383,7 @@ function PullRow({ pull }: { pull: WarpHistoryPull }) {
       </Table.Td>
       <Table.Td>
         <Flex gap={6} align='center'>
-          {characterConfig && <img src={Assets.getCharacterAvatarById(String(pull.itemId))} className={iconClasses.icon20} />}
+          {itemIcon}
           <Text component='span' c={showcaseColor}>
             {pull.name}
           </Text>

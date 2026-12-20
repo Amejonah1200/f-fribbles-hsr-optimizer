@@ -235,6 +235,12 @@ function knownItem(itemId: number): { name: string, rarity: number } | null {
   return null
 }
 
+/** Whether the optimizer's game data knows this warp item as a light cone */
+export function isLightCone(itemId: number): boolean {
+  const lightCones = gameData.lightCones as Record<string, unknown>
+  return lightCones[String(itemId)] != null
+}
+
 type WarpHistoryState = {
   /** The account's pulls, newest first */
   pulls: WarpHistoryPull[],

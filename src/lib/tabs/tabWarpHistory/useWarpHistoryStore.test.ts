@@ -2,6 +2,7 @@ import {
   availableBanners,
   bannerTimeline,
   collapseThreeStar,
+  isLightCone,
   mergePulls,
   parseBanners,
   parsePullsJson,
@@ -332,5 +333,19 @@ describe('bannerTimeline', () => {
 
   it('lists nothing for an empty history', () => {
     expect(bannerTimeline([], null)).toEqual([])
+  })
+})
+
+describe('isLightCone', () => {
+  it('knows a light cone the game data carries', () => {
+    expect(isLightCone(20011)).toBe(true)
+  })
+
+  it('isn\'t a character', () => {
+    expect(isLightCone(1511)).toBe(false)
+  })
+
+  it('isn\'t an item the game data doesn\'t know', () => {
+    expect(isLightCone(999999)).toBe(false)
   })
 })
