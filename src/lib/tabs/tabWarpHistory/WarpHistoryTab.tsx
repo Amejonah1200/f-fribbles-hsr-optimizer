@@ -98,13 +98,13 @@ const RESULT_FADE_COLORS: Record<WarpPullResult, string> = {
   guaranteed: 'var(--mantine-color-green-filled)',
 }
 
-/** The circle a 5★'s pity sits in on the five-star strip, by how its banner's 50/50 went; the
+/** The ring a 5★'s pity donut wears on the five-star strip, by how its banner's 50/50 went; the
  * standing warps report no outcome, so their 5★s wear gray */
-const RESULT_CIRCLE_COLORS: Record<WarpPullResult | 'none', string> = {
-  won: 'yellow',
-  lost: 'red',
-  guaranteed: 'green',
-  none: 'gray',
+const RESULT_RING_COLORS: Record<WarpPullResult | 'none', string> = {
+  won: 'var(--mantine-color-yellow-filled)',
+  lost: 'var(--mantine-color-red-filled)',
+  guaranteed: 'var(--mantine-color-green-filled)',
+  none: 'var(--mantine-color-gray-filled)',
 }
 
 /** How strongly a row's edge fade reads — the accent color mixed into transparency */
@@ -434,9 +434,10 @@ function CurrentBanners({ current }: { current: number[] }) {
 }
 
 /** Every 5★ the active pool has pulled, newest first — the strip between the current banners and
- * the banner filters. Each chip wears the item's icon beside a circle carrying the pity the 5★
- * landed on, colored by how the 50/50 went; the banner filter narrows the strip, the rarity
- * filter leaves it alone. Picking a chip narrows the history to that banner, as the pills do */
+ * the banner filters. Each chip wears the item's icon beside a donut carrying the pity the 5★
+ * landed on: its ring takes the result's color, its number the default text color so it reads
+ * plainly. The banner filter narrows the strip, the rarity filter leaves it alone. Picking a
+ * chip narrows the history to that banner, as the pills do */
 function FiveStarStrip({ fiveStars }: { fiveStars: PullWithPity[] }) {
   const { t } = useTranslation('warpHistoryTab')
   const bannerFilter = useWarpHistoryStore((s) => s.bannerFilter)
@@ -469,24 +470,22 @@ function FiveStarStrip({ fiveStars }: { fiveStars: PullWithPity[] }) {
                 }}
               >
                 {fiveStarAvatar(pull.itemId)}
-                <Badge
-                  circle
-                  variant='filled'
-                  color={RESULT_CIRCLE_COLORS[pull.result ?? 'none']}
+                <span
                   style={{
                     display: 'inline-flex',
                     alignItems: 'center',
                     justifyContent: 'center',
                     width: 26,
                     height: 26,
-                    padding: 0,
+                    borderRadius: '50%',
+                    border: `2px solid ${RESULT_RING_COLORS[pull.result ?? 'none']}`,
                     fontSize: 12,
                     fontWeight: 700,
                     flexShrink: 0,
                   }}
                 >
                   {pull.pity}
-                </Badge>
+                </span>
               </UnstyledButton>
             </Tooltip>
           )
