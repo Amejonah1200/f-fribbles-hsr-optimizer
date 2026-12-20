@@ -107,19 +107,47 @@ export function parsePullsJson(body: unknown): WarpHistoryPull[] {
   return pulls
 }
 
-/** The banner names the archiver's database knows, as GET /info/banners sends them */
-export function parseBannerTitles(body: unknown): Record<number, string> {
+/** A banner's rate up or given item, as the archiver's banner info carries it */
+export type WarpBannerItem = {
+  /** The item's English name, empty when the archiver's data doesn't know the item */
+  name: string,
+  rarity: number | null,
+}
+
+/** What the warp history filter reads of each banner the archiver's database knows */
+export type WarpBanner = {
+  title: string,
+  rateUp: WarpBannerItem[],
+}
+
+/** The rate up or given items a banner record carries, read leniently */
+function parseBannerItems(value: unknown): WarpBannerItem[] {
+  if (!Array.isArray(value)) return []
+  const items: WarpBannerItem[] = []
+  for (const entry of value) {
+    const item = entry as { name?: unknown, rarity?: unknown } | null | undefined
+    const name = typeof item?.name === 'string' ? item.name : ''
+    const rarity = typeof item?.rarity === 'number' ? item.rarity : null
+    items.push({ name, rarity })
+  }
+  return items
+}
+
+/** The banners the archiver's database knows, as GET /info/banners sends them */
+export function parseBanners(body: unknown): Record<number, WarpBanner> {
   if (!Array.isArray(body)) {
     throw new Error('the archiver\'s banner list is not a list of banners')
   }
-  const titles: Record<number, string> = {}
+  const banners: Record<number, WarpBanner> = {}
   for (const entry of body) {
-    const record = entry as { gacha_id?: unknown, title?: unknown } | null | undefined
-    if (typeof record?.gacha_id === 'number' && typeof record?.title === 'string') {
-      titles[record.gacha_id] = record.title
+    const record = entry as { gacha_id?: unknown, title?: unknown, rate_up?: unknown } | null | undefined
+    if (typeof record?.gacha_id !== 'number' || typeof record.title !== 'string') continue
+    banners[record.gacha_id] = {
+      title: record.title,
+      rateUp: parseBannerItems(record.rate_up),
     }
   }
-  return titles
+  return banners
 }
 
 // ---- Reconciling placeholders with the archiver's record ----
@@ -214,8 +242,8 @@ type WarpHistoryState = {
   pulls: WarpHistoryPull[],
   loading: boolean,
   error: string | null,
-  /** What the archiver's database knows of each banner's name, by banner id; null until fetched */
-  bannerTitles: Record<number, string> | null,
+  /** What the archiver's database knows of each banner, by banner id; null until fetched */
+  banners: Record<number, WarpBanner> | null,
   /** The pool the tab shows, as null until the history arrives or a pool is picked */
   activePool: number | null,
   /** The one banner to narrow to, when a specific banner's pulls are picked out */
@@ -228,7 +256,7 @@ type WarpHistoryActions = {
   /** Reads the archiver's warp history for the account */
   fetchPulls: (baseUrl: string, uid: number) => Promise<void>,
   /** Reads what the archiver's database knows of each banner, for naming them in the filter */
-  loadBannerTitles: (baseUrl: string) => Promise<void>,
+  loadBanners: (baseUrl: string) => Promise<void>,
   /** Shows a pull the capture just saw, before the archiver's own record of it */
   appendGachaResult: (data: GachaResultData) => void,
   /** Drops everything, as when the scanner goes away */
@@ -244,14 +272,14 @@ type WarpHistoryActions = {
 }
 
 let fetching = false
-let loadingBannerTitles = false
+let loadingBanners = false
 let placeholderCount = 0
 
 export const useWarpHistoryStore = createTabAwareStore<WarpHistoryState & WarpHistoryActions>((set, get) => ({
   pulls: [],
   loading: false,
   error: null,
-  bannerTitles: null,
+  banners: null,
   activePool: null,
   bannerFilter: null,
   rarityFilter: [],
@@ -275,8 +303,8 @@ export const useWarpHistoryStore = createTabAwareStore<WarpHistoryState & WarpHi
       const server = parsePullsJson(await response.json())
       set({ pulls: mergePulls(server, get().pulls), loading: false })
       // Banner names come with the first history; a failed fetch leaves them null, and the next one retries
-      if (get().bannerTitles == null) {
-        void get().loadBannerTitles(baseUrl)
+      if (get().banners == null) {
+        void get().loadBanners(baseUrl)
       }
       // Pulls that arrived while this fetch was in flight may not be in it yet
       if (get().pulls.some((pull) => pull.optimistic)) {
@@ -291,17 +319,17 @@ export const useWarpHistoryStore = createTabAwareStore<WarpHistoryState & WarpHi
     }
   },
 
-  loadBannerTitles: async (baseUrl) => {
-    if (loadingBannerTitles) return
-    loadingBannerTitles = true
+  loadBanners: async (baseUrl) => {
+    if (loadingBanners) return
+    loadingBanners = true
     try {
       const response = await fetch(`${baseUrl}/info/banners`)
       if (!response.ok) throw new Error(`the archiver answered ${response.status}`)
-      set({ bannerTitles: parseBannerTitles(await response.json()) })
+      set({ banners: parseBanners(await response.json()) })
     } catch {
       // Best-effort: the filter falls back to naming banners by their id
     } finally {
-      loadingBannerTitles = false
+      loadingBanners = false
     }
   },
 
@@ -329,7 +357,7 @@ export const useWarpHistoryStore = createTabAwareStore<WarpHistoryState & WarpHi
     set({ pulls: [...placeholders, ...get().pulls].sort((a, b) => b.time - a.time) })
   },
 
-  clear: () => set({ pulls: [], loading: false, error: null, bannerTitles: null }),
+  clear: () => set({ pulls: [], loading: false, error: null, banners: null }),
 
   setActivePool: (pool) =>
     set((s) => ({

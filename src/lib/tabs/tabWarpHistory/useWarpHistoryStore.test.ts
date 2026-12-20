@@ -2,7 +2,7 @@ import {
   availableBanners,
   collapseThreeStar,
   mergePulls,
-  parseBannerTitles,
+  parseBanners,
   parsePullsJson,
   poolOfGachaId,
   type ThreeStarRun,
@@ -98,30 +98,65 @@ describe('parsePullsJson', () => {
   })
 })
 
-describe('parseBannerTitles', () => {
-  it('reads the name the archiver knows of each banner', () => {
-    const titles = parseBannerTitles([
-      { gacha_id: 2142, gacha_type: 11, pool: 'Character', title: 'Character — Silver Wolf' },
+describe('parseBanners', () => {
+  it('reads the title and rate ups the archiver knows of each banner', () => {
+    const banners = parseBanners([
+      {
+        gacha_id: 2142,
+        gacha_type: 11,
+        pool: 'Character',
+        title: 'Character — Silver Wolf',
+        rate_up: [
+          { item_id: 1006, name: 'Silver Wolf', rarity: 5 },
+          { item_id: 1202, name: 'Some 4-star', rarity: 4 },
+        ],
+        off: [{ item_id: 1217, name: 'Some other 5-star', rarity: 5 }],
+      },
       { gacha_id: 3116, gacha_type: 12, pool: 'LightCone', title: 'Light Cone — Echoes of the End' },
     ])
-    expect(titles).toEqual({
-      2142: 'Character — Silver Wolf',
-      3116: 'Light Cone — Echoes of the End',
+    expect(banners).toEqual({
+      2142: {
+        title: 'Character — Silver Wolf',
+        rateUp: [
+          { name: 'Silver Wolf', rarity: 5 },
+          { name: 'Some 4-star', rarity: 4 },
+        ],
+      },
+      3116: { title: 'Light Cone — Echoes of the End', rateUp: [] },
     })
   })
 
-  it('skips entries without an id or a name', () => {
-    const titles = parseBannerTitles([
+  it('reads rate up items leniently', () => {
+    const banners = parseBanners([
+      {
+        gacha_id: 2142,
+        title: 'Character — Someone',
+        rate_up: [
+          { name: '', rarity: null }, // the data doesn't know the item
+          { name: 'No rarity' },
+          null,
+        ],
+      },
+    ])
+    expect(banners[2142].rateUp).toEqual([
+      { name: '', rarity: null },
+      { name: 'No rarity', rarity: null },
+      { name: '', rarity: null },
+    ])
+  })
+
+  it('skips entries without an id or a title', () => {
+    const banners = parseBanners([
       { gacha_id: 2142, title: 'Character — Silver Wolf' },
       { gacha_id: 3116 },
       { title: 'Nameless' },
       null,
     ])
-    expect(titles).toEqual({ 2142: 'Character — Silver Wolf' })
+    expect(Object.keys(banners)).toEqual(['2142'])
   })
 
   it('throws when the banner list isn\'t a list', () => {
-    expect(() => parseBannerTitles({ banners: [] })).toThrow(/not a list/)
+    expect(() => parseBanners({ banners: [] })).toThrow(/not a list/)
   })
 })
 

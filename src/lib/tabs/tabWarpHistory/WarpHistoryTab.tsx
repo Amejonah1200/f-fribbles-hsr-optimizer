@@ -2,6 +2,7 @@ import {
   Badge,
   Button,
   Center,
+  CheckIcon,
   Flex,
   Loader,
   LoadingOverlay,
@@ -21,6 +22,7 @@ import {
   POOL_GACHA_TYPES,
   type ThreeStarRun,
   useWarpHistoryStore,
+  type WarpBannerItem,
   type WarpHistoryPull,
   type WarpPullResult,
 } from 'lib/tabs/tabWarpHistory/useWarpHistoryStore'
@@ -76,6 +78,15 @@ function edgeFade(color: string): string {
   return `color-mix(in srgb, ${color} ${FADE_ALPHA}%, transparent)`
 }
 
+/** A banner's rate ups as "Name (N★)", the banner filter's secondary line; null when there are none to show */
+function formatRateUp(items: WarpBannerItem[] | undefined): string | null {
+  if (items == null) return null
+  const parts = items
+    .filter((item) => item.name !== '')
+    .map((item) => (item.rarity != null ? `${item.name} (${item.rarity}★)` : item.name))
+  return parts.length > 0 ? parts.join(' · ') : null
+}
+
 const RARITY_OPTIONS = [5, 4, 3].map((rarity) => ({ value: String(rarity), label: `${rarity}★` }))
 
 export function WarpHistoryTab() {
@@ -125,7 +136,7 @@ function HistoryBody() {
   const activePool = useWarpHistoryStore((s) => s.activePool)
   const bannerFilter = useWarpHistoryStore((s) => s.bannerFilter)
   const rarityFilter = useWarpHistoryStore((s) => s.rarityFilter)
-  const bannerTitles = useWarpHistoryStore((s) => s.bannerTitles)
+  const banners = useWarpHistoryStore((s) => s.banners)
   const setActivePool = useWarpHistoryStore((s) => s.setActivePool)
   const setBannerFilter = useWarpHistoryStore((s) => s.setBannerFilter)
   const setRarityFilter = useWarpHistoryStore((s) => s.setRarityFilter)
@@ -157,9 +168,9 @@ function HistoryBody() {
       availableBanners(pulls, pool)
         .map((gachaId) => ({
           value: String(gachaId),
-          label: bannerTitles?.[gachaId] ?? t('Filters.BannerOption', { id: gachaId }),
+          label: banners?.[gachaId]?.title ?? t('Filters.BannerOption', { id: gachaId }),
         })),
-    [pulls, pool, bannerTitles, t],
+    [pulls, pool, banners, t],
   )
 
   if (error && pulls.length === 0) {
@@ -220,6 +231,19 @@ function HistoryBody() {
                 searchable
                 clearable
                 w={160}
+                comboboxProps={{ width: 'auto' }}
+                renderOption={({ option, checked }) => {
+                  const rateUp = formatRateUp(banners?.[Number(option.value)]?.rateUp)
+                  return (
+                    <Flex align='center' gap={10} justify='space-between' w='100%'>
+                      <Flex direction='column'>
+                        <Text>{option.label}</Text>
+                        {rateUp != null && <Text size='xs' c='dimmed'>{rateUp}</Text>}
+                      </Flex>
+                      {checked && <CheckIcon size={12} />}
+                    </Flex>
+                  )
+                }}
               />
               {anyFilter && (
                 <Button variant='subtle' size='xs' onClick={clearFilters}>
