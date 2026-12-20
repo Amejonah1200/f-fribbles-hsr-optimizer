@@ -158,6 +158,63 @@ export function mergePulls(server: WarpHistoryPull[], previous: WarpHistoryPull[
   return merged
 }
 
+/** Folds an incremental slice — the pulls the archiver has seen since the last fetch — into the
+ * history. The slice's records replace the history's by game id, so the boundary record an
+ * inclusive `since` sends back doesn't pile up, and a record the archiver updates (a 50/50
+ * outcome worked out after the fact) shows its newer version. Placeholders follow the full
+ * fetch's rule: they give way once a record confirms them, and expire after a while */
+export function mergeIncremental(history: WarpHistoryPull[], slice: WarpHistoryPull[]): WarpHistoryPull[] {
+  const now = Date.now()
+  const unconfirmed = history.filter((pull) => {
+    if (!pull.optimistic || now - pull.time > OPTIMISTIC_MAX_AGE_MS) return false
+    return !slice.some((s) =>
+      s.gachaId === pull.gachaId
+      && s.itemId === pull.itemId
+      && Math.abs(s.time - pull.time) <= OPTIMISTIC_MATCH_WINDOW_MS
+    )
+  })
+
+  // Records by game id: the slice's win, being the archiver's newest word on each pull
+  const byId = new Map<string, WarpHistoryPull>()
+  for (const pull of history) {
+    if (pull.id != null) byId.set(pull.id, pull)
+  }
+  for (const pull of slice) {
+    if (pull.id != null) byId.set(pull.id, pull)
+  }
+
+  // Records the game hasn't confirmed carry no id, so they match on banner, item and time. The
+  // history keeps its copies when the slice sends the same ones back, and gives them way when the
+  // slice brings the pull's id instead; two pulls of one batch can share all three, so this
+  // counts rather than keys, and never drops a history record for a twin's sake
+  const unkeyedOf = (pull: WarpHistoryPull) => `${pull.gachaId}|${pull.itemId}|${pull.time}`
+  const keptUnkeyed = history.filter((pull) =>
+    pull.id == null && !pull.optimistic
+    && !slice.some((s) => s.id != null && unkeyedOf(s) === unkeyedOf(pull))
+  )
+  const addedUnkeyed = slice.filter((pull) =>
+    pull.id == null
+    && !history.some((h) => h.id == null && !h.optimistic && unkeyedOf(h) === unkeyedOf(pull))
+  )
+
+  const merged = [...unconfirmed, ...keptUnkeyed, ...addedUnkeyed, ...byId.values()]
+  merged.sort((a, b) => b.time - a.time)
+  return merged
+}
+
+/** The newest time the archiver's own records carry, in whole seconds — where an incremental
+ * fetch resumes from, the archiver's `since` taking Unix seconds. Null when the history holds
+ * only placeholders: the capture's clocks put those ahead of the archiver's records of the same
+ * pulls, so resuming from one would skip the very record that confirms it */
+export function sinceSeconds(pulls: WarpHistoryPull[]): number | null {
+  let newest: number | null = null
+  for (const pull of pulls) {
+    if (pull.optimistic) continue
+    if (newest == null || pull.time > newest) newest = pull.time
+  }
+  return newest == null ? null : Math.floor(newest / 1000)
+}
+
 /** Banners the history has under the given pool. A null pool means every pool */
 export function availableBanners(pulls: WarpHistoryPull[], pool: number | null): number[] {
   const banners = new Set<number>()
@@ -291,10 +348,15 @@ export const useWarpHistoryStore = createTabAwareStore<WarpHistoryState & WarpHi
   fetchPulls: async (baseUrl, uid) => {
     if (fetching) return
     fetching = true
-    set({ loading: true, error: null })
+    // Once the history has arrived, only the pulls since its newest record are read — the
+    // archiver's since is inclusive, so the boundary record comes back and the merge replaces
+    // it. A background reconciliation shouldn't cover the table, so only the first load raises
+    // the loading flag
+    const since = sinceSeconds(get().pulls)
+    set({ loading: since == null, error: null })
     try {
       // The archiver sends CORS headers of its own, so the page reads it directly
-      const response = await fetch(`${baseUrl}/accounts/${uid}/pulls`)
+      const response = await fetch(`${baseUrl}/accounts/${uid}/pulls${since != null ? `?since=${since}` : ''}`)
       if (!response.ok) {
         // The archiver explains its failures in the body; carry them through so the tab shows why
         const detail = (await response.text()).trim()
@@ -305,7 +367,11 @@ export const useWarpHistoryStore = createTabAwareStore<WarpHistoryState & WarpHi
         )
       }
       const server = parsePullsJson(await response.json())
-      set({ pulls: mergePulls(server, get().pulls), loading: false })
+      const previous = get().pulls
+      set({
+        pulls: since == null ? mergePulls(server, previous) : mergeIncremental(previous, server),
+        loading: false,
+      })
       // Banner names come with the first history; a failed fetch leaves them null, and the next one retries
       if (get().banners == null) {
         void get().loadBanners(baseUrl)

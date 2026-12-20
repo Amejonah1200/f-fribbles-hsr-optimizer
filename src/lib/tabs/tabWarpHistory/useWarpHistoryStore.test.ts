@@ -3,10 +3,12 @@ import {
   bannerTimeline,
   collapseThreeStar,
   isLightCone,
+  mergeIncremental,
   mergePulls,
   parseBanners,
   parsePullsJson,
   poolOfGachaId,
+  sinceSeconds,
   type ThreeStarRun,
   type WarpHistoryPull,
 } from 'lib/tabs/tabWarpHistory/useWarpHistoryStore'
@@ -210,6 +212,77 @@ describe('mergePulls', () => {
     const older = makePull({ key: 'older', time: 1000 })
     const newer = makePull({ key: 'newer', time: 2000 })
     expect(mergePulls([older, newer], [])).toEqual([newer, older])
+  })
+})
+
+describe('mergeIncremental', () => {
+  it('keeps the history\'s pulls and adds the slice\'s new ones', () => {
+    const old = makePull({ key: 'old', id: '1', time: 1000 })
+    const fresh = makePull({ key: 'fresh', id: '2', time: 2000 })
+    expect(mergeIncremental([old], [fresh])).toEqual([fresh, old])
+  })
+
+  it('lets the slice replace a history pull by id, so an updated outcome shows', () => {
+    const seen = makePull({ key: 'seen', id: '1', time: 1000, result: null })
+    const updated = makePull({ key: 'seen', id: '1', time: 1000, result: 'lost' })
+    expect(mergeIncremental([seen], [updated])).toEqual([updated])
+  })
+
+  it('doesn\'t pile up the boundary record an inclusive since sends back', () => {
+    const boundary = makePull({ key: 'boundary', id: '1', time: 1000 })
+    const again = makePull({ key: 'boundary', id: '1', time: 1000 })
+    expect(mergeIncremental([boundary], [again])).toHaveLength(1)
+  })
+
+  it('keeps a history record the game hasn\'t confirmed when the slice sends it back without an id', () => {
+    const unkeyed = makePull({ key: 'unkeyed', id: null, time: 1000 })
+    const again = makePull({ key: 'unkeyed', id: null, time: 1000 })
+    expect(mergeIncremental([unkeyed], [again])).toEqual([unkeyed])
+  })
+
+  it('gives an unconfirmed history record way to the slice\'s record once the pull has an id', () => {
+    const unkeyed = makePull({ key: 'unkeyed', id: null, time: 1000 })
+    const keyed = makePull({ key: 'keyed', id: '9', time: 1000 })
+    expect(mergeIncremental([unkeyed], [keyed])).toEqual([keyed])
+  })
+
+  it('keeps twin pulls of one batch that share banner, item and time', () => {
+    const twinA = makePull({ key: 'a', id: null, time: 1000 })
+    const twinB = makePull({ key: 'b', id: null, time: 1000 })
+    expect(mergeIncremental([twinA, twinB], [])).toHaveLength(2)
+  })
+
+  it('lets a placeholder give way once a slice record confirms it', () => {
+    const placeholder = makePull({ key: 'placeholder-0-0', id: null, optimistic: true, time: Date.now() - 10 * 1000 })
+    const server = makePull({ key: 'id-1', time: Date.now() - 5 * 1000 })
+    expect(mergeIncremental([placeholder], [server])).toEqual([server])
+  })
+
+  it('keeps a placeholder no slice record has confirmed yet', () => {
+    const placeholder = makePull({ key: 'placeholder-0-0', id: null, optimistic: true, itemId: 999999, time: Date.now() - 10 * 1000 })
+    const older = makePull({ key: 'older', id: '1', time: 1000 })
+    const newer = makePull({ key: 'newer', id: '2', time: Date.now() - 30 * 1000 })
+    expect(mergeIncremental([placeholder, older], [newer])).toEqual([placeholder, newer, older])
+  })
+})
+
+describe('sinceSeconds', () => {
+  it('is the newest record\'s time in whole seconds', () => {
+    const pulls = [makePull({ time: 1777245000999 }), makePull({ time: 1777244000000 })]
+    expect(sinceSeconds(pulls)).toBe(1777245000)
+  })
+
+  it('skips placeholders, whose capture clocks run ahead of the archiver\'s records', () => {
+    const pulls = [
+      makePull({ optimistic: true, time: 1777245000999 }),
+      makePull({ time: 1777244000500 }),
+    ]
+    expect(sinceSeconds(pulls)).toBe(1777244000)
+  })
+
+  it('is null when the history holds only placeholders', () => {
+    expect(sinceSeconds([makePull({ optimistic: true })])).toBeNull()
+    expect(sinceSeconds([])).toBeNull()
   })
 })
 
