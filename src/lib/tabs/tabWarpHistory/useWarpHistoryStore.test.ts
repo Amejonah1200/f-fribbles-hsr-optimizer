@@ -2,7 +2,7 @@ import {
   availableBanners,
   collapseThreeStar,
   mergePulls,
-  parsePullsCsv,
+  parsePullsJson,
   poolOfGachaId,
   type ThreeStarRun,
   type WarpHistoryPull,
@@ -12,8 +12,6 @@ import {
   expect,
   it,
 } from 'vitest'
-
-const HEADER = 'id,uid,gacha_type,pool,gacha_id,item_id,name,rarity,time,request_no,batch_index,result'
 
 function makePull(overrides: Partial<WarpHistoryPull> = {}): WarpHistoryPull {
   return {
@@ -31,16 +29,31 @@ function makePull(overrides: Partial<WarpHistoryPull> = {}): WarpHistoryPull {
   }
 }
 
-describe('parsePullsCsv', () => {
-  it('reads the archiver\'s columns by name', () => {
-    const csv = [
-      HEADER,
-      '1777245000000166886,800123456,11,Character,2142,1511,Aeon ★ Aha,5,2026-05-01T12:00:00Z,1576,0,won',
-    ].join('\n')
+/** One record of the archiver's JSON history, as GET /accounts/{uid}/pulls sends it */
+function makeRecord(overrides: Record<string, unknown> = {}): unknown {
+  return {
+    id: '1777245000000166886',
+    uid: 800123456,
+    gacha_type: 11,
+    pool: 'Character',
+    gacha_id: 2142,
+    item_id: 1511,
+    name: 'Aeon ★ Aha',
+    rarity: 5,
+    time: '2026-05-01T12:00:00Z',
+    request_no: 1576,
+    batch_index: 0,
+    result: 'won',
+    ...overrides,
+  }
+}
 
-    const pulls = parsePullsCsv(csv)
+describe('parsePullsJson', () => {
+  it('reads the archiver\'s records', () => {
+    const pulls = parsePullsJson([makeRecord()])
     expect(pulls).toHaveLength(1)
     expect(pulls[0]).toMatchObject({
+      key: 'id-1777245000000166886',
       id: '1777245000000166886',
       gachaType: 11,
       gachaId: 2142,
@@ -54,62 +67,33 @@ describe('parsePullsCsv', () => {
   })
 
   it('keeps pulls the history has no id for, as live pulls', () => {
-    const csv = [
-      HEADER,
-      ',800123456,11,Character,2142,20011,Moze,4,2026-05-01T12:00:00Z,1577,3,',
-    ].join('\n')
-
-    const pulls = parsePullsCsv(csv)
+    const pulls = parsePullsJson([makeRecord({ id: null, result: null, item_id: 20011, name: 'Moze', rarity: 4 })])
     expect(pulls).toHaveLength(1)
     expect(pulls[0].id).toBeNull()
     expect(pulls[0].result).toBeNull()
   })
 
-  it('reads columns in any order and ignores extra ones', () => {
-    const csv = [
-      'name,item_id,time,gacha_type,gacha_id,extra',
-      'Arrows,20000,2026-05-01T12:00:00Z,12,3116,ignored',
-    ].join('\n')
-
-    const pulls = parsePullsCsv(csv)
-    expect(pulls).toHaveLength(1)
-    expect(pulls[0]).toMatchObject({ name: 'Arrows', itemId: 20000, gachaType: 12, gachaId: 3116 })
-  })
-
-  it('reads quoted fields with commas and doubled quotes', () => {
-    const csv = [
-      HEADER,
-      '1,800123456,11,Character,2142,1503,"Name, with ""quotes""",4,2026-05-01T12:00:00Z,,,',
-    ].join('\n')
-
-    const pulls = parsePullsCsv(csv)
-    expect(pulls).toHaveLength(1)
-    expect(pulls[0].name).toBe('Name, with "quotes"')
-  })
-
-  it('strips a byte order mark', () => {
-    const pulls = parsePullsCsv(`\u{feff}${HEADER}\n1,800123456,11,Character,2142,1511,A,5,2026-05-01T12:00:00Z,,,`)
-    expect(pulls).toHaveLength(1)
-  })
-
-  it('falls back to the item id for a name and zero for an unknown rarity', () => {
-    const csv = [
-      HEADER,
-      '1,800123456,11,Character,2142,777777,,,2026-05-01T12:00:00Z,,,',
-    ].join('\n')
-
-    const pulls = parsePullsCsv(csv)
+  it('falls back to the item id for an empty name and zero for an unknown rarity', () => {
+    const pulls = parsePullsJson([makeRecord({ id: null, name: '', rarity: null, item_id: 777777 })])
     expect(pulls[0].name).toBe('#777777')
     expect(pulls[0].rarity).toBe(0)
   })
 
-  it('throws when a required column is missing', () => {
-    const csv = ['id,gacha_type,gacha_id,item_id', '1,11,2142,1511'].join('\n')
-    expect(() => parsePullsCsv(csv)).toThrow(/no time column/)
+  it('skips records it can\'t read', () => {
+    const pulls = parsePullsJson([
+      makeRecord(),
+      { gacha_type: 11 }, // no item, id or time
+      null,
+    ])
+    expect(pulls).toHaveLength(1)
   })
 
-  it('returns nothing for an empty file', () => {
-    expect(parsePullsCsv('')).toEqual([])
+  it('throws when the history isn\'t a list', () => {
+    expect(() => parsePullsJson({ pulls: [] })).toThrow(/not a list/)
+  })
+
+  it('returns nothing for an empty history', () => {
+    expect(parsePullsJson([])).toEqual([])
   })
 })
 

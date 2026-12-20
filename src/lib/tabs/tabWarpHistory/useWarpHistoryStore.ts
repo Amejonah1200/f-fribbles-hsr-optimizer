@@ -53,102 +53,52 @@ const BANNER_TYPE_GACHA_TYPES: Record<string, number> = {
   Standard: 1,
 }
 
-// ---- CSV ----
+// ---- JSON ----
 
-/** Splits CSV text into rows of fields, honouring quoted fields with commas, quotes and newlines */
-function parseCsvRows(text: string): string[][] {
-  const src = text.startsWith('\u{feff}') ? text.slice(1) : text
-  const rows: string[][] = []
-  let row: string[] = []
-  let field = ''
-  let inQuotes = false
-
-  const endField = () => {
-    row.push(field)
-    field = ''
-  }
-  const endRow = () => {
-    endField()
-    if (row.some((f) => f.trim() !== '')) rows.push(row)
-    row = []
-  }
-
-  for (let i = 0; i < src.length; i++) {
-    const c = src[i]
-    if (inQuotes) {
-      if (c === '"') {
-        if (src[i + 1] === '"') {
-          field += '"'
-          i++
-        } else {
-          inQuotes = false
-        }
-      } else {
-        field += c
-      }
-    } else if (c === '"') {
-      inQuotes = true
-    } else if (c === ',') {
-      endField()
-    } else if (c === '\n' || c === '\r') {
-      if (c === '\r' && src[i + 1] === '\n') i++
-      endRow()
-    } else {
-      field += c
-    }
-  }
-  if (field !== '' || row.length > 0) endRow()
-
-  return rows
+/** One record of GET /accounts/{uid}/pulls — the CSV export's columns, as JSON */
+type WarpPullRecord = {
+  /** The pull's game id, null while the game hasn't confirmed the pull */
+  id: string | null,
+  gacha_type: number,
+  gacha_id: number,
+  item_id: number,
+  /** The item's English name, empty when the archiver's data doesn't know the item */
+  name: string,
+  rarity: number | null,
+  /** RFC 3339 in UTC, as the CSV writes it */
+  time: string,
+  result: WarpPullResult | null,
 }
 
-/** The pulls in the archiver's warp history CSV. Columns are read by name, in any order */
-export function parsePullsCsv(text: string): WarpHistoryPull[] {
-  const rows = parseCsvRows(text)
-  const [headerLine, ...dataLines] = rows
-  if (!headerLine) return []
-
-  const header = headerLine.map((h) => h.trim().toLowerCase())
-  const column = (name: string) => header.indexOf(name)
-  const required = ['gacha_type', 'gacha_id', 'item_id', 'time']
-  const missing = required.filter((name) => column(name) < 0)
-  if (missing.length > 0) {
-    throw new Error(`the warp history has no ${missing.join(', ')} column`)
+/** The pulls in the archiver's JSON history, which arrives oldest first */
+export function parsePullsJson(body: unknown): WarpHistoryPull[] {
+  if (!Array.isArray(body)) {
+    throw new Error('the archiver\'s history is not a list of pulls')
   }
-  const [gachaTypeAt, gachaIdAt, itemIdAt, timeAt] = required.map(column)
-  const idAt = column('id')
-  const nameAt = column('name')
-  const rarityAt = column('rarity')
-  const resultAt = column('result')
-
   const pulls: WarpHistoryPull[] = []
-  dataLines.forEach((row, i) => {
-    const field = (at: number) => (at >= 0 ? (row[at] ?? '').trim() : '')
-    const gachaType = Number(field(gachaTypeAt))
-    const gachaId = Number(field(gachaIdAt))
-    const itemId = Number(field(itemIdAt))
-    const time = Date.parse(field(timeAt))
-    const readable = field(gachaTypeAt) !== ''
-      && field(gachaIdAt) !== ''
-      && field(itemIdAt) !== ''
-      && field(timeAt) !== ''
-      && Number.isFinite(gachaType)
-      && Number.isFinite(gachaId)
-      && Number.isFinite(itemId)
+  body.forEach((entry, i) => {
+    const record = entry as Partial<WarpPullRecord> | null | undefined
+    const gachaType = record?.gacha_type
+    const gachaId = record?.gacha_id
+    const itemId = record?.item_id
+    const time = typeof record?.time === 'string' ? Date.parse(record.time) : Number.NaN
+    const readable = typeof gachaType === 'number'
+      && typeof gachaId === 'number'
+      && typeof itemId === 'number'
       && !Number.isNaN(time)
-    if (!readable) return // An unreadable row, skipped as the archiver's own reader skips it
+    if (!readable) return // An unreadable record, skipped as the CSV reader skipped unreadable rows
 
-    const id = field(idAt)
-    const rarity = Number(field(rarityAt))
-    const result = field(resultAt).toLowerCase()
+    const id = typeof record?.id === 'string' && record.id !== '' ? record.id : null
+    const rarity = record?.rarity
+    const result = record?.result
     pulls.push({
-      key: id !== '' ? `id-${id}` : `row-${i}`,
-      id: id !== '' ? id : null,
+      key: id != null ? `id-${id}` : `row-${i}`,
+      id,
       gachaType,
       gachaId,
       itemId,
-      name: field(nameAt) !== '' ? field(nameAt) : `#${itemId}`,
-      rarity: Number.isFinite(rarity) && rarity > 0 ? rarity : 0,
+      name: record?.name ? record.name : `#${itemId}`,
+      rarity: rarity != null && rarity > 0 ? rarity : 0,
       time,
       result: result === 'won' || result === 'lost' || result === 'guaranteed' ? result : null,
       optimistic: false,
@@ -258,7 +208,7 @@ type WarpHistoryState = {
 }
 
 type WarpHistoryActions = {
-  /** Reads the archiver's warp history CSV for the account */
+  /** Reads the archiver's warp history for the account */
   fetchPulls: (baseUrl: string, uid: number) => Promise<void>,
   /** Shows a pull the capture just saw, before the archiver's own record of it */
   appendGachaResult: (data: GachaResultData) => void,
@@ -291,7 +241,7 @@ export const useWarpHistoryStore = createTabAwareStore<WarpHistoryState & WarpHi
     set({ loading: true, error: null })
     try {
       // The archiver sends CORS headers of its own, so the page reads it directly
-      const response = await fetch(`${baseUrl}/accounts/${uid}/pulls/csv`)
+      const response = await fetch(`${baseUrl}/accounts/${uid}/pulls`)
       if (!response.ok) {
         // The archiver explains its failures in the body; carry them through so the tab shows why
         const detail = (await response.text()).trim()
@@ -301,7 +251,7 @@ export const useWarpHistoryStore = createTabAwareStore<WarpHistoryState & WarpHi
             : `the archiver answered ${response.status}`,
         )
       }
-      const server = parsePullsCsv(await response.text())
+      const server = parsePullsJson(await response.json())
       set({ pulls: mergePulls(server, get().pulls), loading: false })
       // Pulls that arrived while this fetch was in flight may not be in it yet
       if (get().pulls.some((pull) => pull.optimistic)) {
