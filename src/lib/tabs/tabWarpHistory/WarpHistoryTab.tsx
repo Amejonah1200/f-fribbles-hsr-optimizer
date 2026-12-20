@@ -103,6 +103,12 @@ const PORTRAIT_SIZE = 'auto 400%'
  * the face — up with the row's middle, the way the tab's portrait translate does */
 const PORTRAIT_POSITION = '30% 25%'
 
+/** How far the item's name clears the portrait: on a design-width row the portrait spans
+ * ~245–354px and the name starts around ~185px after the Time column, so 180px of left padding
+ * puts the name past the portrait's right edge. The row never grows past the design width, and
+ * on narrower rows the portrait slides left with it — the gap only grows */
+const PORTRAIT_CLEARANCE = 180
+
 /** The shadow the Characters tab lays under text sitting on a portrait */
 const OVER_PORTRAIT_SHADOW = '0 1px 3px rgba(0, 0, 0, 0.8), 0 0 6px rgba(0, 0, 0, 0.5)'
 
@@ -662,7 +668,7 @@ function PullRow({ pull }: { pull: WarpHistoryPull }) {
         {new Date(pull.time).toLocaleString()}
       </Table.Td>
       <Table.Td>
-        <Flex gap={6} align='center'>
+        <Flex gap={6} align='center' style={portraitUrl != null ? { paddingLeft: PORTRAIT_CLEARANCE } : undefined}>
           {itemIcon}
           <Text component='span' c={showcaseColor} style={portraitUrl != null ? { textShadow: OVER_PORTRAIT_SHADOW } : undefined}>
             {pull.name}
