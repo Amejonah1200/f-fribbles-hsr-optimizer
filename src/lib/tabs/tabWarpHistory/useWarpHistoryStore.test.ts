@@ -3,6 +3,7 @@ import {
   bannerTimeline,
   collapseThreeStar,
   isLightCone,
+  isLightConeBanner,
   mergeIncremental,
   mergePulls,
   parseBannerArt,
@@ -460,5 +461,23 @@ describe('isLightCone', () => {
 
   it('isn\'t an item the game data doesn\'t know', () => {
     expect(isLightCone(999999)).toBe(false)
+  })
+})
+
+describe('isLightConeBanner', () => {
+  it('knows a light cone banner', () => {
+    expect(isLightConeBanner(3146)).toBe(true)
+  })
+
+  it('knows a collab light cone banner', () => {
+    expect(isLightConeBanner(6001)).toBe(true)
+  })
+
+  it('isn\'t a character banner', () => {
+    expect(isLightConeBanner(2146)).toBe(false)
+  })
+
+  it('isn\'t a banner the archiver doesn\'t number', () => {
+    expect(isLightConeBanner(7001)).toBe(false)
   })
 })

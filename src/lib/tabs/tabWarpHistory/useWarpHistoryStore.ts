@@ -46,6 +46,12 @@ export function poolOfGachaId(gachaId: number): number | null {
   return null
 }
 
+/** Whether the banner belongs to a light cone pool — the 3000s and the collab light cones' 6000s */
+export function isLightConeBanner(gachaId: number): boolean {
+  const pool = poolOfGachaId(gachaId)
+  return pool === 12 || pool === 22
+}
+
 /** The warp type a GachaResult event's banner kind stands for, for ids that say nothing */
 const BANNER_TYPE_GACHA_TYPES: Record<string, number> = {
   Character: 11,

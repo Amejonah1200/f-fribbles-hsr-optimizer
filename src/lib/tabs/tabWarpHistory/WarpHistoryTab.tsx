@@ -20,9 +20,11 @@ import { Assets } from 'lib/rendering/assets'
 import { useScannerState } from 'lib/tabs/tabImport/ScannerWebsocketClient'
 import {
   type BannerArt,
+  type BannerArtLayer,
   bannerTimeline,
   collapseThreeStar,
   isLightCone,
+  isLightConeBanner,
   parseBannerArt,
   POOL_GACHA_TYPES,
   poolOfGachaId,
@@ -155,6 +157,29 @@ function featuredAvatar(banner: WarpBanner | undefined, pool: number | null): Re
 /** The banner art's canvas is square, and a card shows it whole */
 const BANNER_CARD_SIZE = 140
 
+/** Where a light cone banner's item art sits on the shared 2048² canvas: a centred square half
+ * the canvas, which leaves the name strip below it clear */
+const LC_ITEM_RECT: [number, number, number, number] = [512, 512, 1024, 1024]
+
+/** A card's composite layer: a manifest layer, or the light cone's item art stood in for the
+ * manifest's own — which is placed by its box on the canvas like the manifest's, but fitted
+ * inside its box rather than filling it, as a standalone icon's aspect isn't the box's */
+type CardLayer = BannerArtLayer & { objectFit?: 'contain' }
+
+/** The layers a card composites. Character banners take the manifest's as filed. Light cone
+ * banners file their item under a layer the card doesn't composite and place their front oddly,
+ * so their cards show the backdrop under the light cone's own art instead — from the archiver's
+ * item art endpoint, centred on the canvas */
+function cardLayersOf(art: BannerArt | null | undefined, gachaId: number, artItem: number | null): CardLayer[] {
+  if (art == null) return []
+  if (!isLightConeBanner(gachaId)) return art.layers
+  const layers: CardLayer[] = art.layers.filter((layer) => layer.layer === 'backdrop')
+  if (artItem != null) {
+    layers.push({ url: `/info/art/items/${artItem}`, layer: 'item', rect: LC_ITEM_RECT, objectFit: 'contain' })
+  }
+  return layers
+}
+
 /** A banner's art manifests, by banner id; null stands for one that failed to load, so a card
  * doesn't fetch it again on every render */
 const bannerArtCache = new Map<number, BannerArt | null>()
@@ -195,9 +220,9 @@ function rgbaOf(quad: number[]): string {
   return `rgba(${Math.round(quad[0] * 255)}, ${Math.round(quad[1] * 255)}, ${Math.round(quad[2] * 255)}, ${quad[3]})`
 }
 
-/** One current banner's card: its art composited from the manifest's layers — each placed by
- * its box on the shared 2048² canvas, scaled to the card — over the manifest's surface
- * gradient. A layer that fails to load hides itself; the gradient and the name remain */
+/** One current banner's card: its art composited by `cardLayersOf` — each layer placed by its
+ * box on the shared 2048² canvas, scaled to the card — over the manifest's surface gradient.
+ * A layer that fails to load hides itself; the gradient and the name remain */
 function BannerArtCard({ gachaId, banner, baseUrl, active, onPick }: {
   gachaId: number,
   banner: WarpBanner | undefined,
@@ -209,6 +234,7 @@ function BannerArtCard({ gachaId, banner, baseUrl, active, onPick }: {
   const scale = BANNER_CARD_SIZE / 2048
   const surface = art?.surface
   const name = featuredName(banner?.title) ?? banner?.title ?? String(gachaId)
+  const layers = cardLayersOf(art, gachaId, banner?.artItem ?? null)
 
   return (
     <UnstyledButton
@@ -233,7 +259,7 @@ function BannerArtCard({ gachaId, banner, baseUrl, active, onPick }: {
             : 'var(--mantine-color-dark-4)',
         }}
       >
-        {art?.layers.map((layer) => (
+        {layers.map((layer) => (
           <img
             key={layer.layer}
             src={baseUrl != null ? `${baseUrl}${layer.url}` : undefined}
@@ -249,6 +275,7 @@ function BannerArtCard({ gachaId, banner, baseUrl, active, onPick }: {
               top: layer.rect[1] * scale,
               width: layer.rect[2] * scale,
               height: layer.rect[3] * scale,
+              ...(layer.objectFit != null && { objectFit: layer.objectFit }),
             }}
           />
         ))}
