@@ -27,10 +27,14 @@ import {
   type WarpHistoryPull,
   type WarpPullResult,
 } from 'lib/tabs/tabWarpHistory/useWarpHistoryStore'
-import { useWarpHistorySync } from 'lib/tabs/tabWarpHistory/useWarpHistorySync'
+import {
+  httpBaseUrl,
+  useWarpHistorySync,
+} from 'lib/tabs/tabWarpHistory/useWarpHistorySync'
 import {
   type ReactNode,
   useMemo,
+  useState,
 } from 'react'
 import { useTranslation } from 'react-i18next'
 import iconClasses from 'style/icons.module.css'
@@ -68,15 +72,17 @@ const RESULT_FADE_COLORS: Record<WarpPullResult, string> = {
 }
 
 /** How strongly a row's edge fade reads — the accent color mixed into transparency */
-const FADE_ALPHA = 18
+const FADE_ALPHA = 38
+/** How strongly a 4 star's row fade reads — the 5 star pulls earn the stronger one */
+const FOUR_STAR_FADE_ALPHA = 19
 /** Where the character-color fade on a row's left edge ends, as a share of the row's width */
 const LEFT_FADE_END = 28
 /** Where the result-color fade on a row's right edge starts, as a share of the row's width */
-const RIGHT_FADE_START = 72
+const RIGHT_FADE_START = 55
 
 /** Blends an accent color into transparency for a row's edge fade */
-function edgeFade(color: string): string {
-  return `color-mix(in srgb, ${color} ${FADE_ALPHA}%, transparent)`
+function edgeFade(color: string, alpha: number): string {
+  return `color-mix(in srgb, ${color} ${alpha}%, transparent)`
 }
 
 /** The separator the archiver puts between a banner title's pool label and its featured item's name */
@@ -92,6 +98,33 @@ function featuredName(title: string | undefined): string | null {
   return name !== '' ? name : null
 }
 
+/** Items whose icons the archiver couldn't serve this session; after one miss, their icons go
+ * straight to the optimizer's own copies */
+const archiverIconMisses = new Set<string>()
+
+/** An item's icon: the archiver's copy first — the art proxy's JPEG XL bytes, which browsers are
+ * only now decoding natively — with the optimizer's own as the fallback, for browsers that can't
+ * show the archiver's and for items its art has no icon of */
+function ArchiverItemIcon({ itemId, fallback }: { itemId: string, fallback: string }) {
+  const websocketUrl = useScannerState((s) => s.websocketUrl)
+  const baseUrl = httpBaseUrl(websocketUrl)
+  const [src, setSrc] = useState(
+    baseUrl != null && !archiverIconMisses.has(itemId) ? `${baseUrl}/info/art/items/${itemId}` : fallback,
+  )
+  return (
+    <img
+      src={src}
+      className={iconClasses.icon20}
+      onError={() => {
+        if (src !== fallback) {
+          archiverIconMisses.add(itemId)
+          setSrc(fallback)
+        }
+      }}
+    />
+  )
+}
+
 /** The icon of the item a banner features, when there is one to show: light cone banners carry
  * the light cone's icon, character banners the character's avatar. The standard and departure
  * warps feature no character, so their pills stay plain */
@@ -99,10 +132,10 @@ function featuredAvatar(banner: WarpBanner | undefined, pool: number | null): Re
   if (pool === 1 || pool === 2 || banner?.artItem == null) return null
   const itemId = String(banner.artItem)
   if (pool === 12 || pool === 22) {
-    return <img src={Assets.getLightConeIconById(itemId)} className={iconClasses.icon20} />
+    return <ArchiverItemIcon itemId={itemId} fallback={Assets.getLightConeIconById(itemId)} />
   }
   return getCharacterConfig(itemId as CharacterId)
-    ? <img src={Assets.getCharacterAvatarById(itemId)} className={iconClasses.icon20} />
+    ? <ArchiverItemIcon itemId={itemId} fallback={Assets.getCharacterAvatarById(itemId)} />
     : null
 }
 
@@ -363,17 +396,19 @@ function PullRow({ pull }: { pull: WarpHistoryPull }) {
   const showcaseColor = characterConfig?.display.showcaseColor
   // The item's icon: a character's avatar, or a 4 or 5 star light cone's icon. The 3 star light
   // cones stay text — there are too many of them to single out
+  const itemId = String(pull.itemId)
   const itemIcon = characterConfig
-    ? <img src={Assets.getCharacterAvatarById(String(pull.itemId))} className={iconClasses.icon20} />
+    ? <ArchiverItemIcon itemId={itemId} fallback={Assets.getCharacterAvatarById(itemId)} />
     : pull.rarity >= 4 && isLightCone(pull.itemId)
-    ? <img src={Assets.getLightConeIconById(String(pull.itemId))} className={iconClasses.icon20} />
+    ? <ArchiverItemIcon itemId={itemId} fallback={Assets.getLightConeIconById(itemId)} />
     : null
 
   // The row's edges fade: the character's theme color on the left, how the pull turned out on
   // the right. Inline, so it covers the table's striped and hover row backgrounds.
   const stops: string[] = []
-  if (showcaseColor) stops.push(`${edgeFade(showcaseColor)} 0%`, `transparent ${LEFT_FADE_END}%`)
-  if (pull.result) stops.push(`transparent ${RIGHT_FADE_START}%`, `${edgeFade(RESULT_FADE_COLORS[pull.result])} 100%`)
+  const fadeAlpha = pull.rarity === 4 ? FOUR_STAR_FADE_ALPHA : FADE_ALPHA
+  if (showcaseColor) stops.push(`${edgeFade(showcaseColor, fadeAlpha)} 0%`, `transparent ${LEFT_FADE_END}%`)
+  if (pull.result) stops.push(`transparent ${RIGHT_FADE_START}%`, `${edgeFade(RESULT_FADE_COLORS[pull.result], fadeAlpha)} 100%`)
   const rowBackground = stops.length > 0 ? `linear-gradient(90deg, ${stops.join(', ')})` : undefined
 
   return (
