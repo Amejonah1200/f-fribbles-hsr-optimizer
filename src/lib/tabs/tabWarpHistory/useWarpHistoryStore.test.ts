@@ -1,5 +1,6 @@
 import {
   availableBanners,
+  bannerTimeline,
   collapseThreeStar,
   mergePulls,
   parseBanners,
@@ -99,50 +100,47 @@ describe('parsePullsJson', () => {
 })
 
 describe('parseBanners', () => {
-  it('reads the title and rate ups the archiver knows of each banner', () => {
+  it('reads the title, begin date and art item the archiver knows of each banner', () => {
     const banners = parseBanners([
       {
         gacha_id: 2142,
         gacha_type: 11,
         pool: 'Character',
         title: 'Character — Silver Wolf',
-        rate_up: [
-          { item_id: 1006, name: 'Silver Wolf', rarity: 5 },
-          { item_id: 1202, name: 'Some 4-star', rarity: 4 },
-        ],
-        off: [{ item_id: 1217, name: 'Some other 5-star', rarity: 5 }],
+        begin: '2024-11-13T11:00:00Z',
+        end: '2024-12-03T14:59:00Z',
+        art_item: 1006,
       },
       { gacha_id: 3116, gacha_type: 12, pool: 'LightCone', title: 'Light Cone — Echoes of the End' },
     ])
     expect(banners).toEqual({
       2142: {
         title: 'Character — Silver Wolf',
-        rateUp: [
-          { name: 'Silver Wolf', rarity: 5 },
-          { name: 'Some 4-star', rarity: 4 },
-        ],
+        begin: Date.parse('2024-11-13T11:00:00Z'),
+        artItem: 1006,
       },
-      3116: { title: 'Light Cone — Echoes of the End', rateUp: [] },
+      3116: { title: 'Light Cone — Echoes of the End', begin: null, artItem: null },
     })
   })
 
-  it('reads rate up items leniently', () => {
+  it('reads a banner with no dates or art item, as the archiver sends them', () => {
     const banners = parseBanners([
-      {
-        gacha_id: 2142,
-        title: 'Character — Someone',
-        rate_up: [
-          { name: '', rarity: null }, // the data doesn't know the item
-          { name: 'No rarity' },
-          null,
-        ],
-      },
+      { gacha_id: 1001, title: 'Stellar Warp — Himeko', begin: '1970-01-01T00:00:00Z', end: null, art_item: 1003 },
+      { gacha_id: 4001, title: 'Departure Warp', begin: null, art_item: null },
     ])
-    expect(banners[2142].rateUp).toEqual([
-      { name: '', rarity: null },
-      { name: 'No rarity', rarity: null },
-      { name: '', rarity: null },
+    expect(banners[1001]).toEqual({
+      title: 'Stellar Warp — Himeko',
+      begin: Date.parse('1970-01-01T00:00:00Z'),
+      artItem: 1003,
+    })
+    expect(banners[4001]).toEqual({ title: 'Departure Warp', begin: null, artItem: null })
+  })
+
+  it('reads an unreadable begin date or art item as unknown', () => {
+    const banners = parseBanners([
+      { gacha_id: 2142, title: 'Character — Someone', begin: 'not a date', art_item: '1006' },
     ])
+    expect(banners[2142]).toEqual({ title: 'Character — Someone', begin: null, artItem: null })
   })
 
   it('skips entries without an id or a title', () => {
@@ -280,5 +278,59 @@ describe('availableBanners', () => {
       makePull({ gachaId: 1001, gachaType: 1 }),
     ]
     expect(availableBanners(pulls, 11)).toEqual([2142])
+  })
+})
+
+describe('bannerTimeline', () => {
+  it('lays the history\'s banners out newest first, by when each began', () => {
+    const pulls = [
+      makePull({ gachaId: 2005 }),
+      makePull({ gachaId: 2142 }),
+      makePull({ gachaId: 3077 }),
+    ]
+    const banners = {
+      2005: { title: 'Character — Silver Wolf', begin: Date.parse('2023-06-06T21:00:00Z'), artItem: 1006 },
+      2142: { title: 'Character — Aeon ★ Aha', begin: Date.parse('2026-11-10T22:30:00Z'), artItem: 1511 },
+      3077: { title: 'Light Cone — Thus Burns the Dawn', begin: Date.parse('2025-07-01T23:00:00Z'), artItem: 23044 },
+    }
+    expect(bannerTimeline(pulls, banners)).toEqual([2142, 3077, 2005])
+  })
+
+  it('falls back to the banner\'s oldest pull when the archiver has no date for it', () => {
+    const pulls = [
+      makePull({ gachaId: 2142, time: Date.parse('2026-11-16T21:59:27Z') }),
+      makePull({ gachaId: 2142, time: Date.parse('2026-11-16T20:43:09Z') }),
+      // The archiver knows this banner, but without dates
+      makePull({ gachaId: 2109, time: Date.parse('2026-03-23T01:15:22Z') }),
+      makePull({ gachaId: 2109, time: Date.parse('2026-03-23T01:03:14Z') }),
+    ]
+    const banners = {
+      2142: { title: 'Character — Aeon ★ Aha', begin: null, artItem: 1511 },
+      // 2109 isn't in the banner list at all
+    }
+    // 2142 began later by its oldest pull; 2109's older pull sorts it behind
+    expect(bannerTimeline(pulls, banners)).toEqual([2142, 2109])
+  })
+
+  it('orders by oldest pull alone when the banner list hasn\'t arrived', () => {
+    const pulls = [
+      makePull({ gachaId: 2005, time: Date.parse('2023-06-07T13:47:34Z') }),
+      makePull({ gachaId: 2142, time: Date.parse('2026-11-16T20:43:09Z') }),
+    ]
+    expect(bannerTimeline(pulls, null)).toEqual([2142, 2005])
+  })
+
+  it('breaks ties by banner id, newest id first', () => {
+    const pulls = [makePull({ gachaId: 2012 }), makePull({ gachaId: 2013 })]
+    const sameBegin = Date.parse('2023-10-26T23:00:00Z')
+    const banners = {
+      2012: { title: 'Character — Topaz & Numby', begin: sameBegin, artItem: 1112 },
+      2013: { title: 'Character — Seele', begin: sameBegin, artItem: 1102 },
+    }
+    expect(bannerTimeline(pulls, banners)).toEqual([2013, 2012])
+  })
+
+  it('lists nothing for an empty history', () => {
+    expect(bannerTimeline([], null)).toEqual([])
   })
 })

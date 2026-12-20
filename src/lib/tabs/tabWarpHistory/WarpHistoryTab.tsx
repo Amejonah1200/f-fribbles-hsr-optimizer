@@ -2,13 +2,12 @@ import {
   Badge,
   Button,
   Center,
-  CheckIcon,
   Flex,
+  Group,
   Loader,
   LoadingOverlay,
   MultiSelect,
   Paper,
-  Select,
   Table,
   Tabs,
   Text,
@@ -17,12 +16,13 @@ import { getCharacterConfig } from 'lib/conditionals/resolver/characterConfigReg
 import { Assets } from 'lib/rendering/assets'
 import { useScannerState } from 'lib/tabs/tabImport/ScannerWebsocketClient'
 import {
-  availableBanners,
+  bannerTimeline,
   collapseThreeStar,
   POOL_GACHA_TYPES,
+  poolOfGachaId,
   type ThreeStarRun,
   useWarpHistoryStore,
-  type WarpBannerItem,
+  type WarpBanner,
   type WarpHistoryPull,
   type WarpPullResult,
 } from 'lib/tabs/tabWarpHistory/useWarpHistoryStore'
@@ -78,13 +78,31 @@ function edgeFade(color: string): string {
   return `color-mix(in srgb, ${color} ${FADE_ALPHA}%, transparent)`
 }
 
-/** A banner's rate ups as "Name (N★)", the banner filter's secondary line; null when there are none to show */
-function formatRateUp(items: WarpBannerItem[] | undefined): string | null {
-  if (items == null) return null
-  const parts = items
-    .filter((item) => item.name !== '')
-    .map((item) => (item.rarity != null ? `${item.name} (${item.rarity}★)` : item.name))
-  return parts.length > 0 ? parts.join(' · ') : null
+/** The separator the archiver puts between a banner title's pool label and its featured item's name */
+const TITLE_FEATURED_SEPARATOR = ' — '
+
+/** The name of a banner's featured item, from the archiver's "Pool — Name" title; null when the
+ * title names no featured item, as the standard warp's does when its data knows none */
+function featuredName(title: string | undefined): string | null {
+  if (title == null) return null
+  const split = title.indexOf(TITLE_FEATURED_SEPARATOR)
+  if (split < 0) return null
+  const name = title.slice(split + TITLE_FEATURED_SEPARATOR.length).trim()
+  return name !== '' ? name : null
+}
+
+/** The icon of the item a banner features, when there is one to show: light cone banners carry
+ * the light cone's icon, character banners the character's avatar. The standard and departure
+ * warps feature no character, so their pills stay plain */
+function featuredAvatar(banner: WarpBanner | undefined, pool: number | null): ReactNode {
+  if (pool === 1 || pool === 2 || banner?.artItem == null) return null
+  const itemId = String(banner.artItem)
+  if (pool === 12 || pool === 22) {
+    return <img src={Assets.getLightConeIconById(itemId)} className={iconClasses.icon20} />
+  }
+  return getCharacterConfig(itemId as CharacterId)
+    ? <img src={Assets.getCharacterAvatarById(itemId)} className={iconClasses.icon20} />
+    : null
 }
 
 const RARITY_OPTIONS = [5, 4, 3].map((rarity) => ({ value: String(rarity), label: `${rarity}★` }))
@@ -163,14 +181,10 @@ function HistoryBody() {
     [pulls, pool, bannerFilter, rarityFilter],
   )
 
-  const bannerOptions = useMemo(
-    () =>
-      availableBanners(pulls, pool)
-        .map((gachaId) => ({
-          value: String(gachaId),
-          label: banners?.[gachaId]?.title ?? t('Filters.BannerOption', { id: gachaId }),
-        })),
-    [pulls, pool, banners, t],
+  // The banner switch shows the active pool's banners, laid out newest first
+  const timeline = useMemo(
+    () => bannerTimeline(pulls.filter((pull) => pull.gachaType === pool), banners),
+    [pulls, pool, banners],
   )
 
   if (error && pulls.length === 0) {
@@ -205,6 +219,43 @@ function HistoryBody() {
         )
         : (
           <Flex direction='column' gap='md'>
+            {timeline.length > 0 && pool !== 1 && pool !== 2 && (
+              // The active pool's banners, newest first; wraps onto as many lines as it needs.
+              // The standard and departure warps have a single banner between them, so there's
+              // nothing to switch between there
+              <Group gap={6} wrap='wrap'>
+                {timeline.map((gachaId) => {
+                  const banner = banners?.[gachaId]
+                  const bannerPool = poolOfGachaId(gachaId)
+                  const active = bannerFilter === gachaId
+                  return (
+                    <Button
+                      key={gachaId}
+                      type='button'
+                      size='compact-sm'
+                      radius='xl'
+                      variant={active ? 'filled' : 'default'}
+                      aria-pressed={active}
+                      leftSection={featuredAvatar(banner, bannerPool)}
+                      // Keeps each pill's icon and name on one line; the row wraps instead
+                      style={{ whiteSpace: 'nowrap' }}
+                      onClick={() => {
+                        // Picking the chosen banner again lets it go, back to every banner of the pool
+                        if (active) {
+                          setBannerFilter(null)
+                        } else {
+                          setBannerFilter(gachaId)
+                        }
+                      }}
+                    >
+                      {bannerPool === 1 || bannerPool === 2
+                        ? t(POOL_TITLE_KEYS[bannerPool] ?? 'Pools.Other')
+                        : featuredName(banner?.title) ?? t('Filters.BannerOption', { id: gachaId })}
+                    </Button>
+                  )
+                })}
+              </Group>
+            )}
             <Tabs value={String(pool)} onChange={(value) => setActivePool(value == null ? null : Number(value))} variant='pills'>
               <Tabs.List>
                 {presentPools.map((gachaType) => (
@@ -222,28 +273,6 @@ function HistoryBody() {
                 placeholder={t('Filters.Rarity')}
                 clearable
                 w={120}
-              />
-              <Select
-                data={bannerOptions}
-                value={bannerFilter == null ? null : String(bannerFilter)}
-                onChange={(value) => setBannerFilter(value == null ? null : Number(value))}
-                placeholder={t('Filters.Banner')}
-                searchable
-                clearable
-                w={160}
-                comboboxProps={{ width: 'auto' }}
-                renderOption={({ option, checked }) => {
-                  const rateUp = formatRateUp(banners?.[Number(option.value)]?.rateUp)
-                  return (
-                    <Flex align='center' gap={10} justify='space-between' w='100%'>
-                      <Flex direction='column'>
-                        <Text>{option.label}</Text>
-                        {rateUp != null && <Text size='xs' c='dimmed'>{rateUp}</Text>}
-                      </Flex>
-                      {checked && <CheckIcon size={12} />}
-                    </Flex>
-                  )
-                }}
               />
               {anyFilter && (
                 <Button variant='subtle' size='xs' onClick={clearFilters}>

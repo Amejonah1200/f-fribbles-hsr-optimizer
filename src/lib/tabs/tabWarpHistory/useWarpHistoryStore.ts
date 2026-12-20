@@ -107,30 +107,13 @@ export function parsePullsJson(body: unknown): WarpHistoryPull[] {
   return pulls
 }
 
-/** A banner's rate up or given item, as the archiver's banner info carries it */
-export type WarpBannerItem = {
-  /** The item's English name, empty when the archiver's data doesn't know the item */
-  name: string,
-  rarity: number | null,
-}
-
 /** What the warp history filter reads of each banner the archiver's database knows */
 export type WarpBanner = {
   title: string,
-  rateUp: WarpBannerItem[],
-}
-
-/** The rate up or given items a banner record carries, read leniently */
-function parseBannerItems(value: unknown): WarpBannerItem[] {
-  if (!Array.isArray(value)) return []
-  const items: WarpBannerItem[] = []
-  for (const entry of value) {
-    const item = entry as { name?: unknown, rarity?: unknown } | null | undefined
-    const name = typeof item?.name === 'string' ? item.name : ''
-    const rarity = typeof item?.rarity === 'number' ? item.rarity : null
-    items.push({ name, rarity })
-  }
-  return items
+  /** When the banner began, epoch ms; null for one pieced together without dates, or an unreadable date */
+  begin: number | null,
+  /** The item the banner's art is filed under — the 5 star it features; null when none is known */
+  artItem: number | null,
 }
 
 /** The banners the archiver's database knows, as GET /info/banners sends them */
@@ -140,11 +123,13 @@ export function parseBanners(body: unknown): Record<number, WarpBanner> {
   }
   const banners: Record<number, WarpBanner> = {}
   for (const entry of body) {
-    const record = entry as { gacha_id?: unknown, title?: unknown, rate_up?: unknown } | null | undefined
+    const record = entry as { gacha_id?: unknown, title?: unknown, begin?: unknown, art_item?: unknown } | null | undefined
     if (typeof record?.gacha_id !== 'number' || typeof record.title !== 'string') continue
+    const begin = typeof record.begin === 'string' ? Date.parse(record.begin) : Number.NaN
     banners[record.gacha_id] = {
       title: record.title,
-      rateUp: parseBannerItems(record.rate_up),
+      begin: Number.isNaN(begin) ? null : begin,
+      artItem: typeof record.art_item === 'number' ? record.art_item : null,
     }
   }
   return banners
@@ -180,6 +165,19 @@ export function availableBanners(pulls: WarpHistoryPull[], pool: number | null):
     if (pool == null || pull.gachaType === pool) banners.add(pull.gachaId)
   }
   return [...banners].sort((a, b) => a - b)
+}
+
+/** The banners the history has, newest first: by when each began, falling back to the banner's
+ * oldest pull when the archiver has no date for it (banners it doesn't know, or knows without
+ * dates), then by banner id. The banner switch lays its pills out in this order */
+export function bannerTimeline(pulls: WarpHistoryPull[], banners: Record<number, WarpBanner> | null): number[] {
+  const oldestPull = new Map<number, number>()
+  for (const pull of pulls) {
+    const seen = oldestPull.get(pull.gachaId)
+    if (seen == null || pull.time < seen) oldestPull.set(pull.gachaId, pull.time)
+  }
+  const beganAt = (gachaId: number) => banners?.[gachaId]?.begin ?? oldestPull.get(gachaId) ?? 0
+  return [...oldestPull.keys()].sort((a, b) => beganAt(b) - beganAt(a) || b - a)
 }
 
 // 3★ items make up most of a history, so only the newest ones stay as rows; each older stretch of
