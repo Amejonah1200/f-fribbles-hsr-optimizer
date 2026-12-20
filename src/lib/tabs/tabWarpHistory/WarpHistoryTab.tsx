@@ -23,6 +23,7 @@ import {
   type BannerArtLayer,
   bannerTimeline,
   collapseThreeStar,
+  currentBannerIds,
   isLightCone,
   isLightConeBanner,
   parseBannerArt,
@@ -305,9 +306,10 @@ function BannerArtCard({ gachaId, banner, baseUrl, active, onPick }: {
 }
 
 /** The banners running right now, per the archiver's dates — a card apiece above the history,
- * picked to narrow it to. The standard and departure warps run between banners and carry no
- * end, so the date window leaves them out on its own */
-function CurrentBanners() {
+ * picked to narrow it to. Character-event banners ride the top line, light cone banners the one
+ * below. The standard and departure warps run between banners and carry no end, so the date
+ * window leaves them out on its own */
+function CurrentBanners({ current }: { current: number[] }) {
   const banners = useWarpHistoryStore((s) => s.banners)
   const bannerFilter = useWarpHistoryStore((s) => s.bannerFilter)
   const setActivePool = useWarpHistoryStore((s) => s.setActivePool)
@@ -315,39 +317,45 @@ function CurrentBanners() {
   const websocketUrl = useScannerState((s) => s.websocketUrl)
   const baseUrl = httpBaseUrl(websocketUrl)
 
-  const current = useMemo(() => {
-    if (banners == null) return []
-    const now = Date.now()
-    return Object.entries(banners)
-      .filter(([, banner]) => banner.begin != null && banner.end != null && banner.begin <= now && now <= banner.end)
-      .map(([id]) => Number(id))
-      .sort((a, b) => a - b)
-  }, [banners])
-
   if (current.length === 0) return null
 
+  const card = (gachaId: number) => (
+    <BannerArtCard
+      key={gachaId}
+      gachaId={gachaId}
+      banner={banners?.[gachaId]}
+      baseUrl={baseUrl}
+      active={bannerFilter === gachaId}
+      onPick={() => {
+        // Picking the chosen banner again lets it go, back to every banner
+        if (bannerFilter === gachaId) {
+          setBannerFilter(null)
+          return
+        }
+        const pool = poolOfGachaId(gachaId)
+        if (pool != null) setActivePool(pool)
+        setBannerFilter(gachaId)
+      }}
+    />
+  )
+
+  // The light cone pools ride the lower line; every other current banner is a character event
+  const characterIds = current.filter((gachaId) => !isLightConeBanner(gachaId))
+  const lightConeIds = current.filter(isLightConeBanner)
+
   return (
-    <Group gap={8} wrap='wrap'>
-      {current.map((gachaId) => (
-        <BannerArtCard
-          key={gachaId}
-          gachaId={gachaId}
-          banner={banners?.[gachaId]}
-          baseUrl={baseUrl}
-          active={bannerFilter === gachaId}
-          onPick={() => {
-            // Picking the chosen banner again lets it go, back to every banner
-            if (bannerFilter === gachaId) {
-              setBannerFilter(null)
-              return
-            }
-            const pool = poolOfGachaId(gachaId)
-            if (pool != null) setActivePool(pool)
-            setBannerFilter(gachaId)
-          }}
-        />
-      ))}
-    </Group>
+    <Flex direction='column' gap={8}>
+      {characterIds.length > 0 && (
+        <Group gap={8} wrap='wrap'>
+          {characterIds.map(card)}
+        </Group>
+      )}
+      {lightConeIds.length > 0 && (
+        <Group gap={8} wrap='wrap'>
+          {lightConeIds.map(card)}
+        </Group>
+      )}
+    </Flex>
   )
 }
 
@@ -448,6 +456,9 @@ function HistoryBody() {
     [pulls, pool, banners],
   )
 
+  // The banners running right now, for the header strip above the filters
+  const current = useMemo(() => currentBannerIds(banners), [banners])
+
   if (error && pulls.length === 0) {
     return (
       <Paper withBorder p={16} style={{ width: '100%' }}>
@@ -474,7 +485,7 @@ function HistoryBody() {
         )
         : (
           <Flex direction='column' gap='md'>
-            <CurrentBanners />
+            <CurrentBanners current={current} />
             {timeline.length > 0 && pool !== 1 && pool !== 2 && (
               // The active pool's banners, newest first; wraps onto as many lines as it needs.
               // The standard and departure warps have a single banner between them, so there's

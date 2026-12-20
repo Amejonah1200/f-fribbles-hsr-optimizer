@@ -2,6 +2,7 @@ import {
   availableBanners,
   bannerTimeline,
   collapseThreeStar,
+  currentBannerIds,
   isLightCone,
   isLightConeBanner,
   mergeIncremental,
@@ -479,5 +480,32 @@ describe('isLightConeBanner', () => {
 
   it('isn\'t a banner the archiver doesn\'t number', () => {
     expect(isLightConeBanner(7001)).toBe(false)
+  })
+})
+
+describe('currentBannerIds', () => {
+  const day = 86400000
+
+  it('lists the banners whose window covers now, by id', () => {
+    const now = Date.now()
+    const banners = {
+      3146: { title: 'Light Cone — something', begin: now - day, end: now + day, artItem: 23024 },
+      2146: { title: 'Character — Acheron', begin: now - day, end: now + day, artItem: 1308 },
+      2100: { title: 'Character — old', begin: now - 2 * day, end: now - day, artItem: 1205 },
+    }
+    expect(currentBannerIds(banners)).toEqual([2146, 3146])
+  })
+
+  it('leaves out a banner missing either date, as the standing warps do', () => {
+    const now = Date.now()
+    const banners = {
+      1001: { title: 'Stellar Warp', begin: now - day, end: null, artItem: null },
+      2146: { title: 'Character — Acheron', begin: null, end: now + day, artItem: 1308 },
+    }
+    expect(currentBannerIds(banners)).toEqual([])
+  })
+
+  it('lists nothing before the banners arrive', () => {
+    expect(currentBannerIds(null)).toEqual([])
   })
 })

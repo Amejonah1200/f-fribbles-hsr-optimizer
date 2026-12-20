@@ -301,6 +301,18 @@ export function bannerTimeline(pulls: WarpHistoryPull[], banners: Record<number,
   return [...oldestPull.keys()].sort((a, b) => beganAt(b) - beganAt(a) || b - a)
 }
 
+/** The banners running right now, per the archiver's dates, by banner id. The standard and
+ * departure warps run between banners and carry no end, so the date window leaves them out on
+ * its own */
+export function currentBannerIds(banners: Record<number, WarpBanner> | null): number[] {
+  if (banners == null) return []
+  const now = Date.now()
+  return Object.entries(banners)
+    .filter(([, banner]) => banner.begin != null && banner.end != null && banner.begin <= now && now <= banner.end)
+    .map(([id]) => Number(id))
+    .sort((a, b) => a - b)
+}
+
 // 3★ items make up most of a history, so only the newest ones stay as rows; each older stretch of
 // 3★ pulls folds into a marker at its spot in the timeline, showing how many were missed
 const MAX_VISIBLE_THREE_STAR = 20
