@@ -27,10 +27,7 @@ import {
   type WarpHistoryPull,
   type WarpPullResult,
 } from 'lib/tabs/tabWarpHistory/useWarpHistoryStore'
-import {
-  httpBaseUrl,
-  useWarpHistorySync,
-} from 'lib/tabs/tabWarpHistory/useWarpHistorySync'
+import { useWarpHistorySync } from 'lib/tabs/tabWarpHistory/useWarpHistorySync'
 import {
   type ReactNode,
   useEffect,
@@ -100,33 +97,6 @@ function featuredName(title: string | undefined): string | null {
   return name !== '' ? name : null
 }
 
-/** Items whose icons the archiver couldn't serve this session; after one miss, their icons go
- * straight to the optimizer's own copies */
-const archiverIconMisses = new Set<string>()
-
-/** An item's icon: the archiver's copy first — the art proxy's JPEG XL bytes, which browsers are
- * only now decoding natively — with the optimizer's own as the fallback, for browsers that can't
- * show the archiver's and for items its art has no icon of */
-function ArchiverItemIcon({ itemId, fallback }: { itemId: string, fallback: string }) {
-  const websocketUrl = useScannerState((s) => s.websocketUrl)
-  const baseUrl = httpBaseUrl(websocketUrl)
-  const [src, setSrc] = useState(
-    baseUrl != null && !archiverIconMisses.has(itemId) ? `${baseUrl}/info/art/items/${itemId}` : fallback,
-  )
-  return (
-    <img
-      src={src}
-      className={iconClasses.icon20}
-      onError={() => {
-        if (src !== fallback) {
-          archiverIconMisses.add(itemId)
-          setSrc(fallback)
-        }
-      }}
-    />
-  )
-}
-
 /** The icon of the item a banner features, when there is one to show: light cone banners carry
  * the light cone's icon, character banners the character's avatar. The standard and departure
  * warps feature no character, so their pills stay plain */
@@ -134,10 +104,10 @@ function featuredAvatar(banner: WarpBanner | undefined, pool: number | null): Re
   if (pool === 1 || pool === 2 || banner?.artItem == null) return null
   const itemId = String(banner.artItem)
   if (pool === 12 || pool === 22) {
-    return <ArchiverItemIcon itemId={itemId} fallback={Assets.getLightConeIconById(itemId)} />
+    return <img src={Assets.getLightConeIconById(itemId)} className={iconClasses.icon20} alt='' />
   }
   return getCharacterConfig(itemId as CharacterId)
-    ? <ArchiverItemIcon itemId={itemId} fallback={Assets.getCharacterAvatarById(itemId)} />
+    ? <img src={Assets.getCharacterAvatarById(itemId)} className={iconClasses.icon20} alt='' />
     : null
 }
 
@@ -425,9 +395,9 @@ function PullRow({ pull }: { pull: WarpHistoryPull }) {
   // cones stay text — there are too many of them to single out
   const itemId = String(pull.itemId)
   const itemIcon = characterConfig
-    ? <ArchiverItemIcon itemId={itemId} fallback={Assets.getCharacterAvatarById(itemId)} />
+    ? <img src={Assets.getCharacterAvatarById(itemId)} className={iconClasses.icon20} alt='' />
     : pull.rarity >= 4 && isLightCone(pull.itemId)
-    ? <ArchiverItemIcon itemId={itemId} fallback={Assets.getLightConeIconById(itemId)} />
+    ? <img src={Assets.getLightConeIconById(itemId)} className={iconClasses.icon20} alt='' />
     : null
 
   // The row's edges fade: the character's theme color on the left, how the pull turned out on
