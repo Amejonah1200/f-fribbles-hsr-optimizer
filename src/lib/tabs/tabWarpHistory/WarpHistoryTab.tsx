@@ -215,6 +215,19 @@ function cardLayersOf(art: BannerArt | null | undefined, gachaId: number, artIte
   return layers
 }
 
+/** How much larger the card draws the banner's featured item — the avatar and front layers, a
+ * light cone banner's stood-in light cone — over the backdrop, so the character reads larger */
+const FOREGROUND_SCALE = 1.3
+
+/** A layer's box grown about its centre by the foreground scale; the backdrop keeps its filed box */
+function foregroundRect(layer: CardLayer): [number, number, number, number] {
+  if (layer.layer === 'backdrop') return layer.rect
+  const [x, y, w, h] = layer.rect
+  const grownW = w * FOREGROUND_SCALE
+  const grownH = h * FOREGROUND_SCALE
+  return [x - (grownW - w) / 2, y - (grownH - h) / 2, grownW, grownH]
+}
+
 /** A banner's art manifests, by banner id; null stands for one that failed to load, so a card
  * doesn't fetch it again on every render */
 const bannerArtCache = new Map<number, BannerArt | null>()
@@ -294,26 +307,30 @@ function BannerArtCard({ gachaId, banner, baseUrl, active, onPick }: {
             : 'var(--mantine-color-dark-4)',
         }}
       >
-        {layers.map((layer) => (
-          <img
-            key={layer.layer}
-            src={baseUrl != null ? `${baseUrl}${layer.url}` : undefined}
-            alt=''
-            draggable={false}
-            decoding='async'
-            onError={(event) => {
-              event.currentTarget.style.visibility = 'hidden'
-            }}
-            style={{
-              position: 'absolute',
-              left: layer.rect[0] * scale,
-              top: layer.rect[1] * scale,
-              width: layer.rect[2] * scale,
-              height: layer.rect[3] * scale,
-              ...(layer.objectFit != null && { objectFit: layer.objectFit }),
-            }}
-          />
-        ))}
+        {layers.map((layer) => {
+          // The featured item rides larger than the scene files it; the backdrop stays as filed
+          const [x, y, w, h] = foregroundRect(layer)
+          return (
+            <img
+              key={layer.layer}
+              src={baseUrl != null ? `${baseUrl}${layer.url}` : undefined}
+              alt=''
+              draggable={false}
+              decoding='async'
+              onError={(event) => {
+                event.currentTarget.style.visibility = 'hidden'
+              }}
+              style={{
+                position: 'absolute',
+                left: x * scale,
+                top: y * scale,
+                width: w * scale,
+                height: h * scale,
+                ...(layer.objectFit != null && { objectFit: layer.objectFit }),
+              }}
+            />
+          )
+        })}
         <div
           style={{
             position: 'absolute',
