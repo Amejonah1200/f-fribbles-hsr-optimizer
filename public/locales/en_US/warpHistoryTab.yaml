@@ -15,6 +15,7 @@ Filters:
   BannerOption: 'Banner {{id}}'
 Columns:
   Time: Time
+  Pity: Pity
   Item: Item
   Rarity: Rarity
   Result: Result

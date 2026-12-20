@@ -29,11 +29,12 @@ import {
   parseBannerArt,
   POOL_GACHA_TYPES,
   poolOfGachaId,
+  type PullWithPity,
   type ThreeStarRun,
   useWarpHistoryStore,
   type WarpBanner,
-  type WarpHistoryPull,
   type WarpPullResult,
+  withPity,
 } from 'lib/tabs/tabWarpHistory/useWarpHistoryStore'
 import {
   httpBaseUrl,
@@ -497,14 +498,18 @@ function HistoryBody() {
     ? activePool
     : presentPools.find((gachaType) => pulls.some((pull) => pull.gachaType === gachaType)) ?? presentPools[0] ?? null
 
+  // Pity counts over every pull of the history — the filters below decide which rows show,
+  // not which pulls the counters walked past
+  const pullsWithPity = useMemo(() => withPity(pulls), [pulls])
+
   const filtered = useMemo(
     () =>
-      pulls.filter((pull) =>
+      pullsWithPity.filter((pull) =>
         (pool == null || pull.gachaType === pool)
         && (bannerFilter == null || pull.gachaId === bannerFilter)
         && (rarityFilter.length === 0 || rarityFilter.includes(pull.rarity))
       ),
-    [pulls, pool, bannerFilter, rarityFilter],
+    [pullsWithPity, pool, bannerFilter, rarityFilter],
   )
 
   // The banner switch shows the active pool's banners, laid out newest first
@@ -655,7 +660,7 @@ function HistoryBody() {
   )
 }
 
-function PoolSection({ pulls, showResult }: { pulls: WarpHistoryPull[], showResult: boolean }) {
+function PoolSection({ pulls, showResult }: { pulls: PullWithPity[], showResult: boolean }) {
   const { t } = useTranslation('warpHistoryTab')
   const lines = useMemo(() => collapseThreeStar(pulls), [pulls])
   // The section grows a page at a time as its bottom comes into view, so a deep history
@@ -700,6 +705,7 @@ function PoolSection({ pulls, showResult }: { pulls: WarpHistoryPull[], showResu
         <Table.Thead>
           <Table.Tr>
             <Table.Th>{t('Columns.Time')}</Table.Th>
+            <Table.Th>{t('Columns.Pity')}</Table.Th>
             <Table.Th>{t('Columns.Item')}</Table.Th>
             <Table.Th>{t('Columns.Rarity')}</Table.Th>
             {showResult && <Table.Th>{t('Columns.Result')}</Table.Th>}
@@ -727,6 +733,9 @@ function RunRow({ run, showResult }: { run: ThreeStarRun, showResult: boolean })
         {new Date(run.time).toLocaleString()}
       </Table.Td>
       <Table.Td c='dimmed'>
+        {run.pity}
+      </Table.Td>
+      <Table.Td c='dimmed'>
         {t('Collapsed', { times: run.count })}
       </Table.Td>
       <Table.Td>
@@ -739,7 +748,7 @@ function RunRow({ run, showResult }: { run: ThreeStarRun, showResult: boolean })
   )
 }
 
-function PullRow({ pull, showResult }: { pull: WarpHistoryPull, showResult: boolean }) {
+function PullRow({ pull, showResult }: { pull: PullWithPity, showResult: boolean }) {
   const { t } = useTranslation('warpHistoryTab')
   // Character pulls resolve through the character registry; light cones have no entry there
   const characterConfig = getCharacterConfig(String(pull.itemId) as CharacterId)
@@ -823,6 +832,9 @@ function PullRow({ pull, showResult }: { pull: WarpHistoryPull, showResult: bool
     <Table.Tr style={rowStyle}>
       <Table.Td style={cellStyle}>
         {new Date(pull.time).toLocaleString()}
+      </Table.Td>
+      <Table.Td style={cellStyle}>
+        {pull.pity}
       </Table.Td>
       <Table.Td style={cellStyle}>
         <Flex gap={6} align='center'>

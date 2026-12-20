@@ -11,9 +11,11 @@ import {
   parseBanners,
   parsePullsJson,
   poolOfGachaId,
+  type PullWithPity,
   sinceSeconds,
   type ThreeStarRun,
   type WarpHistoryPull,
+  withPity,
 } from 'lib/tabs/tabWarpHistory/useWarpHistoryStore'
 import {
   describe,
@@ -35,6 +37,12 @@ function makePull(overrides: Partial<WarpHistoryPull> = {}): WarpHistoryPull {
     optimistic: false,
     ...overrides,
   }
+}
+
+/** A pull carrying its pity counter, as withPity hands collapseThreeStar */
+function makeCounted(overrides: Partial<WarpHistoryPull> & { pity?: number } = {}): PullWithPity {
+  const { pity = 0, ...pull } = overrides
+  return { ...makePull(pull), pity }
 }
 
 /** One record of the archiver's JSON history, as GET /accounts/{uid}/pulls sends it */
@@ -255,6 +263,17 @@ describe('mergePulls', () => {
     const newer = makePull({ key: 'newer', time: 2000 })
     expect(mergePulls([older, newer], [])).toEqual([newer, older])
   })
+
+  it('orders a batch\'s same-timestamped pulls newest first by game id', () => {
+    // The archiver sends a 10-pull's pulls oldest first within their shared timestamp; the
+    // history keeps them newest first, so the game's id orders the batch
+    const server = [
+      makePull({ key: 'a', id: '1777245000000166886', rarity: 3, time: 5000 }),
+      makePull({ key: 'b', id: '1777245000000166888', rarity: 3, time: 5000 }),
+      makePull({ key: 'c', id: '1777245000000166890', rarity: 3, time: 5000 }),
+    ]
+    expect(mergePulls(server, []).map((pull) => pull.key)).toEqual(['c', 'b', 'a'])
+  })
 })
 
 describe('mergeIncremental', () => {
@@ -328,12 +347,61 @@ describe('sinceSeconds', () => {
   })
 })
 
+describe('withPity', () => {
+  it('counts each pull from its banner\'s last 5★, the pull itself included', () => {
+    // The history arrives newest first
+    const pulls = [
+      makePull({ key: 'five', rarity: 5, time: 5000 }),
+      makePull({ key: 'four', rarity: 4, time: 4000 }),
+      makePull({ key: 'three', rarity: 3, time: 3000 }),
+      makePull({ key: 'two', rarity: 3, time: 2000 }),
+      makePull({ key: 'one', rarity: 3, time: 1000 }),
+    ]
+    // The 5★ lands on the fifth pull; the ones before it climb one at a time
+    expect(withPity(pulls).map((pull) => pull.pity)).toEqual([5, 4, 3, 2, 1])
+  })
+
+  it('counts a batch\'s same-timestamped pulls in the order they happened', () => {
+    // A 10-pull shares one timestamp; the history arrives canonically ordered — newest first,
+    // ids descending within the batch — so walking it backwards counts the batch oldest first
+    const pulls = [
+      makePull({ key: 'last', id: '1777245000000166890', rarity: 3, time: 5000 }),
+      makePull({ key: 'middle', id: '1777245000000166888', rarity: 3, time: 5000 }),
+      makePull({ key: 'first', id: '1777245000000166886', rarity: 3, time: 5000 }),
+    ]
+    const pityOf = new Map(withPity(pulls).map((pull) => [pull.key, pull.pity]))
+    expect(pityOf.get('first')).toBe(1)
+    expect(pityOf.get('middle')).toBe(2)
+    expect(pityOf.get('last')).toBe(3)
+  })
+
+  it('counts each banner\'s pity on its own', () => {
+    const pulls = [
+      makePull({ key: 'a-third', rarity: 4, time: 3000 }),
+      makePull({ key: 'b-first', gachaId: 3116, gachaType: 12, rarity: 3, time: 2500 }),
+      makePull({ key: 'a-second', rarity: 3, time: 2000 }),
+      makePull({ key: 'a-first', rarity: 5, time: 1000 }),
+    ]
+    const pityOf = new Map(withPity(pulls).map((pull) => [pull.key, pull.pity]))
+    // a's 5★ reset its banner's count; b's first pull starts its own at one
+    expect(pityOf.get('a-first')).toBe(1)
+    expect(pityOf.get('a-second')).toBe(1)
+    expect(pityOf.get('a-third')).toBe(2)
+    expect(pityOf.get('b-first')).toBe(1)
+  })
+
+  it('keeps the order the history arrives in', () => {
+    const pulls = [makePull({ key: 'newer', time: 2000 }), makePull({ key: 'older', time: 1000 })]
+    expect(withPity(pulls).map((pull) => pull.key)).toEqual(['newer', 'older'])
+  })
+})
+
 describe('collapseThreeStar', () => {
   it('keeps every non-3★ pull and the newest twenty 3★ pulls as rows', () => {
     const pulls = [
-      makePull({ key: 'four', rarity: 4 }),
-      ...Array.from({ length: 25 }, (_, i) => makePull({ key: `three-${i}`, rarity: 3 })),
-      makePull({ key: 'five', rarity: 5 }),
+      makeCounted({ key: 'four', rarity: 4 }),
+      ...Array.from({ length: 25 }, (_, i) => makeCounted({ key: `three-${i}`, rarity: 3 })),
+      makeCounted({ key: 'five', rarity: 5 }),
     ]
 
     const lines = collapseThreeStar(pulls)
@@ -348,9 +416,9 @@ describe('collapseThreeStar', () => {
 
   it('marks each older stretch of 3★ where it happened', () => {
     const pulls = [
-      ...Array.from({ length: 21 }, (_, i) => makePull({ key: `three-${i}`, rarity: 3, time: 30000 - i })),
-      makePull({ key: 'four', rarity: 4, time: 9000 }),
-      ...Array.from({ length: 3 }, (_, i) => makePull({ key: `old-${i}`, rarity: 3, time: 8000 - i * 1000 })),
+      ...Array.from({ length: 21 }, (_, i) => makeCounted({ key: `three-${i}`, rarity: 3, time: 30000 - i, pity: 21 - i })),
+      makeCounted({ key: 'four', rarity: 4, time: 9000, pity: 1 }),
+      ...Array.from({ length: 3 }, (_, i) => makeCounted({ key: `old-${i}`, rarity: 3, time: 8000 - i * 1000, pity: 3 - i })),
     ]
 
     const lines = collapseThreeStar(pulls)
@@ -364,12 +432,13 @@ describe('collapseThreeStar', () => {
     ])
 
     const runs = lines.filter((line): line is { kind: 'run', run: ThreeStarRun } => line.kind === 'run')
-    // Each marker carries its stretch's newest pull time
+    // Each marker carries its stretch's newest pull time and pity
     expect(runs.map((line) => line.run.time)).toEqual([29980, 8000])
+    expect(runs.map((line) => line.run.pity)).toEqual([1, 3])
   })
 
   it('folds nothing when there are twenty 3★ pulls or fewer', () => {
-    const pulls = Array.from({ length: 20 }, (_, i) => makePull({ key: `three-${i}`, rarity: 3 }))
+    const pulls = Array.from({ length: 20 }, (_, i) => makeCounted({ key: `three-${i}`, rarity: 3 }))
     expect(collapseThreeStar(pulls)).toEqual(pulls.map((pull) => ({ kind: 'pull', pull })))
   })
 

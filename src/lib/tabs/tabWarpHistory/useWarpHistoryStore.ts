@@ -206,6 +206,19 @@ export function parseBannerArt(body: unknown): BannerArt {
 const OPTIMISTIC_MATCH_WINDOW_MS = 5 * 60 * 1000
 const OPTIMISTIC_MAX_AGE_MS = 10 * 60 * 1000
 
+/** Orders the history newest first: by time, then by game id — a 10-pull shares one timestamp
+ * across its pulls, and the game's ids climb within the second. The ids outgrow Number's exact
+ * range, so longer reads first, then lexicographic. Pulls the game hasn't confirmed carry no id
+ * and keep their arrival order among their same-timestamped peers */
+function comparePullsNewestFirst(a: WarpHistoryPull, b: WarpHistoryPull): number {
+  if (a.time !== b.time) return b.time - a.time
+  if (a.id != null && b.id != null && a.id !== b.id) {
+    if (a.id.length !== b.id.length) return b.id.length - a.id.length
+    return a.id > b.id ? -1 : 1
+  }
+  return 0
+}
+
 /** The server's pulls as truth, keeping placeholders no server pull has confirmed yet */
 export function mergePulls(server: WarpHistoryPull[], previous: WarpHistoryPull[]): WarpHistoryPull[] {
   const now = Date.now()
@@ -218,7 +231,7 @@ export function mergePulls(server: WarpHistoryPull[], previous: WarpHistoryPull[
     )
   })
   const merged = [...unconfirmed, ...server]
-  merged.sort((a, b) => b.time - a.time)
+  merged.sort(comparePullsNewestFirst)
   return merged
 }
 
@@ -262,7 +275,7 @@ export function mergeIncremental(history: WarpHistoryPull[], slice: WarpHistoryP
   )
 
   const merged = [...unconfirmed, ...keptUnkeyed, ...addedUnkeyed, ...byId.values()]
-  merged.sort((a, b) => b.time - a.time)
+  merged.sort(comparePullsNewestFirst)
   return merged
 }
 
@@ -321,6 +334,28 @@ export function currentBannerIds(banners: Record<number, WarpBanner> | null): nu
     .sort((a, b) => a - b)
 }
 
+/** A pull carrying its pity counter: how many of its banner's pulls have gone since that
+ * banner's last 5★, this one counted — the counter a 5★ lands on, the progress a lower star
+ * has made toward the next */
+export type PullWithPity = WarpHistoryPull & { pity: number }
+
+/** Counts every pull's pity: walking the history oldest first, per banner, a pull's counter is
+ * the pulls since its banner's last 5★ plus itself, and a 5★ resets its banner's count. The
+ * history arrives newest first and canonically ordered — by time, then game id — so walking it
+ * backwards counts each 10-pull's shared-timestamp pulls in the order they happened. It comes
+ * back out in the order it went in */
+export function withPity(pulls: WarpHistoryPull[]): PullWithPity[] {
+  const counted: PullWithPity[] = pulls.map((pull) => ({ ...pull, pity: 0 }))
+  const sinceLastFiveStar = new Map<number, number>()
+  for (let i = counted.length - 1; i >= 0; i--) {
+    const pull = counted[i]
+    const before = sinceLastFiveStar.get(pull.gachaId) ?? 0
+    pull.pity = before + 1
+    sinceLastFiveStar.set(pull.gachaId, pull.rarity === 5 ? 0 : before + 1)
+  }
+  return counted
+}
+
 // 3★ items make up most of a history, so only the newest ones stay as rows; each older stretch of
 // 3★ pulls folds into a marker at its spot in the timeline, showing how many were missed
 const MAX_VISIBLE_THREE_STAR = 20
@@ -330,13 +365,15 @@ export type ThreeStarRun = {
   /** The time of the run's newest pull */
   time: number,
   count: number,
+  /** The pity of the run's newest pull — the marker stands in for the stretch up to it */
+  pity: number,
 }
 
 /** One row of a pool's table: a pull, or a run of folded 3★ pulls */
-export type PullLine = { kind: 'pull', pull: WarpHistoryPull } | { kind: 'run', run: ThreeStarRun }
+export type PullLine = { kind: 'pull', pull: PullWithPity } | { kind: 'run', run: ThreeStarRun }
 
 /** Lays out a pool's newest-first pulls: the newest 20 3★ stay as rows, older runs fold into markers */
-export function collapseThreeStar(pulls: WarpHistoryPull[]): PullLine[] {
+export function collapseThreeStar(pulls: PullWithPity[]): PullLine[] {
   const lines: PullLine[] = []
   let keptThreeStar = 0
   let run: ThreeStarRun | null = null
@@ -356,7 +393,7 @@ export function collapseThreeStar(pulls: WarpHistoryPull[]): PullLine[] {
         lines.push({ kind: 'pull', pull })
         continue
       }
-      run = run ? { time: run.time, count: run.count + 1 } : { time: pull.time, count: 1 }
+      run = run ? { time: run.time, count: run.count + 1, pity: run.pity } : { time: pull.time, count: 1, pity: pull.pity }
       continue
     }
     closeRun()
@@ -508,7 +545,7 @@ export const useWarpHistoryStore = createTabAwareStore<WarpHistoryState & WarpHi
       } satisfies WarpHistoryPull
     })
     if (placeholders.length === 0) return
-    set({ pulls: [...placeholders, ...get().pulls].sort((a, b) => b.time - a.time) })
+    set({ pulls: [...placeholders, ...get().pulls].sort(comparePullsNewestFirst) })
   },
 
   clear: () => set({ pulls: [], loading: false, error: null, banners: null }),
