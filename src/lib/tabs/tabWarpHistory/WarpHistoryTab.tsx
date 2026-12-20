@@ -33,15 +33,17 @@ import {
 } from 'lib/tabs/tabWarpHistory/useWarpHistorySync'
 import {
   type ReactNode,
+  useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react'
 import { useTranslation } from 'react-i18next'
 import iconClasses from 'style/icons.module.css'
 import { type CharacterId } from 'types/character'
 
-/** How many of a pool's newest pulls a section shows, to keep large histories light */
-const MAX_ROWS_PER_POOL = 200
+/** How many rows a pool's section shows at first; scrolling its bottom into view adds another page */
+const PAGE_SIZE = 200
 
 const RARITY_COLORS: Record<number, string> = {
   5: 'yellow',
@@ -330,8 +332,32 @@ function HistoryBody() {
 
 function PoolSection({ pulls }: { pulls: WarpHistoryPull[] }) {
   const { t } = useTranslation('warpHistoryTab')
-  const lines = collapseThreeStar(pulls)
-  const shown = lines.slice(0, MAX_ROWS_PER_POOL)
+  const lines = useMemo(() => collapseThreeStar(pulls), [pulls])
+  // The section grows a page at a time as its bottom comes into view, so a deep history
+  // doesn't render all at once
+  const [shownCount, setShownCount] = useState(PAGE_SIZE)
+  const sentinelRef = useRef<HTMLDivElement>(null)
+  const hasMore = lines.length > shownCount
+
+  // A new list — another pool, another filter, a pull just landing — starts the section over
+  useEffect(() => {
+    setShownCount(PAGE_SIZE)
+  }, [pulls])
+
+  useEffect(() => {
+    const sentinel = sentinelRef.current
+    if (sentinel == null) return
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) setShownCount((count) => count + PAGE_SIZE)
+      },
+      { rootMargin: '300px 0px', threshold: 0 },
+    )
+    observer.observe(sentinel)
+    return () => observer.disconnect()
+  }, [hasMore])
+
+  const shown = lines.slice(0, shownCount)
 
   return (
     <Paper withBorder p={12}>
@@ -339,7 +365,7 @@ function PoolSection({ pulls }: { pulls: WarpHistoryPull[] }) {
         <Badge size='sm' variant='light'>
           {pulls.length}
         </Badge>
-        {lines.length > shown.length && (
+        {hasMore && (
           <Text size='sm' c='dimmed'>
             {t('ShowingLatest', { shown: shown.length, total: pulls.length })}
           </Text>
@@ -362,6 +388,7 @@ function PoolSection({ pulls }: { pulls: WarpHistoryPull[] }) {
           )}
         </Table.Tbody>
       </Table>
+      {hasMore && <div ref={sentinelRef} style={{ height: 1 }} />}
     </Paper>
   )
 }
