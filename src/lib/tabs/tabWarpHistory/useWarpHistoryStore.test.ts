@@ -2,6 +2,7 @@ import {
   availableBanners,
   collapseThreeStar,
   mergePulls,
+  parseBannerTitles,
   parsePullsJson,
   poolOfGachaId,
   type ThreeStarRun,
@@ -94,6 +95,33 @@ describe('parsePullsJson', () => {
 
   it('returns nothing for an empty history', () => {
     expect(parsePullsJson([])).toEqual([])
+  })
+})
+
+describe('parseBannerTitles', () => {
+  it('reads the name the archiver knows of each banner', () => {
+    const titles = parseBannerTitles([
+      { gacha_id: 2142, gacha_type: 11, pool: 'Character', title: 'Character — Silver Wolf' },
+      { gacha_id: 3116, gacha_type: 12, pool: 'LightCone', title: 'Light Cone — Echoes of the End' },
+    ])
+    expect(titles).toEqual({
+      2142: 'Character — Silver Wolf',
+      3116: 'Light Cone — Echoes of the End',
+    })
+  })
+
+  it('skips entries without an id or a name', () => {
+    const titles = parseBannerTitles([
+      { gacha_id: 2142, title: 'Character — Silver Wolf' },
+      { gacha_id: 3116 },
+      { title: 'Nameless' },
+      null,
+    ])
+    expect(titles).toEqual({ 2142: 'Character — Silver Wolf' })
+  })
+
+  it('throws when the banner list isn\'t a list', () => {
+    expect(() => parseBannerTitles({ banners: [] })).toThrow(/not a list/)
   })
 })
 

@@ -112,6 +112,7 @@ function HistoryBody() {
   const activePool = useWarpHistoryStore((s) => s.activePool)
   const bannerFilter = useWarpHistoryStore((s) => s.bannerFilter)
   const rarityFilter = useWarpHistoryStore((s) => s.rarityFilter)
+  const bannerTitles = useWarpHistoryStore((s) => s.bannerTitles)
   const setActivePool = useWarpHistoryStore((s) => s.setActivePool)
   const setBannerFilter = useWarpHistoryStore((s) => s.setBannerFilter)
   const setRarityFilter = useWarpHistoryStore((s) => s.setRarityFilter)
@@ -141,8 +142,11 @@ function HistoryBody() {
   const bannerOptions = useMemo(
     () =>
       availableBanners(pulls, pool)
-        .map((gachaId) => ({ value: String(gachaId), label: t('Filters.BannerOption', { id: gachaId }) })),
-    [pulls, pool, t],
+        .map((gachaId) => ({
+          value: String(gachaId),
+          label: bannerTitles?.[gachaId] ?? t('Filters.BannerOption', { id: gachaId }),
+        })),
+    [pulls, pool, bannerTitles, t],
   )
 
   if (error && pulls.length === 0) {
