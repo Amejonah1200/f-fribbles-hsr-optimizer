@@ -334,24 +334,26 @@ export function currentBannerIds(banners: Record<number, WarpBanner> | null): nu
     .sort((a, b) => a - b)
 }
 
-/** A pull carrying its pity counter: how many of its banner's pulls have gone since that
- * banner's last 5★, this one counted — the counter a 5★ lands on, the progress a lower star
- * has made toward the next */
+/** A pull carrying its pity counter: how many pulls of its pool have gone since that pool's
+ * last 5★, this one counted — the counter a 5★ lands on, the progress a lower star has made
+ * toward the next */
 export type PullWithPity = WarpHistoryPull & { pity: number }
 
-/** Counts every pull's pity: walking the history oldest first, per banner, a pull's counter is
- * the pulls since its banner's last 5★ plus itself, and a 5★ resets its banner's count. The
- * history arrives newest first and canonically ordered — by time, then game id — so walking it
- * backwards counts each 10-pull's shared-timestamp pulls in the order they happened. It comes
- * back out in the order it went in */
+/** Counts every pull's pity: walking the history oldest first, per pool, a pull's counter is the
+ * pulls since its pool's last 5★ plus itself, and any 5★ of the pool resets it. Banners running
+ * concurrently share their pool's counter — two character events side by side climb one pity —
+ * while character, light cone, collab and standing warps keep theirs apart. The history arrives
+ * newest first and canonically ordered — by time, then game id — so walking it backwards counts
+ * each 10-pull's shared-timestamp pulls in the order they happened. It comes back out in the
+ * order it went in */
 export function withPity(pulls: WarpHistoryPull[]): PullWithPity[] {
   const counted: PullWithPity[] = pulls.map((pull) => ({ ...pull, pity: 0 }))
   const sinceLastFiveStar = new Map<number, number>()
   for (let i = counted.length - 1; i >= 0; i--) {
     const pull = counted[i]
-    const before = sinceLastFiveStar.get(pull.gachaId) ?? 0
+    const before = sinceLastFiveStar.get(pull.gachaType) ?? 0
     pull.pity = before + 1
-    sinceLastFiveStar.set(pull.gachaId, pull.rarity === 5 ? 0 : before + 1)
+    sinceLastFiveStar.set(pull.gachaType, pull.rarity === 5 ? 0 : before + 1)
   }
   return counted
 }

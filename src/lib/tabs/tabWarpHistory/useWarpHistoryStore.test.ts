@@ -348,7 +348,7 @@ describe('sinceSeconds', () => {
 })
 
 describe('withPity', () => {
-  it('counts each pull from its banner\'s last 5★, the pull itself included', () => {
+  it('counts each pull from its pool\'s last 5★, the pull itself included', () => {
     // The history arrives newest first
     const pulls = [
       makePull({ key: 'five', rarity: 5, time: 5000 }),
@@ -375,7 +375,7 @@ describe('withPity', () => {
     expect(pityOf.get('last')).toBe(3)
   })
 
-  it('counts each banner\'s pity on its own', () => {
+  it('counts each pool\'s pity on its own', () => {
     const pulls = [
       makePull({ key: 'a-third', rarity: 4, time: 3000 }),
       makePull({ key: 'b-first', gachaId: 3116, gachaType: 12, rarity: 3, time: 2500 }),
@@ -383,11 +383,29 @@ describe('withPity', () => {
       makePull({ key: 'a-first', rarity: 5, time: 1000 }),
     ]
     const pityOf = new Map(withPity(pulls).map((pull) => [pull.key, pull.pity]))
-    // a's 5★ reset its banner's count; b's first pull starts its own at one
+    // a's 5★ reset its pool's count; b's first pull starts its own pool's at one
     expect(pityOf.get('a-first')).toBe(1)
     expect(pityOf.get('a-second')).toBe(1)
     expect(pityOf.get('a-third')).toBe(2)
     expect(pityOf.get('b-first')).toBe(1)
+  })
+
+  it('counts pulls across concurrently running banners of one pool together', () => {
+    // Two character events ran side by side: pulls on either climb the same pool's counter,
+    // and either banner's 5★ resets it — the Aha pulls climb Silver Wolf's pity and vice versa
+    const pulls = [
+      makePull({ key: 'five-on-b', gachaId: 2143, rarity: 5, time: 5000 }),
+      makePull({ key: 'a-third', gachaId: 2142, rarity: 3, time: 4000 }),
+      makePull({ key: 'b-second', gachaId: 2143, rarity: 3, time: 3000 }),
+      makePull({ key: 'a-second', gachaId: 2142, rarity: 3, time: 2000 }),
+      makePull({ key: 'five-on-a', gachaId: 2142, rarity: 5, time: 1000 }),
+    ]
+    const pityOf = new Map(withPity(pulls).map((pull) => [pull.key, pull.pity]))
+    expect(pityOf.get('five-on-a')).toBe(1)
+    expect(pityOf.get('a-second')).toBe(1)
+    expect(pityOf.get('b-second')).toBe(2)
+    expect(pityOf.get('a-third')).toBe(3)
+    expect(pityOf.get('five-on-b')).toBe(4)
   })
 
   it('keeps the order the history arrives in', () => {
