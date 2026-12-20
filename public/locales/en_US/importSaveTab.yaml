@@ -34,6 +34,7 @@ Import:
       Title: Advanced Settings
       WebsocketUrl: Websocket URL
       WebsocketUrlReset: Reset to default
+      Account: Account
   Stage1:
     Header: "Install and run one of the relic scanner options:"
     ReliquaryDesc:

@@ -35,6 +35,7 @@ import {
   AppPages,
 } from 'lib/tabs/navigation/constants'
 import { navigateTo } from 'lib/tabs/navigation/utils'
+import { ArchiverAccountSelect } from 'lib/tabs/tabImport/ArchiverAccountSelect'
 import {
   importerTabButtonWidth,
   importerTabSpinnerMs,
@@ -423,6 +424,7 @@ export function ScannerImportSubmenu() {
                           </Tooltip>
                         </Flex>
                       </Flex>
+                      <ArchiverAccountSelect />
                     </Flex>
                   </Accordion.Panel>
                 </Accordion.Item>
