@@ -93,25 +93,13 @@ const LEFT_FADE_END = 28
 /** Where the result-color fade on a row's right edge starts, as a share of the row's width */
 const RIGHT_FADE_START = 55
 
-/** The frost laid over a treated row's portrait — the Characters tab's frost tint, baked into
- * the gradient, since a table row's background can't carry the tab's mask */
-const PORTRAIT_SCRIM = 'linear-gradient(90deg, rgba(0, 0, 0, 0.2) 0%, rgba(0, 0, 0, 0.1) 50%, transparent 100%)'
-
-/** How tall the row's portrait stands: about four row-heights, the way the Characters tab draws
- * its previews at roughly four card-heights — the row shows the same crop of the face, not the
- * whole figure shrunk to fit */
-const PORTRAIT_SIZE = 'auto 400%'
-
-/** Where the row's portrait sits: over the Item column, with the item's name — the entry's
- * identity, as in the Characters tab. Vertically, a quarter of the row lines the image's 31% —
- * the face — up with the row's middle, the way the tab's portrait translate does */
-const PORTRAIT_POSITION = '30% 25%'
-
-/** How far the item's name clears the portrait: on a design-width row the portrait spans
- * ~245–354px and the name starts around ~185px after the Time column, so 180px of left padding
- * puts the name past the portrait's right edge. The row never grows past the design width, and
- * on narrower rows the portrait slides left with it — the gap only grows */
-const PORTRAIT_CLEARANCE = 180
+/** The 5 star portrait, drawn inline in the item column with its left edge where the other
+ * entries' avatars sit — the same crop the row's background used to carry: the preview drawn four
+ * strip heights tall, so its whole figure-width is in view, and the strip — as tall as a row —
+ * shows the band around the face, which lands in the strip's middle */
+const PORTRAIT_W = 105
+const PORTRAIT_H = 36
+const PORTRAIT_IMG_H = PORTRAIT_H * 4
 
 /** The shadow the Characters tab lays under text sitting on a portrait */
 const OVER_PORTRAIT_SHADOW = '0 1px 3px rgba(0, 0, 0, 0.8), 0 0 6px rgba(0, 0, 0, 0.5)'
@@ -666,18 +654,39 @@ function PullRow({ pull }: { pull: WarpHistoryPull }) {
   const showcaseColor = kitId != null
     ? getCharacterConfig(kitId as CharacterId)?.display.showcaseColor
     : undefined
-  // The Characters-tab treatment for 5 star characters: their portrait cropped over the Item
-  // column under the tab's frost, the character's theme color tinting the row like a card
+  // The Characters-tab treatment for 5 star characters: their portrait drawn inline in the Item
+  // column, the character's theme color tinting the row like a card
   const portraitUrl = pull.rarity === 5 && kitId != null ? Assets.getCharacterPreviewById(kitId) : null
   const rowTint = showcaseColor != null && portraitUrl != null
     ? oklchCharacterListColor(showcaseColor, true, DEFAULT_CONFIG)
     : undefined
 
-  // The item's icon: a character's avatar — the upgraded kit's when it has one — or a 4 or 5
-  // star light cone's icon. A treated row forgoes its icon: the portrait is the entry's
-  // identity, as in the Characters tab. The 3 star light cones stay text — too many to single out
+  // The item's icon: a 5 star character's portrait — the upgraded kit's preview at the crop the
+  // row's background used to carry, drawn inline so its left edge lines up with the other entries'
+  // avatars — a 4 or 5 star light cone's icon, or a 4 star character's avatar. The 3 star light
+  // cones stay text — too many to single out
   const itemId = String(pull.itemId)
-  const itemIcon = portraitUrl == null && kitId != null
+  const itemIcon = portraitUrl != null
+    ? (
+      <div style={{ position: 'relative', width: PORTRAIT_W, height: PORTRAIT_H, overflow: 'hidden', flexShrink: 0 }}>
+        <img
+          src={portraitUrl}
+          alt=''
+          draggable={false}
+          decoding='async'
+          style={{
+            position: 'absolute',
+            display: 'block',
+            left: 0,
+            // The face — about a third of the way down the preview — lands in the strip's middle
+            top: PORTRAIT_H / 2 - PORTRAIT_IMG_H * 0.31,
+            height: PORTRAIT_IMG_H,
+            width: 'auto',
+          }}
+        />
+      </div>
+    )
+    : kitId != null
     ? <img src={Assets.getCharacterAvatarById(kitId)} className={iconClasses.icon20} alt='' />
     : pull.rarity >= 4 && isLightCone(pull.itemId)
     ? <img src={Assets.getLightConeIconById(itemId)} className={iconClasses.icon20} alt='' />
@@ -690,10 +699,9 @@ function PullRow({ pull }: { pull: WarpHistoryPull }) {
   if (showcaseColor) stops.push(`${edgeFade(showcaseColor, fadeAlpha)} 0%`, `transparent ${LEFT_FADE_END}%`)
   if (pull.result) stops.push(`transparent ${RIGHT_FADE_START}%`, `${edgeFade(RESULT_FADE_COLORS[pull.result], fadeAlpha)} 100%`)
 
-  // The row's background layers, topmost first: the edge fades, the frost, the portrait
+  // The row's background: the character-color tint plus the edge fades
   const layers: string[] = []
   if (stops.length > 0) layers.push(`linear-gradient(90deg, ${stops.join(', ')})`)
-  if (portraitUrl != null) layers.push(PORTRAIT_SCRIM, `url("${portraitUrl}")`)
 
   const rowStyle: CSSProperties | undefined = rowTint == null && layers.length === 0
     ? undefined
@@ -702,27 +710,28 @@ function PullRow({ pull }: { pull: WarpHistoryPull }) {
       ...(layers.length > 0 && {
         backgroundImage: layers.join(', '),
         backgroundRepeat: 'no-repeat',
-        ...(portraitUrl != null && {
-          backgroundSize: `${'auto, '.repeat(layers.length - 1)}${PORTRAIT_SIZE}`,
-          backgroundPosition: `${'0 0, '.repeat(layers.length - 1)}${PORTRAIT_POSITION}`,
-        }),
       }),
     }
 
+  // The treated row sheds its cells' vertical padding so the portrait runs the full row height,
+  // edge to edge, the way the old row background painted it; the strip's fixed height stands in
+  // for the row's content height, so these rows stay level with the others
+  const cellStyle = portraitUrl != null ? { paddingTop: 0, paddingBottom: 0 } : undefined
+
   return (
     <Table.Tr style={rowStyle}>
-      <Table.Td>
+      <Table.Td style={cellStyle}>
         {new Date(pull.time).toLocaleString()}
       </Table.Td>
-      <Table.Td>
-        <Flex gap={6} align='center' style={portraitUrl != null ? { paddingLeft: PORTRAIT_CLEARANCE } : undefined}>
+      <Table.Td style={cellStyle}>
+        <Flex gap={6} align='center'>
           {itemIcon}
-          <Text component='span' c={showcaseColor} style={portraitUrl != null ? { textShadow: OVER_PORTRAIT_SHADOW } : undefined}>
+          <Text component='span' c={showcaseColor}>
             {pull.name}
           </Text>
         </Flex>
       </Table.Td>
-      <Table.Td>
+      <Table.Td style={cellStyle}>
         {pull.rarity > 0
           ? (
             <Text component='span' fw={600} c={RARITY_COLORS[pull.rarity]}>
@@ -731,7 +740,7 @@ function PullRow({ pull }: { pull: WarpHistoryPull }) {
           )
           : '—'}
       </Table.Td>
-      <Table.Td>
+      <Table.Td style={cellStyle}>
         {pull.result ? t(RESULT_KEYS[pull.result]) : '—'}
       </Table.Td>
     </Table.Tr>
