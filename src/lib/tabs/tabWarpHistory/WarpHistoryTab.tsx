@@ -2,6 +2,7 @@ import {
   Badge,
   Button,
   Center,
+  Divider,
   Flex,
   Group,
   Loader,
@@ -485,43 +486,51 @@ function HistoryBody() {
         )
         : (
           <Flex direction='column' gap='md'>
-            <CurrentBanners current={current} />
+            {current.length > 0 && (
+              <>
+                <CurrentBanners current={current} />
+                <Divider />
+              </>
+            )}
             {timeline.length > 0 && pool !== 1 && pool !== 2 && (
               // The active pool's banners, newest first; wraps onto as many lines as it needs.
               // The standard and departure warps have a single banner between them, so there's
               // nothing to switch between there
-              <Group gap={6} wrap='wrap'>
-                {timeline.map((gachaId) => {
-                  const banner = banners?.[gachaId]
-                  const bannerPool = poolOfGachaId(gachaId)
-                  const active = bannerFilter === gachaId
-                  return (
-                    <Button
-                      key={gachaId}
-                      type='button'
-                      size='compact-sm'
-                      radius='xl'
-                      variant={active ? 'filled' : 'default'}
-                      aria-pressed={active}
-                      leftSection={featuredAvatar(banner, bannerPool)}
-                      // Keeps each pill's icon and name on one line; the row wraps instead
-                      style={{ whiteSpace: 'nowrap' }}
-                      onClick={() => {
-                        // Picking the chosen banner again lets it go, back to every banner of the pool
-                        if (active) {
-                          setBannerFilter(null)
-                        } else {
-                          setBannerFilter(gachaId)
-                        }
-                      }}
-                    >
-                      {bannerPool === 1 || bannerPool === 2
-                        ? t(POOL_TITLE_KEYS[bannerPool] ?? 'Pools.Other')
-                        : featuredName(banner?.title) ?? t('Filters.BannerOption', { id: gachaId })}
-                    </Button>
-                  )
-                })}
-              </Group>
+              <>
+                <Group gap={6} wrap='wrap'>
+                  {timeline.map((gachaId) => {
+                    const banner = banners?.[gachaId]
+                    const bannerPool = poolOfGachaId(gachaId)
+                    const active = bannerFilter === gachaId
+                    return (
+                      <Button
+                        key={gachaId}
+                        type='button'
+                        size='compact-sm'
+                        radius='xl'
+                        variant={active ? 'filled' : 'default'}
+                        aria-pressed={active}
+                        leftSection={featuredAvatar(banner, bannerPool)}
+                        // Keeps each pill's icon and name on one line; the row wraps instead
+                        style={{ whiteSpace: 'nowrap' }}
+                        onClick={() => {
+                          // Picking the chosen banner again lets it go, back to every banner of the pool
+                          if (active) {
+                            setBannerFilter(null)
+                          } else {
+                            setBannerFilter(gachaId)
+                          }
+                        }}
+                      >
+                        {bannerPool === 1 || bannerPool === 2
+                          ? t(POOL_TITLE_KEYS[bannerPool] ?? 'Pools.Other')
+                          : featuredName(banner?.title) ?? t('Filters.BannerOption', { id: gachaId })}
+                      </Button>
+                    )
+                  })}
+                </Group>
+                <Divider />
+              </>
             )}
             <Tabs value={String(pool)} onChange={(value) => setActivePool(value == null ? null : Number(value))} variant='pills'>
               <Tabs.List>
