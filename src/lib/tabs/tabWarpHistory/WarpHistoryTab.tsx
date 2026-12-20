@@ -98,13 +98,30 @@ const RESULT_FADE_COLORS: Record<WarpPullResult, string> = {
   guaranteed: 'var(--mantine-color-green-filled)',
 }
 
-/** The ring a 5★'s pity donut wears on the five-star strip, by how its banner's 50/50 went; the
- * standing warps report no outcome, so their 5★s wear gray */
-const RESULT_RING_COLORS: Record<WarpPullResult | 'none', string> = {
+/** The color the five-star strip's chip background tints toward, by how its banner's 50/50
+ * went; the standing warps report no outcome, so their 5★s wear gray */
+const RESULT_CHIP_TINTS: Record<WarpPullResult | 'none', string> = {
   won: 'var(--mantine-color-yellow-filled)',
   lost: 'var(--mantine-color-red-filled)',
   guaranteed: 'var(--mantine-color-green-filled)',
   none: 'var(--mantine-color-gray-filled)',
+}
+
+/** How much of a chip's background its result tint takes — a whisper over the dark chip */
+const CHIP_TINT_SHARE = 16
+
+/** The pity a banner's ring scale runs to: light cone banners hard-pity at 80, every other
+ * banner at 90 */
+function hardPityOf(pull: PullWithPity): number {
+  return isLightConeBanner(pull.gachaId) ? 80 : 90
+}
+
+/** The pity donut's ring color at a pull's pity: green at a fresh pity, sliding through yellow
+ * to red at the banner's hard pity */
+function pityRingColor(pull: PullWithPity): string {
+  const share = Math.min(pull.pity / hardPityOf(pull), 1)
+  // The hue slides from green (120) down to red (0)
+  return `hsl(${120 * (1 - share)}, 72%, 48%)`
 }
 
 /** How strongly a row's edge fade reads — the accent color mixed into transparency */
@@ -435,9 +452,10 @@ function CurrentBanners({ current }: { current: number[] }) {
 
 /** Every 5★ the active pool has pulled, newest first — the strip between the current banners and
  * the banner filters. Each chip wears the item's icon beside a donut carrying the pity the 5★
- * landed on: its ring takes the result's color, its number the default text color so it reads
- * plainly. The banner filter narrows the strip, the rarity filter leaves it alone. Picking a
- * chip narrows the history to that banner, as the pills do */
+ * landed on: its ring slides from green at a fresh pity to red at the banner's hard pity, and
+ * the chip's background takes a subtle tint of the result's color while the number reads
+ * plainly in the default text color. The banner filter narrows the strip, the rarity filter
+ * leaves it alone. Picking a chip narrows the history to that banner, as the pills do */
 function FiveStarStrip({ fiveStars }: { fiveStars: PullWithPity[] }) {
   const { t } = useTranslation('warpHistoryTab')
   const bannerFilter = useWarpHistoryStore((s) => s.bannerFilter)
@@ -465,7 +483,7 @@ function FiveStarStrip({ fiveStars }: { fiveStars: PullWithPity[] }) {
                   gap: 4,
                   padding: '3px 5px',
                   borderRadius: 8,
-                  background: 'var(--mantine-color-dark-4)',
+                  background: `color-mix(in srgb, ${RESULT_CHIP_TINTS[pull.result ?? 'none']} ${CHIP_TINT_SHARE}%, var(--mantine-color-dark-4))`,
                   boxShadow: active ? '0 0 0 2px var(--mantine-primary-color-filled)' : undefined,
                 }}
               >
@@ -478,7 +496,7 @@ function FiveStarStrip({ fiveStars }: { fiveStars: PullWithPity[] }) {
                     width: 26,
                     height: 26,
                     borderRadius: '50%',
-                    border: `2px solid ${RESULT_RING_COLORS[pull.result ?? 'none']}`,
+                    border: `2px solid ${pityRingColor(pull)}`,
                     fontSize: 12,
                     fontWeight: 700,
                     flexShrink: 0,
