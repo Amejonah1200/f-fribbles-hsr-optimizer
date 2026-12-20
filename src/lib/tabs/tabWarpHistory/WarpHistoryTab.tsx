@@ -34,6 +34,7 @@ import {
 } from 'lib/tabs/tabWarpHistory/useWarpHistoryStore'
 import {
   httpBaseUrl,
+  useArchiverStanding,
   useWarpHistorySync,
 } from 'lib/tabs/tabWarpHistory/useWarpHistorySync'
 import {
@@ -324,6 +325,7 @@ export function WarpHistoryTab() {
   const connected = useScannerState((s) => s.connected)
   const ingest = useScannerState((s) => s.ingest)
   const hasScan = useScannerState((s) => s.lastScanData != null)
+  const standing = useArchiverStanding()
 
   useWarpHistorySync()
 
@@ -332,10 +334,14 @@ export function WarpHistoryTab() {
     content = <Placeholder text={t('Placeholder.IngestOff')} />
   } else if (!connected) {
     content = <Placeholder text={t('Placeholder.Disconnected')} />
-  } else if (!hasScan) {
+  } else if (hasScan || standing === 'known') {
+    // A scan loads the history at once; without one, the history loads once the archiver
+    // confirms it holds the account — no need to wait for the scanner to send it again
+    content = <HistoryBody />
+  } else if (standing === 'unknown') {
     content = <Placeholder text={t('Placeholder.WaitingForScan')} />
   } else {
-    content = <HistoryBody />
+    content = <LoadingPlaceholder />
   }
 
   return (
@@ -353,6 +359,16 @@ function Placeholder({ text }: { text: string }) {
     <Paper withBorder p={16} style={{ width: '100%' }}>
       <Center h={120}>
         <Text c='dimmed'>{text}</Text>
+      </Center>
+    </Paper>
+  )
+}
+
+function LoadingPlaceholder() {
+  return (
+    <Paper withBorder p={16} style={{ width: '100%' }}>
+      <Center h={120}>
+        <Loader />
       </Center>
     </Paper>
   )
@@ -410,13 +426,7 @@ function HistoryBody() {
   }
 
   if (loading && pulls.length === 0) {
-    return (
-      <Paper withBorder p={16} style={{ width: '100%' }}>
-        <Center h={120}>
-          <Loader />
-        </Center>
-      </Paper>
-    )
+    return <LoadingPlaceholder />
   }
 
   const anyFilter = bannerFilter != null || rarityFilter.length > 0

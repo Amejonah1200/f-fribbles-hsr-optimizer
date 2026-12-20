@@ -49,6 +49,11 @@ type ScannerState = {
   // Whether to auto-import warp resources (jades, passes, pity)
   ingestWarpResources: boolean,
 
+  // The archiver account the optimizer loads, by uid — picked on the Import tab, defaulted to
+  // the archiver's first account when nothing is picked. Not scan-derived, so it survives the
+  // connection resetting the scan state
+  selectedUid: number | null,
+
   // Gacha funds parsed from the scanner websocket
   gachaFunds: V4ParserGachaFunds | null,
 
@@ -99,6 +104,9 @@ type ScannerActions = {
 
   // Turn on/off auto-import of warp resources
   setIngestWarpResources: (ingest: boolean) => void,
+
+  // Set the archiver account the optimizer loads, by uid
+  setSelectedUid: (selectedUid: number | null) => void,
 
   // Fetch the full scan data, refreshed with the latest data
   buildFullScanData: () => ScannerParserJson | null,
@@ -166,6 +174,8 @@ export const usePrivateScannerState = createTabAwareStore<ScannerStore>((set, ge
   ingestCharacters: false,
   ingestOnlyExistingCharacters: false,
   ingestWarpResources: false,
+
+  selectedUid: null,
 
   lastScanData: null,
 
@@ -254,6 +264,12 @@ export const usePrivateScannerState = createTabAwareStore<ScannerStore>((set, ge
         emitScannerEvents(fullScanData)
       }
     }
+
+    SaveState.delayedSave()
+  },
+
+  setSelectedUid: (selectedUid: number | null) => {
+    set({ selectedUid })
 
     SaveState.delayedSave()
   },
