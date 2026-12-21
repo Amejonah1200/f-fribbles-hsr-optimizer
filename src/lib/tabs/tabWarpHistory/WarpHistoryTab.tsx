@@ -401,6 +401,7 @@ function BannerArtCard({ gachaId, banner, baseUrl, active, onPick }: {
  * below. The standard and departure warps run between banners and carry no end, so the date
  * window leaves them out on its own */
 function CurrentBanners({ current }: { current: number[] }) {
+  const { t } = useTranslation('warpHistoryTab')
   const banners = useWarpHistoryStore((s) => s.banners)
   const bannerFilter = useWarpHistoryStore((s) => s.bannerFilter)
   const setActivePool = useWarpHistoryStore((s) => s.setActivePool)
@@ -436,6 +437,9 @@ function CurrentBanners({ current }: { current: number[] }) {
 
   return (
     <Flex direction='column' gap={8}>
+      <Text size='sm' fw={600} c='dimmed'>
+        {t('CurrentBanners.Title')}
+      </Text>
       {characterIds.length > 0 && (
         <Group gap={8} wrap='wrap'>
           {characterIds.map(card)}
@@ -677,38 +681,43 @@ function HistoryBody() {
               // The standard and departure warps have a single banner between them, so there's
               // nothing to switch between there
               <>
-                <Group gap={6} wrap='wrap'>
-                  {timeline.map((gachaId) => {
-                    const banner = banners?.[gachaId]
-                    const bannerPool = poolOfGachaId(gachaId)
-                    const active = bannerFilter === gachaId
-                    return (
-                      <Button
-                        key={gachaId}
-                        type='button'
-                        size='compact-sm'
-                        radius='xl'
-                        variant={active ? 'filled' : 'default'}
-                        aria-pressed={active}
-                        leftSection={featuredAvatar(banner, bannerPool)}
-                        // Keeps each pill's icon and name on one line; the row wraps instead
-                        style={{ whiteSpace: 'nowrap' }}
-                        onClick={() => {
-                          // Picking the chosen banner again lets it go, back to every banner of the pool
-                          if (active) {
-                            setBannerFilter(null)
-                          } else {
-                            setBannerFilter(gachaId)
-                          }
-                        }}
-                      >
-                        {bannerPool === 1 || bannerPool === 2
-                          ? t(POOL_TITLE_KEYS[bannerPool] ?? 'Pools.Other')
-                          : featuredName(banner?.title) ?? t('Filters.BannerOption', { id: gachaId })}
-                      </Button>
-                    )
-                  })}
-                </Group>
+                <Flex direction='column' gap={6}>
+                  <Text size='sm' fw={600} c='dimmed'>
+                    {t('PulledBanners.Title')}
+                  </Text>
+                  <Group gap={6} wrap='wrap'>
+                    {timeline.map((gachaId) => {
+                      const banner = banners?.[gachaId]
+                      const bannerPool = poolOfGachaId(gachaId)
+                      const active = bannerFilter === gachaId
+                      return (
+                        <Button
+                          key={gachaId}
+                          type='button'
+                          size='compact-sm'
+                          radius='xl'
+                          variant={active ? 'filled' : 'default'}
+                          aria-pressed={active}
+                          leftSection={featuredAvatar(banner, bannerPool)}
+                          // Keeps each pill's icon and name on one line; the row wraps instead
+                          style={{ whiteSpace: 'nowrap' }}
+                          onClick={() => {
+                            // Picking the chosen banner again lets it go, back to every banner of the pool
+                            if (active) {
+                              setBannerFilter(null)
+                            } else {
+                              setBannerFilter(gachaId)
+                            }
+                          }}
+                        >
+                          {bannerPool === 1 || bannerPool === 2
+                            ? t(POOL_TITLE_KEYS[bannerPool] ?? 'Pools.Other')
+                            : featuredName(banner?.title) ?? t('Filters.BannerOption', { id: gachaId })}
+                        </Button>
+                      )
+                    })}
+                  </Group>
+                </Flex>
                 <Divider />
               </>
             )}
@@ -810,6 +819,9 @@ function PoolSection({ pulls, showResult }: { pulls: PullWithPity[], showResult:
 
   return (
     <Paper withBorder p={12}>
+      <Text size='sm' fw={600} c='dimmed' mb={4}>
+        {t('Pulls.Title')}
+      </Text>
       <Flex align='center' gap={8} mb={8}>
         <Badge size='sm' variant='light'>
           {pulls.length}
