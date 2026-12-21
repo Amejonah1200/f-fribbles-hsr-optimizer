@@ -238,8 +238,8 @@ const CANVAS = 2048
  * track, which runs between the floor and the size a card takes on a roomy column — so the row
  * scales the cards down to fit more of them per row on a narrow column instead of wrapping
  * them at full size */
-const BANNER_CARD_MIN = 84
-const BANNER_CARD_MAX = 100
+const BANNER_CARD_MIN = 64
+const BANNER_CARD_MAX = 80
 
 /** The cards' row: tracks run between the card's floor and its roomy size, fitting as many
  * cards per row as they allow and shrinking them before they wrap */
