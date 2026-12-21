@@ -418,6 +418,14 @@ export function warpStats(pulls: PullWithPity[]): WarpStats {
   }
 }
 
+/** The pity a pool stands at right now: how far the pool's newest pull — the pulls arrive
+ * newest first — has climbed past the pool's last 5★, the counter back to zero straight after
+ * a 5★. Null when the history holds no pull of the pool */
+export function currentFiveStarPityOf(pulls: PullWithPity[], pool: number | null): number | null {
+  const newest = pulls.find((pull) => pull.gachaType === pool)
+  return newest == null ? null : newest.rarity === 5 ? 0 : newest.pity
+}
+
 // 3★ items make up most of a history, so only the newest ones stay as rows; each older stretch of
 // 3★ pulls folds into a marker at its spot in the timeline, showing how many were missed
 const MAX_VISIBLE_THREE_STAR = 20

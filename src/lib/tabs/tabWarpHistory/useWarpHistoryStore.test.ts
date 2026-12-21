@@ -3,6 +3,7 @@ import {
   bannerTimeline,
   collapseThreeStar,
   currentBannerIds,
+  currentFiveStarPityOf,
   isLightCone,
   isLightConeBanner,
   mergeIncremental,
@@ -519,6 +520,44 @@ describe('warpStats', () => {
       avgFourStarPity: null,
       fiftyFiftyWinRate: null,
     })
+  })
+})
+
+describe('currentFiveStarPityOf', () => {
+  it('is how far the pool\'s newest pull has climbed past its last 5★', () => {
+    // The history arrives newest first; the pool's current pity is its newest pull's counter
+    const pulls = withPity([
+      makePull({ key: 'three-2', rarity: 3, time: 3000 }),
+      makePull({ key: 'three-1', rarity: 3, time: 2000 }),
+      makePull({ key: 'five', rarity: 5, time: 1000 }),
+    ])
+    expect(currentFiveStarPityOf(pulls, 11)).toBe(2)
+  })
+
+  it('stands at zero straight after a 5★', () => {
+    const pulls = withPity([
+      makePull({ key: 'five', rarity: 5, time: 2000 }),
+      makePull({ key: 'three', rarity: 3, time: 1000 }),
+    ])
+    expect(currentFiveStarPityOf(pulls, 11)).toBe(0)
+  })
+
+  it('reads each pool\'s newest pull on its own', () => {
+    const pulls = withPity([
+      makePull({ key: 'char-second', rarity: 3, time: 4000 }),
+      makePull({ key: 'lc-four', gachaId: 3116, gachaType: 12, rarity: 4, time: 3000 }),
+      makePull({ key: 'char-first', rarity: 3, time: 2000 }),
+      makePull({ key: 'char-five', rarity: 5, time: 1000 }),
+    ])
+    // The character pool stands at two; the light cone pool at its own one
+    expect(currentFiveStarPityOf(pulls, 11)).toBe(2)
+    expect(currentFiveStarPityOf(pulls, 12)).toBe(1)
+  })
+
+  it('is null when the history holds no pull of the pool', () => {
+    const pulls = withPity([makePull({ key: 'char', rarity: 3, time: 1000 })])
+    expect(currentFiveStarPityOf(pulls, 12)).toBeNull()
+    expect(currentFiveStarPityOf(pulls, null)).toBeNull()
   })
 })
 

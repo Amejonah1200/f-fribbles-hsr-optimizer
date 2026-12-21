@@ -26,6 +26,7 @@ import {
   bannerTimeline,
   collapseThreeStar,
   currentBannerIds,
+  currentFiveStarPityOf,
   isLightCone,
   isLightConeBanner,
   parseBannerArt,
@@ -544,17 +545,24 @@ const RARITY_OPTIONS = [5, 4, 3]
 /** Stats about the currently filtered pools and banners, the card beside the current banners,
  * above the 5★ strip. The averages and the win rate read to one decimal; a stat the pulls
  * decide nothing for shows a dash. The standard and departure warps report no 50/50 outcome,
- * so they get no win rate row */
-function StatsSection({ pool, pulls }: { pool: number | null, pulls: PullWithPity[] }) {
+ * so they get no win rate row, and the departure warp runs no rolling pity, so it gets no
+ * current pity row */
+function StatsSection({ pool, pulls, currentFiveStarPity }: { pool: number | null, pulls: PullWithPity[], currentFiveStarPity: number | null }) {
   const { t } = useTranslation('warpHistoryTab')
   const stats = useMemo(() => warpStats(pulls), [pulls])
   const rows: [string, string][] = [
     [t('Stats.TotalWarps'), String(stats.total)],
     [t('Stats.FiveStarWarps'), String(stats.fiveStars)],
     [t('Stats.FourStarWarps'), String(stats.fourStars)],
+  ]
+  // The departure warp's one-time guarantee isn't a counter to stand at, so it shows no current pity
+  if (pool !== 2) {
+    rows.push([t('Stats.CurrentFiveStarPity'), currentFiveStarPity != null ? String(currentFiveStarPity) : '—'])
+  }
+  rows.push(
     [t('Stats.AvgFiveStarPity'), stats.avgFiveStarPity != null ? stats.avgFiveStarPity.toFixed(1) : '—'],
     [t('Stats.AvgFourStarPity'), stats.avgFourStarPity != null ? stats.avgFourStarPity.toFixed(1) : '—'],
-  ]
+  )
   if (pool !== 1 && pool !== 2) {
     rows.push([t('Stats.WinRate'), stats.fiftyFiftyWinRate != null ? `${(stats.fiftyFiftyWinRate * 100).toFixed(1)}%` : '—'])
   }
@@ -688,6 +696,14 @@ function HistoryBody() {
     [pullsWithPity, pool, bannerFilter],
   )
 
+  // The pity the pool stands at right now — its newest pull's counter, back to zero straight
+  // after a 5★. Pity is the pool's own state, shared across its concurrent banners, so the
+  // banner filter leaves it alone
+  const currentFiveStarPity = useMemo(
+    () => currentFiveStarPityOf(pullsWithPity, pool),
+    [pullsWithPity, pool],
+  )
+
   const filtered = useMemo(
     () =>
       pullsWithPity.filter((pull) =>
@@ -746,7 +762,7 @@ function HistoryBody() {
               )}
               <Grid.Col span={current.length > 0 ? 3 : 10}>
                 <Paper withBorder p={12} h='100%'>
-                  <StatsSection pool={pool} pulls={statPulls} />
+                  <StatsSection pool={pool} pulls={statPulls} currentFiveStarPity={currentFiveStarPity} />
                 </Paper>
               </Grid.Col>
               <Grid.Col span={10}>

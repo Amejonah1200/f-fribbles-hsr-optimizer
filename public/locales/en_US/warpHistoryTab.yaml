@@ -21,6 +21,7 @@ Stats:
   TotalWarps: Total Warps
   FiveStarWarps: '5★ Warps'
   FourStarWarps: '4★ Warps'
+  CurrentFiveStarPity: Current 5★ Pity
   AvgFiveStarPity: AVG 5★ Pity
   AvgFourStarPity: AVG 4★ Pity
   WinRate: 50/50 Win Rate
