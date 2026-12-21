@@ -755,102 +755,108 @@ function HistoryBody() {
                 </Grid.Col>
               )}
             </Grid>
-            {timeline.length > 0 && pool !== 1 && pool !== 2 && (
-              // The active pool's banners, newest first; wraps onto as many lines as it needs.
-              // The standard and departure warps have a single banner between them, so there's
-              // nothing to switch between there
-              <>
-                <Flex direction='column' gap={6}>
-                  <Text size='sm' fw={600} c='dimmed'>
-                    {t('PulledBanners.Title')}
-                  </Text>
+            {/* All the filtering controls — which banner, which pool, which rarities — in a
+                single bordered strip */}
+            <Paper withBorder p={12}>
+              <Flex direction='column' gap='sm'>
+                {timeline.length > 0 && pool !== 1 && pool !== 2 && (
+                  // The active pool's banners, newest first; wraps onto as many lines as it needs.
+                  // The standard and departure warps have a single banner between them, so there's
+                  // nothing to switch between there
+                  <>
+                    <Flex direction='column' gap={6}>
+                      <Text size='sm' fw={600} c='dimmed'>
+                        {t('PulledBanners.Title')}
+                      </Text>
+                      <Group gap={6} wrap='wrap'>
+                        {timeline.map((gachaId) => {
+                          const banner = banners?.[gachaId]
+                          const bannerPool = poolOfGachaId(gachaId)
+                          const active = bannerFilter === gachaId
+                          return (
+                            <Button
+                              key={gachaId}
+                              type='button'
+                              size='compact-sm'
+                              radius='xl'
+                              variant={active ? 'filled' : 'default'}
+                              aria-pressed={active}
+                              leftSection={featuredAvatar(banner, bannerPool)}
+                              // Keeps each pill's icon and name on one line; the row wraps instead
+                              style={{ whiteSpace: 'nowrap' }}
+                              onClick={() => {
+                                // Picking the chosen banner again lets it go, back to every banner of the pool
+                                if (active) {
+                                  setBannerFilter(null)
+                                } else {
+                                  setBannerFilter(gachaId)
+                                }
+                              }}
+                            >
+                              {bannerPool === 1 || bannerPool === 2
+                                ? t(POOL_TITLE_KEYS[bannerPool] ?? 'Pools.Other')
+                                : featuredName(banner?.title) ?? t('Filters.BannerOption', { id: gachaId })}
+                            </Button>
+                          )
+                        })}
+                      </Group>
+                    </Flex>
+                    <Divider />
+                  </>
+                )}
+                <Tabs value={String(pool)} onChange={(value) => setActivePool(value == null ? null : Number(value))} variant='pills'>
+                  <Tabs.List>
+                    {presentPools.map((gachaType) => (
+                      <Tabs.Tab key={gachaType} value={String(gachaType)}>
+                        {t(POOL_TITLE_KEYS[gachaType] ?? 'Pools.Other')}
+                      </Tabs.Tab>
+                    ))}
+                  </Tabs.List>
+                </Tabs>
+                <Flex gap='sm' wrap='wrap' align='center'>
                   <Group gap={6} wrap='wrap'>
-                    {timeline.map((gachaId) => {
-                      const banner = banners?.[gachaId]
-                      const bannerPool = poolOfGachaId(gachaId)
-                      const active = bannerFilter === gachaId
+                    {RARITY_OPTIONS.map((rarity) => {
+                      const active = rarityFilter.includes(rarity)
                       return (
                         <Button
-                          key={gachaId}
+                          key={rarity}
                           type='button'
                           size='compact-sm'
                           radius='xl'
-                          variant={active ? 'filled' : 'default'}
+                          // The pill itself takes the rarity's color only when on; the label keeps
+                          // the rarity column's colors in both states
+                          variant={'default'}
+                          color={active ? RARITY_COLORS[rarity] : undefined}
                           aria-pressed={active}
-                          leftSection={featuredAvatar(banner, bannerPool)}
-                          // Keeps each pill's icon and name on one line; the row wraps instead
+                          // Keeps each pill's label on one line; the row wraps instead
                           style={{ whiteSpace: 'nowrap' }}
                           onClick={() => {
-                            // Picking the chosen banner again lets it go, back to every banner of the pool
-                            if (active) {
-                              setBannerFilter(null)
-                            } else {
-                              setBannerFilter(gachaId)
-                            }
+                            // Picking the chosen rarity again lets it go
+                            setRarityFilter(active
+                              ? rarityFilter.filter((r) => r !== rarity)
+                              : [...rarityFilter, rarity])
                           }}
                         >
-                          {bannerPool === 1 || bannerPool === 2
-                            ? t(POOL_TITLE_KEYS[bannerPool] ?? 'Pools.Other')
-                            : featuredName(banner?.title) ?? t('Filters.BannerOption', { id: gachaId })}
+                          <Text
+                            component='span'
+                            fw={600}
+                            c={active ? RARITY_COLORS[rarity] : 'white'}
+                            style={active ? { textShadow: OVER_PORTRAIT_SHADOW } : undefined}
+                          >
+                            {rarity}★
+                          </Text>
                         </Button>
                       )
                     })}
                   </Group>
-                </Flex>
-                <Divider />
-              </>
-            )}
-            <Tabs value={String(pool)} onChange={(value) => setActivePool(value == null ? null : Number(value))} variant='pills'>
-              <Tabs.List>
-                {presentPools.map((gachaType) => (
-                  <Tabs.Tab key={gachaType} value={String(gachaType)}>
-                    {t(POOL_TITLE_KEYS[gachaType] ?? 'Pools.Other')}
-                  </Tabs.Tab>
-                ))}
-              </Tabs.List>
-            </Tabs>
-            <Flex gap='sm' wrap='wrap' align='center'>
-              <Group gap={6} wrap='wrap'>
-                {RARITY_OPTIONS.map((rarity) => {
-                  const active = rarityFilter.includes(rarity)
-                  return (
-                    <Button
-                      key={rarity}
-                      type='button'
-                      size='compact-sm'
-                      radius='xl'
-                      // The pill itself takes the rarity's color only when on; the label keeps
-                      // the rarity column's colors in both states
-                      variant={'default'}
-                      color={active ? RARITY_COLORS[rarity] : undefined}
-                      aria-pressed={active}
-                      // Keeps each pill's label on one line; the row wraps instead
-                      style={{ whiteSpace: 'nowrap' }}
-                      onClick={() => {
-                        // Picking the chosen rarity again lets it go
-                        setRarityFilter(active
-                          ? rarityFilter.filter((r) => r !== rarity)
-                          : [...rarityFilter, rarity])
-                      }}
-                    >
-                      <Text
-                        component='span'
-                        fw={600}
-                        c={active ? RARITY_COLORS[rarity] : 'white'}
-                        style={active ? { textShadow: OVER_PORTRAIT_SHADOW } : undefined}
-                      >
-                        {rarity}★
-                      </Text>
+                  {anyFilter && (
+                    <Button variant='subtle' size='xs' onClick={clearFilters}>
+                      {t('Filters.Clear')}
                     </Button>
-                  )
-                })}
-              </Group>
-              {anyFilter && (
-                <Button variant='subtle' size='xs' onClick={clearFilters}>
-                  {t('Filters.Clear')}
-                </Button>
-              )}
-            </Flex>
+                  )}
+                </Flex>
+              </Flex>
+            </Paper>
             {filtered.length === 0
               ? (
                 <Center h={120}>
