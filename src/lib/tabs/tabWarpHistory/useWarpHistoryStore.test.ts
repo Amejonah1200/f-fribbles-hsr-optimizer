@@ -40,10 +40,10 @@ function makePull(overrides: Partial<WarpHistoryPull> = {}): WarpHistoryPull {
   }
 }
 
-/** A pull carrying its pity counter, as withPity hands collapseThreeStar */
-function makeCounted(overrides: Partial<WarpHistoryPull> & { pity?: number } = {}): PullWithPity {
-  const { pity = 0, ...pull } = overrides
-  return { ...makePull(pull), pity }
+/** A pull carrying its pity counters, as withPity hands collapseThreeStar */
+function makeCounted(overrides: Partial<WarpHistoryPull> & { pity?: number, fourStarPity?: number } = {}): PullWithPity {
+  const { pity = 0, fourStarPity = 0, ...pull } = overrides
+  return { ...makePull(pull), pity, fourStarPity }
 }
 
 /** One record of the archiver's JSON history, as GET /accounts/{uid}/pulls sends it */
@@ -409,6 +409,48 @@ describe('withPity', () => {
     expect(pityOf.get('five-on-b')).toBe(4)
   })
 
+  it('counts 4★ pity from the pool\'s last 4★ or better, capped by the ten-pull guarantee', () => {
+    // The history arrives newest first; a stretch of nine 3★ between two 4★s climbs to the
+    // guarantee's ten, and the 4★ that ends it restarts the climb
+    const pulls = [
+      makePull({ key: 'ten', rarity: 4, time: 11000 }),
+      ...Array.from({ length: 9 }, (_, i) => makePull({ key: `three-${i}`, rarity: 3, time: 10000 - i * 100 })),
+      makePull({ key: 'four', rarity: 4, time: 9000 }),
+    ]
+    const pityOf = new Map(withPity(pulls).map((pull) => [pull.key, pull.fourStarPity]))
+    expect(pityOf.get('four')).toBe(1)
+    expect(pityOf.get('three-8')).toBe(1)
+    expect(pityOf.get('three-0')).toBe(9)
+    expect(pityOf.get('ten')).toBe(10)
+  })
+
+  it('resets 4★ pity on a 5★ too', () => {
+    const pulls = [
+      makePull({ key: 'five', rarity: 5, time: 3000 }),
+      makePull({ key: 'three-2', rarity: 3, time: 2000 }),
+      makePull({ key: 'three-1', rarity: 3, time: 1000 }),
+    ]
+    const pityOf = new Map(withPity(pulls).map((pull) => [pull.key, pull.fourStarPity]))
+    expect(pityOf.get('three-1')).toBe(1)
+    expect(pityOf.get('three-2')).toBe(2)
+    expect(pityOf.get('five')).toBe(3)
+  })
+
+  it('counts each pool\'s 4★ pity on its own', () => {
+    const pulls = [
+      makePull({ key: 'a-third', rarity: 3, time: 4000 }),
+      makePull({ key: 'b-four', gachaId: 3116, gachaType: 12, rarity: 4, time: 3500 }),
+      makePull({ key: 'a-second', rarity: 3, time: 3000 }),
+      makePull({ key: 'a-four', rarity: 4, time: 2000 }),
+    ]
+    const pityOf = new Map(withPity(pulls).map((pull) => [pull.key, pull.fourStarPity]))
+    // b's 4★ resets only its own pool's count; a's keeps climbing past it
+    expect(pityOf.get('a-four')).toBe(1)
+    expect(pityOf.get('a-second')).toBe(1)
+    expect(pityOf.get('b-four')).toBe(1)
+    expect(pityOf.get('a-third')).toBe(2)
+  })
+
   it('keeps the order the history arrives in', () => {
     const pulls = [makePull({ key: 'newer', time: 2000 }), makePull({ key: 'older', time: 1000 })]
     expect(withPity(pulls).map((pull) => pull.key)).toEqual(['newer', 'older'])
@@ -431,18 +473,19 @@ describe('warpStats', () => {
 
   it('averages the pity each rarity landed on', () => {
     const pulls = [
-      makeCounted({ key: 'five-1', rarity: 5, pity: 70 }),
-      makeCounted({ key: 'five-2', rarity: 5, pity: 40 }),
-      makeCounted({ key: 'four-1', rarity: 4, pity: 10 }),
-      makeCounted({ key: 'four-2', rarity: 4, pity: 4 }),
+      makeCounted({ key: 'five-1', rarity: 5, pity: 70, fourStarPity: 6 }),
+      makeCounted({ key: 'five-2', rarity: 5, pity: 40, fourStarPity: 9 }),
+      makeCounted({ key: 'four-1', rarity: 4, pity: 10, fourStarPity: 10 }),
+      makeCounted({ key: 'four-2', rarity: 4, pity: 4, fourStarPity: 4 }),
     ]
     const stats = warpStats(pulls)
     expect(stats.avgFiveStarPity).toBe(55)
+    // The 4★ average reads each 4★'s own counter, not its 5★ pity — which would pass ten
     expect(stats.avgFourStarPity).toBe(7)
   })
 
   it('leaves an average null when the set holds no pull of its rarity', () => {
-    const stats = warpStats([makeCounted({ key: 'four', rarity: 4, pity: 3 })])
+    const stats = warpStats([makeCounted({ key: 'four', rarity: 4, pity: 3, fourStarPity: 3 })])
     expect(stats.avgFiveStarPity).toBeNull()
     expect(stats.avgFourStarPity).toBe(3)
   })

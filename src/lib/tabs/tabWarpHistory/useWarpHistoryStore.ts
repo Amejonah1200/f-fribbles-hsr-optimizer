@@ -334,26 +334,36 @@ export function currentBannerIds(banners: Record<number, WarpBanner> | null): nu
     .sort((a, b) => a - b)
 }
 
-/** A pull carrying its pity counter: how many pulls of its pool have gone since that pool's
- * last 5★, this one counted — the counter a 5★ lands on, the progress a lower star has made
- * toward the next */
-export type PullWithPity = WarpHistoryPull & { pity: number }
+/** A pull carrying its pool's pity counters: how many pulls of its pool have gone since that
+ * pool's last 5★ and since its last 4★ or better, this one counted in each — the counters a 5★
+ * and a 4★ land on, the progress a lower star has made toward the next */
+export type PullWithPity = WarpHistoryPull & {
+  pity: number,
+  /** The pulls since the pool's last 4★ or better, this one counted; the game guarantees a 4★
+   * within ten pulls, so it never passes ten */
+  fourStarPity: number,
+}
 
 /** Counts every pull's pity: walking the history oldest first, per pool, a pull's counter is the
- * pulls since its pool's last 5★ plus itself, and any 5★ of the pool resets it. Banners running
- * concurrently share their pool's counter — two character events side by side climb one pity —
- * while character, light cone, collab and standing warps keep theirs apart. The history arrives
- * newest first and canonically ordered — by time, then game id — so walking it backwards counts
- * each 10-pull's shared-timestamp pulls in the order they happened. It comes back out in the
- * order it went in */
+ * pulls since its pool's last 5★ plus itself, and any 5★ of the pool resets it; the 4★ counter
+ * climbs the same way but any 4★ or better resets it, so it never passes the game's ten-pull
+ * guarantee. Banners running concurrently share their pool's counters — two character events side
+ * by side climb one pity — while character, light cone, collab and standing warps keep theirs
+ * apart. The history arrives newest first and canonically ordered — by time, then game id — so
+ * walking it backwards counts each 10-pull's shared-timestamp pulls in the order they happened.
+ * It comes back out in the order it went in */
 export function withPity(pulls: WarpHistoryPull[]): PullWithPity[] {
-  const counted: PullWithPity[] = pulls.map((pull) => ({ ...pull, pity: 0 }))
+  const counted: PullWithPity[] = pulls.map((pull) => ({ ...pull, pity: 0, fourStarPity: 0 }))
   const sinceLastFiveStar = new Map<number, number>()
+  const sinceLastFourStar = new Map<number, number>()
   for (let i = counted.length - 1; i >= 0; i--) {
     const pull = counted[i]
     const before = sinceLastFiveStar.get(pull.gachaType) ?? 0
     pull.pity = before + 1
     sinceLastFiveStar.set(pull.gachaType, pull.rarity === 5 ? 0 : before + 1)
+    const beforeFourStar = sinceLastFourStar.get(pull.gachaType) ?? 0
+    pull.fourStarPity = beforeFourStar + 1
+    sinceLastFourStar.set(pull.gachaType, pull.rarity >= 4 ? 0 : beforeFourStar + 1)
   }
   return counted
 }
@@ -367,7 +377,8 @@ export type WarpStats = {
   fourStars: number,
   /** The pity the set's 5★s landed on, averaged; null when the set holds no 5★ */
   avgFiveStarPity: number | null,
-  /** The pity the set's 4★s landed on, averaged; null when the set holds no 4★ */
+  /** The pity the set's 4★s landed on, averaged — each counted from the pool's last 4★ or
+   * better, so none passes ten; null when the set holds no 4★ */
   avgFourStarPity: number | null,
   /** The share of decided 50/50s won — wins over wins plus losses, the guaranteed 5★s, not
    * coin flips, left out; null when the set decides no 50/50 */
@@ -391,7 +402,9 @@ export function warpStats(pulls: PullWithPity[]): WarpStats {
       else if (pull.result === 'lost') lost += 1
     } else if (pull.rarity === 4) {
       fourStars += 1
-      fourStarPity += pull.pity
+      // The 4★ pity climbs from the last 4★ or better, not the last 5★ — the 5★ counter would
+      // carry past the game's ten-pull guarantee
+      fourStarPity += pull.fourStarPity
     }
   }
   const decided = won + lost
