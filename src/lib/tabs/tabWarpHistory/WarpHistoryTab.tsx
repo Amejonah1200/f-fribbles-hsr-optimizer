@@ -486,9 +486,13 @@ function FiveStarStrip({ fiveStars }: { fiveStars: PullWithPity[] }) {
   const bannerFilter = useWarpHistoryStore((s) => s.bannerFilter)
   const setBannerFilter = useWarpHistoryStore((s) => s.setBannerFilter)
 
-  if (fiveStars.length === 0) return (<Text size='sm' fw={600} c='dimmed'>
-    {t('FiveStarStrip.Title', { total: 0 })}
-  </Text>)
+  if (fiveStars.length === 0) {
+    return (
+      <Text size='sm' fw={600} c='dimmed'>
+        {t('FiveStarStrip.Title', { total: 0 })}
+      </Text>
+    )
+  }
 
   return (
     <Flex direction='column' gap={6}>
@@ -678,21 +682,25 @@ function HistoryBody() {
   // Every 5★ the active pool has pulled, newest first — the banner filter narrows the strip,
   // the rarity filter leaves it alone
   const fiveStars = useMemo(
-    () => pullsWithPity.filter(
-      (pull) => pull.rarity === 5
-        && pull.gachaType === pool
-        && (bannerFilter == null || pull.gachaId === bannerFilter),
-    ),
+    () =>
+      pullsWithPity.filter(
+        (pull) =>
+          pull.rarity === 5
+          && pull.gachaType === pool
+          && (bannerFilter == null || pull.gachaId === bannerFilter),
+      ),
     [pullsWithPity, pool, bannerFilter],
   )
 
   // The pulls the stats read: the active pool narrowed by the banner pick — the rarity filter
   // leaves them alone, as it leaves the 5★ strip alone
   const statPulls = useMemo(
-    () => pullsWithPity.filter(
-      (pull) => pull.gachaType === pool
-        && (bannerFilter == null || pull.gachaId === bannerFilter),
-    ),
+    () =>
+      pullsWithPity.filter(
+        (pull) =>
+          pull.gachaType === pool
+          && (bannerFilter == null || pull.gachaId === bannerFilter),
+      ),
     [pullsWithPity, pool, bannerFilter],
   )
 
@@ -749,9 +757,11 @@ function HistoryBody() {
         )
         : (
           <Flex direction='column' gap='md'>
-            {/* The header: the current banners and the stats side by side — the banners at 70%,
+            {
+              /* The header: the current banners and the stats side by side — the banners at 70%,
                 the stats at 30% — with the 5★ strip across the whole row below. The split holds
-                at every width; the banner cards scale down to fit their column */}
+                at every width; the banner cards scale down to fit their column */
+            }
             <Grid columns={10} gap='md'>
               {current.length > 0 && (
                 <Grid.Col span={7}>
@@ -771,8 +781,10 @@ function HistoryBody() {
                 </Paper>
               </Grid.Col>
             </Grid>
-            {/* All the filtering controls — which banner, which pool, which rarities — in a
-                single bordered strip */}
+            {
+              /* All the filtering controls — which banner, which pool, which rarities — in a
+                single bordered strip */
+            }
             <Paper withBorder p={12}>
               <Flex direction='column' gap='sm'>
                 <Tabs value={String(pool)} onChange={(value) => setActivePool(value == null ? null : Number(value))} variant='pills'>
@@ -803,9 +815,11 @@ function HistoryBody() {
                           style={{ whiteSpace: 'nowrap' }}
                           onClick={() => {
                             // Picking the chosen rarity again lets it go
-                            setRarityFilter(active
-                              ? rarityFilter.filter((r) => r !== rarity)
-                              : [...rarityFilter, rarity])
+                            setRarityFilter(
+                              active
+                                ? rarityFilter.filter((r) => r !== rarity)
+                                : [...rarityFilter, rarity],
+                            )
                           }}
                         >
                           <Text
@@ -830,11 +844,13 @@ function HistoryBody() {
                   <>
                     <Flex direction='column' gap={6}>
                       <Divider />
-                      {/*
+                      {
+                        /*
                       The active pool's banners, newest first; wraps onto as many lines as it needs.
                       The standard and departure warps have a single banner between them, so there's
                       nothing to switch between there
-                      */}
+                      */
+                      }
                       <Text size='sm' fw={600} c='dimmed'>
                         {t('PulledBanners.Title')}
                       </Text>
@@ -1025,10 +1041,10 @@ function PullRow({ pull, showResult }: { pull: PullWithPity, showResult: boolean
       </div>
     )
     : kitId != null
-      ? <img src={Assets.getCharacterAvatarById(kitId)} className={iconClasses.icon20} alt='' />
-      : pull.rarity >= 4 && isLightCone(pull.itemId)
-        ? <img src={Assets.getLightConeIconById(itemId)} className={iconClasses.icon20} alt='' />
-        : null
+    ? <img src={Assets.getCharacterAvatarById(kitId)} className={iconClasses.icon20} alt='' />
+    : pull.rarity >= 4 && isLightCone(pull.itemId)
+    ? <img src={Assets.getLightConeIconById(itemId)} className={iconClasses.icon20} alt='' />
+    : null
 
   // The row's edges fade: the character's theme color on the left, how the pull turned out on
   // the right. Inline, so it covers the table's striped and hover row backgrounds.
