@@ -230,7 +230,7 @@ function fiveStarAvatar(itemId: number): ReactNode {
 }
 
 /** The banner art's canvas is square, and a card shows it whole */
-const BANNER_CARD_SIZE = 140
+const BANNER_CARD_SIZE = 100
 
 /** Where a light cone banner's item art sits on the shared 2048² canvas: a centred square half
  * the canvas, which leaves the name strip below it clear */
