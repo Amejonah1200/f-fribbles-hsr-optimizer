@@ -35,6 +35,7 @@ import {
   useWarpHistoryStore,
   type WarpBanner,
   type WarpPullResult,
+  warpStats,
   withPity,
 } from 'lib/tabs/tabWarpHistory/useWarpHistoryStore'
 import {
@@ -520,15 +521,38 @@ function FiveStarStrip({ fiveStars }: { fiveStars: PullWithPity[] }) {
 const RARITY_OPTIONS = [5, 4, 3]
 
 /** Stats about the currently filtered pools and banners, the card beside the current banners
- * and under the 5★ strip */
-function StatsSection() {
+ * and under the 5★ strip. The averages and the win rate read to one decimal; a stat the pulls
+ * decide nothing for shows a dash. The standard and departure warps report no 50/50 outcome,
+ * so they get no win rate row */
+function StatsSection({ pool, pulls }: { pool: number | null, pulls: PullWithPity[] }) {
   const { t } = useTranslation('warpHistoryTab')
+  const stats = useMemo(() => warpStats(pulls), [pulls])
+  const rows: [string, string][] = [
+    [t('Stats.TotalWarps'), String(stats.total)],
+    [t('Stats.FiveStarWarps'), String(stats.fiveStars)],
+    [t('Stats.FourStarWarps'), String(stats.fourStars)],
+    [t('Stats.AvgFiveStarPity'), stats.avgFiveStarPity != null ? stats.avgFiveStarPity.toFixed(1) : '—'],
+    [t('Stats.AvgFourStarPity'), stats.avgFourStarPity != null ? stats.avgFourStarPity.toFixed(1) : '—'],
+  ]
+  if (pool !== 1 && pool !== 2) {
+    rows.push([t('Stats.WinRate'), stats.fiftyFiftyWinRate != null ? `${(stats.fiftyFiftyWinRate * 100).toFixed(1)}%` : '—'])
+  }
 
   return (
     <Flex direction='column' gap={6}>
       <Text size='sm' fw={600} c='dimmed'>
         {t('Stats.Title')}
       </Text>
+      {rows.map(([label, value]) => (
+        <Flex key={label} justify='space-between' gap={8}>
+          <Text size='sm' c='dimmed'>
+            {label}
+          </Text>
+          <Text size='sm' fw={600}>
+            {value}
+          </Text>
+        </Flex>
+      ))}
     </Flex>
   )
 }
@@ -633,6 +657,16 @@ function HistoryBody() {
     [pullsWithPity, pool, bannerFilter],
   )
 
+  // The pulls the stats read: the active pool narrowed by the banner pick — the rarity filter
+  // leaves them alone, as it leaves the 5★ strip alone
+  const statPulls = useMemo(
+    () => pullsWithPity.filter(
+      (pull) => pull.gachaType === pool
+        && (bannerFilter == null || pull.gachaId === bannerFilter),
+    ),
+    [pullsWithPity, pool, bannerFilter],
+  )
+
   const filtered = useMemo(
     () =>
       pullsWithPity.filter((pull) =>
@@ -693,7 +727,7 @@ function HistoryBody() {
                   </Paper>
                 )}
                 <Paper withBorder p={12}>
-                  <StatsSection />
+                  <StatsSection pool={pool} pulls={statPulls} />
                 </Paper>
               </Flex>
             </Flex>

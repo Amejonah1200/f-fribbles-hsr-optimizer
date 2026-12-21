@@ -15,6 +15,7 @@ import {
   sinceSeconds,
   type ThreeStarRun,
   type WarpHistoryPull,
+  warpStats,
   withPity,
 } from 'lib/tabs/tabWarpHistory/useWarpHistoryStore'
 import {
@@ -411,6 +412,70 @@ describe('withPity', () => {
   it('keeps the order the history arrives in', () => {
     const pulls = [makePull({ key: 'newer', time: 2000 }), makePull({ key: 'older', time: 1000 })]
     expect(withPity(pulls).map((pull) => pull.key)).toEqual(['newer', 'older'])
+  })
+})
+
+describe('warpStats', () => {
+  it('counts the pulls by rarity', () => {
+    const pulls = [
+      makeCounted({ key: 'five-1', rarity: 5 }),
+      makeCounted({ key: 'five-2', rarity: 5 }),
+      makeCounted({ key: 'four', rarity: 4 }),
+      makeCounted({ key: 'three', rarity: 3 }),
+    ]
+    const stats = warpStats(pulls)
+    expect(stats.total).toBe(4)
+    expect(stats.fiveStars).toBe(2)
+    expect(stats.fourStars).toBe(1)
+  })
+
+  it('averages the pity each rarity landed on', () => {
+    const pulls = [
+      makeCounted({ key: 'five-1', rarity: 5, pity: 70 }),
+      makeCounted({ key: 'five-2', rarity: 5, pity: 40 }),
+      makeCounted({ key: 'four-1', rarity: 4, pity: 10 }),
+      makeCounted({ key: 'four-2', rarity: 4, pity: 4 }),
+    ]
+    const stats = warpStats(pulls)
+    expect(stats.avgFiveStarPity).toBe(55)
+    expect(stats.avgFourStarPity).toBe(7)
+  })
+
+  it('leaves an average null when the set holds no pull of its rarity', () => {
+    const stats = warpStats([makeCounted({ key: 'four', rarity: 4, pity: 3 })])
+    expect(stats.avgFiveStarPity).toBeNull()
+    expect(stats.avgFourStarPity).toBe(3)
+  })
+
+  it('takes the win rate over the decided 50/50s, guaranteed 5★s and other rarities left out', () => {
+    const pulls = [
+      makeCounted({ key: 'won', rarity: 5, result: 'won' }),
+      makeCounted({ key: 'guaranteed', rarity: 5, result: 'guaranteed' }),
+      makeCounted({ key: 'lost', rarity: 5, result: 'lost' }),
+      makeCounted({ key: 'unknown', rarity: 5, result: null }),
+      makeCounted({ key: 'four-won', rarity: 4, result: 'won' }),
+    ]
+    // One win over one decided flip — the guaranteed 5★, the unknown outcome and the 4★ sit out
+    expect(warpStats(pulls).fiftyFiftyWinRate).toBe(0.5)
+  })
+
+  it('leaves the win rate null when no 50/50 is decided', () => {
+    const pulls = [
+      makeCounted({ key: 'guaranteed', rarity: 5, result: 'guaranteed' }),
+      makeCounted({ key: 'unknown', rarity: 5, result: null }),
+    ]
+    expect(warpStats(pulls).fiftyFiftyWinRate).toBeNull()
+  })
+
+  it('reads an empty set as zeroes and nulls', () => {
+    expect(warpStats([])).toEqual({
+      total: 0,
+      fiveStars: 0,
+      fourStars: 0,
+      avgFiveStarPity: null,
+      avgFourStarPity: null,
+      fiftyFiftyWinRate: null,
+    })
   })
 })
 

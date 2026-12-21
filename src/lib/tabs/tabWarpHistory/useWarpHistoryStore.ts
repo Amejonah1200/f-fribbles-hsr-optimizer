@@ -358,6 +358,53 @@ export function withPity(pulls: WarpHistoryPull[]): PullWithPity[] {
   return counted
 }
 
+/** What a set of pulls adds up to: how many there are by rarity, the pity each rarity landed
+ * on, and how the rate-up 50/50s went */
+export type WarpStats = {
+  /** Every pull in the set */
+  total: number,
+  fiveStars: number,
+  fourStars: number,
+  /** The pity the set's 5★s landed on, averaged; null when the set holds no 5★ */
+  avgFiveStarPity: number | null,
+  /** The pity the set's 4★s landed on, averaged; null when the set holds no 4★ */
+  avgFourStarPity: number | null,
+  /** The share of decided 50/50s won — wins over wins plus losses, the guaranteed 5★s, not
+   * coin flips, left out; null when the set decides no 50/50 */
+  fiftyFiftyWinRate: number | null,
+}
+
+/** Adds a set of pulls up into its stats — the active pool's, narrowed by the banner pick */
+export function warpStats(pulls: PullWithPity[]): WarpStats {
+  let fiveStars = 0
+  let fourStars = 0
+  let fiveStarPity = 0
+  let fourStarPity = 0
+  let won = 0
+  let lost = 0
+  for (const pull of pulls) {
+    if (pull.rarity === 5) {
+      fiveStars += 1
+      fiveStarPity += pull.pity
+      // The 50/50 only exists on a 5★, so only 5★ outcomes decide the win rate
+      if (pull.result === 'won') won += 1
+      else if (pull.result === 'lost') lost += 1
+    } else if (pull.rarity === 4) {
+      fourStars += 1
+      fourStarPity += pull.pity
+    }
+  }
+  const decided = won + lost
+  return {
+    total: pulls.length,
+    fiveStars,
+    fourStars,
+    avgFiveStarPity: fiveStars > 0 ? fiveStarPity / fiveStars : null,
+    avgFourStarPity: fourStars > 0 ? fourStarPity / fourStars : null,
+    fiftyFiftyWinRate: decided > 0 ? won / decided : null,
+  }
+}
+
 // 3★ items make up most of a history, so only the newest ones stay as rows; each older stretch of
 // 3★ pulls folds into a marker at its spot in the timeline, showing how many were missed
 const MAX_VISIBLE_THREE_STAR = 20

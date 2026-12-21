@@ -18,6 +18,12 @@ Pulls:
   Title: Pulls
 Stats:
   Title: Stats
+  TotalWarps: Total Warps
+  FiveStarWarps: '5★ Warps'
+  FourStarWarps: '4★ Warps'
+  AvgFiveStarPity: AVG 5★ Pity
+  AvgFourStarPity: AVG 4★ Pity
+  WinRate: 50/50 Win Rate
 Filters:
   Rarity: Rarity
   Banner: Banner
