@@ -454,12 +454,12 @@ function CurrentBanners({ current }: { current: number[] }) {
   )
 }
 
-/** Every 5★ the active pool has pulled, newest first — the strip between the current banners and
- * the banner filters. Each chip wears the item's icon beside a donut carrying the pity the 5★
- * landed on: its ring slides from green at a fresh pity to red at the banner's hard pity, and
- * the chip's background takes a subtle tint of the result's color while the number reads
- * plainly in the default text color. The banner filter narrows the strip, the rarity filter
- * leaves it alone. Picking a chip narrows the history to that banner, as the pills do */
+/** Every 5★ the active pool has pulled, newest first — the card beside the current banners and
+ * above the stats in the header. Each chip wears the item's icon beside a donut carrying the
+ * pity the 5★ landed on: its ring slides from green at a fresh pity to red at the banner's hard
+ * pity, and the chip's background takes a subtle tint of the result's color while the number
+ * reads plainly in the default text color. The banner filter narrows the strip, the rarity
+ * filter leaves it alone. Picking a chip narrows the history to that banner, as the pills do */
 function FiveStarStrip({ fiveStars }: { fiveStars: PullWithPity[] }) {
   const { t } = useTranslation('warpHistoryTab')
   const bannerFilter = useWarpHistoryStore((s) => s.bannerFilter)
@@ -518,6 +518,20 @@ function FiveStarStrip({ fiveStars }: { fiveStars: PullWithPity[] }) {
 }
 
 const RARITY_OPTIONS = [5, 4, 3]
+
+/** Stats about the currently filtered pools and banners, the card beside the current banners
+ * and under the 5★ strip */
+function StatsSection() {
+  const { t } = useTranslation('warpHistoryTab')
+
+  return (
+    <Flex direction='column' gap={6}>
+      <Text size='sm' fw={600} c='dimmed'>
+        {t('Stats.Title')}
+      </Text>
+    </Flex>
+  )
+}
 
 export function WarpHistoryTab() {
   const { t } = useTranslation('warpHistoryTab')
@@ -664,18 +678,25 @@ function HistoryBody() {
         )
         : (
           <Flex direction='column' gap='md'>
-            {current.length > 0 && (
-              <>
-                <CurrentBanners current={current} />
-                <Divider />
-              </>
-            )}
-            {fiveStars.length > 0 && (
-              <>
-                <FiveStarStrip fiveStars={fiveStars} />
-                <Divider />
-              </>
-            )}
+            {/* The header: the current banners beside the 5★ strip and the stats, the banners'
+                card spanning the two rows the strip and the stats take */}
+            <Flex gap='md' wrap='wrap'>
+              {current.length > 0 && (
+                <Paper withBorder p={12} style={{ minWidth: 280 }}>
+                  <CurrentBanners current={current} />
+                </Paper>
+              )}
+              <Flex direction='column' gap='md' style={{ flex: 1, minWidth: 320 }}>
+                {fiveStars.length > 0 && (
+                  <Paper withBorder p={12}>
+                    <FiveStarStrip fiveStars={fiveStars} />
+                  </Paper>
+                )}
+                <Paper withBorder p={12}>
+                  <StatsSection />
+                </Paper>
+              </Flex>
+            </Flex>
             {timeline.length > 0 && pool !== 1 && pool !== 2 && (
               // The active pool's banners, newest first; wraps onto as many lines as it needs.
               // The standard and departure warps have a single banner between them, so there's
