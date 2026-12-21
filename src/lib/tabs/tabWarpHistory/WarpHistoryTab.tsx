@@ -4,6 +4,7 @@ import {
   Center,
   Divider,
   Flex,
+  Grid,
   Group,
   Loader,
   LoadingOverlay,
@@ -230,8 +231,23 @@ function fiveStarAvatar(itemId: number): ReactNode {
   return <img src={Assets.getCharacterAvatarById(novaflareKitId(itemId) ?? idText)} className={iconClasses.icon26} alt='' />
 }
 
-/** The banner art's canvas is square, and a card shows it whole */
-const BANNER_CARD_SIZE = 100
+/** The banner art manifests' shared square canvas, in pixels */
+const CANVAS = 2048
+
+/** The banner art's canvas is square, and a card shows it whole. A card fills its row's grid
+ * track, which runs between the floor and the size a card takes on a roomy column — so the row
+ * scales the cards down to fit more of them per row on a narrow column instead of wrapping
+ * them at full size */
+const BANNER_CARD_MIN = 84
+const BANNER_CARD_MAX = 100
+
+/** The cards' row: tracks run between the card's floor and its roomy size, fitting as many
+ * cards per row as they allow and shrinking them before they wrap */
+const CARD_ROW_STYLE: CSSProperties = {
+  display: 'grid',
+  gridTemplateColumns: `repeat(auto-fill, minmax(${BANNER_CARD_MIN}px, ${BANNER_CARD_MAX}px))`,
+  gap: 8,
+}
 
 /** Where a light cone banner's item art sits on the shared 2048² canvas: a centred square half
  * the canvas, which leaves the name strip below it clear */
@@ -320,7 +336,6 @@ function BannerArtCard({ gachaId, banner, baseUrl, active, onPick }: {
   onPick: () => void,
 }) {
   const art = useBannerArt(gachaId, baseUrl)
-  const scale = BANNER_CARD_SIZE / 2048
   const surface = art?.surface
   const name = featuredName(banner?.title) ?? banner?.title ?? String(gachaId)
   const layers = cardLayersOf(art, gachaId, banner?.artItem ?? null)
@@ -332,7 +347,7 @@ function BannerArtCard({ gachaId, banner, baseUrl, active, onPick }: {
       aria-pressed={active}
       title={banner?.title}
       style={{
-        width: BANNER_CARD_SIZE,
+        width: '100%',
         borderRadius: 8,
         overflow: 'hidden',
         boxShadow: active ? '0 0 0 2px var(--mantine-primary-color-filled)' : undefined,
@@ -341,8 +356,10 @@ function BannerArtCard({ gachaId, banner, baseUrl, active, onPick }: {
       <div
         style={{
           position: 'relative',
-          width: BANNER_CARD_SIZE,
-          height: BANNER_CARD_SIZE,
+          width: '100%',
+          // The canvas is square and the card shows it whole, so the card's height follows
+          // its width
+          aspectRatio: '1 / 1',
           background: surface != null
             ? `linear-gradient(180deg, ${rgbaOf(surface.start)} 0%, ${rgbaOf(surface.end)} 100%)`
             : 'var(--mantine-color-dark-4)',
@@ -363,10 +380,12 @@ function BannerArtCard({ gachaId, banner, baseUrl, active, onPick }: {
               }}
               style={{
                 position: 'absolute',
-                left: x * scale,
-                top: y * scale,
-                width: w * scale,
-                height: h * scale,
+                // The layers sit at shares of the square canvas, so they scale with the card
+                // instead of sitting at fixed pixels
+                left: `${(x / CANVAS) * 100}%`,
+                top: `${(y / CANVAS) * 100}%`,
+                width: `${(w / CANVAS) * 100}%`,
+                height: `${(h / CANVAS) * 100}%`,
                 ...(layer.objectFit != null && { objectFit: layer.objectFit }),
               }}
             />
@@ -442,21 +461,21 @@ function CurrentBanners({ current }: { current: number[] }) {
         {t('CurrentBanners.Title')}
       </Text>
       {characterIds.length > 0 && (
-        <Group gap={8} wrap='wrap'>
+        <div style={CARD_ROW_STYLE}>
           {characterIds.map(card)}
-        </Group>
+        </div>
       )}
       {lightConeIds.length > 0 && (
-        <Group gap={8} wrap='wrap'>
+        <div style={CARD_ROW_STYLE}>
           {lightConeIds.map(card)}
-        </Group>
+        </div>
       )}
     </Flex>
   )
 }
 
-/** Every 5★ the active pool has pulled, newest first — the card beside the current banners and
- * above the stats in the header. Each chip wears the item's icon beside a donut carrying the
+/** Every 5★ the active pool has pulled, newest first — the card across the whole row below the
+ * current banners and the stats. Each chip wears the item's icon beside a donut carrying the
  * pity the 5★ landed on: its ring slides from green at a fresh pity to red at the banner's hard
  * pity, and the chip's background takes a subtle tint of the result's color while the number
  * reads plainly in the default text color. The banner filter narrows the strip, the rarity
@@ -520,8 +539,8 @@ function FiveStarStrip({ fiveStars }: { fiveStars: PullWithPity[] }) {
 
 const RARITY_OPTIONS = [5, 4, 3]
 
-/** Stats about the currently filtered pools and banners, the card beside the current banners
- * and under the 5★ strip. The averages and the win rate read to one decimal; a stat the pulls
+/** Stats about the currently filtered pools and banners, the card beside the current banners,
+ * above the 5★ strip. The averages and the win rate read to one decimal; a stat the pulls
  * decide nothing for shows a dash. The standard and departure warps report no 50/50 outcome,
  * so they get no win rate row */
 function StatsSection({ pool, pulls }: { pool: number | null, pulls: PullWithPity[] }) {
@@ -712,25 +731,30 @@ function HistoryBody() {
         )
         : (
           <Flex direction='column' gap='md'>
-            {/* The header: the current banners beside the 5★ strip and the stats, the banners'
-                card spanning the two rows the strip and the stats take */}
-            <Flex gap='md' wrap='wrap'>
-              <Flex gap='md'>
-                {current.length > 0 && (
-                  <Paper withBorder p={12} style={{ width: "90%" }}>
+            {/* The header: the current banners and the stats side by side — the banners at 70%,
+                the stats at 30% — with the 5★ strip across the whole row below. The split holds
+                at every width; the banner cards scale down to fit their column */}
+            <Grid columns={10} gap='md'>
+              {current.length > 0 && (
+                <Grid.Col span={7}>
+                  <Paper withBorder p={12} h='100%'>
                     <CurrentBanners current={current} />
                   </Paper>
-                )}
-                <Paper withBorder p={12} style={{ width: "50em" }}>
+                </Grid.Col>
+              )}
+              <Grid.Col span={current.length > 0 ? 3 : 10}>
+                <Paper withBorder p={12} h='100%'>
                   <StatsSection pool={pool} pulls={statPulls} />
                 </Paper>
-              </Flex>
+              </Grid.Col>
               {fiveStars.length > 0 && (
-                <Paper withBorder p={12}>
-                  <FiveStarStrip fiveStars={fiveStars} />
-                </Paper>
+                <Grid.Col span={10}>
+                  <Paper withBorder p={12}>
+                    <FiveStarStrip fiveStars={fiveStars} />
+                  </Paper>
+                </Grid.Col>
               )}
-            </Flex>
+            </Grid>
             {timeline.length > 0 && pool !== 1 && pool !== 2 && (
               // The active pool's banners, newest first; wraps onto as many lines as it needs.
               // The standard and departure warps have a single banner between them, so there's
