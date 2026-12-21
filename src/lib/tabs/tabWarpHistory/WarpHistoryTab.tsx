@@ -715,21 +715,21 @@ function HistoryBody() {
             {/* The header: the current banners beside the 5★ strip and the stats, the banners'
                 card spanning the two rows the strip and the stats take */}
             <Flex gap='md' wrap='wrap'>
-              {current.length > 0 && (
-                <Paper withBorder p={12} style={{ minWidth: 280 }}>
-                  <CurrentBanners current={current} />
-                </Paper>
-              )}
-              <Flex direction='column' gap='md' style={{ flex: 1, minWidth: 320 }}>
-                {fiveStars.length > 0 && (
-                  <Paper withBorder p={12}>
-                    <FiveStarStrip fiveStars={fiveStars} />
+              <Flex gap='md'>
+                {current.length > 0 && (
+                  <Paper withBorder p={12} style={{ width: "90%" }}>
+                    <CurrentBanners current={current} />
                   </Paper>
                 )}
-                <Paper withBorder p={12}>
+                <Paper withBorder p={12} style={{ width: "50em" }}>
                   <StatsSection pool={pool} pulls={statPulls} />
                 </Paper>
               </Flex>
+              {fiveStars.length > 0 && (
+                <Paper withBorder p={12}>
+                  <FiveStarStrip fiveStars={fiveStars} />
+                </Paper>
+              )}
             </Flex>
             {timeline.length > 0 && pool !== 1 && pool !== 2 && (
               // The active pool's banners, newest first; wraps onto as many lines as it needs.
@@ -977,10 +977,10 @@ function PullRow({ pull, showResult }: { pull: PullWithPity, showResult: boolean
       </div>
     )
     : kitId != null
-    ? <img src={Assets.getCharacterAvatarById(kitId)} className={iconClasses.icon20} alt='' />
-    : pull.rarity >= 4 && isLightCone(pull.itemId)
-    ? <img src={Assets.getLightConeIconById(itemId)} className={iconClasses.icon20} alt='' />
-    : null
+      ? <img src={Assets.getCharacterAvatarById(kitId)} className={iconClasses.icon20} alt='' />
+      : pull.rarity >= 4 && isLightCone(pull.itemId)
+        ? <img src={Assets.getLightConeIconById(itemId)} className={iconClasses.icon20} alt='' />
+        : null
 
   // The row's edges fade: the character's theme color on the left, how the pull turned out on
   // the right. Inline, so it covers the table's striped and hover row backgrounds.
