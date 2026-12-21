@@ -19,6 +19,11 @@ export type WarpHistoryPull = {
   rarity: number,
   /** When the pull was made, epoch ms */
   time: number,
+  /** The account's warp request counter for a pull seen live, null otherwise — one of the two
+   * keys the archiver orders pulls the game hasn't confirmed by */
+  requestNo: number | null,
+  /** Where the pull came in its request, 0 for a single pull — the archiver's finer key */
+  batchIndex: number,
   /** How a 4 or 5 star on a rate-up banner turned out, when known */
   result: WarpPullResult | null,
   /** Appended from a GachaResult event, waiting for the archiver's own record of it */
@@ -73,6 +78,10 @@ type WarpPullRecord = {
   rarity: number | null,
   /** RFC 3339 in UTC, as the CSV writes it */
   time: string,
+  /** The account's warp request counter, for pulls seen live; null where the CSV had none */
+  request_no: number | null,
+  /** Where the pull came in its request, 0 for a single pull */
+  batch_index: number,
   result: WarpPullResult | null,
 }
 
@@ -96,6 +105,8 @@ export function parsePullsJson(body: unknown): WarpHistoryPull[] {
 
     const id = typeof record?.id === 'string' && record.id !== '' ? record.id : null
     const rarity = record?.rarity
+    const requestNo = typeof record?.request_no === 'number' ? record.request_no : null
+    const batchIndex = typeof record?.batch_index === 'number' ? record.batch_index : 0
     const result = record?.result
     pulls.push({
       key: id != null ? `id-${id}` : `row-${i}`,
@@ -106,6 +117,8 @@ export function parsePullsJson(body: unknown): WarpHistoryPull[] {
       name: record?.name ? record.name : `#${itemId}`,
       rarity: rarity != null && rarity > 0 ? rarity : 0,
       time,
+      requestNo,
+      batchIndex,
       result: result === 'won' || result === 'lost' || result === 'guaranteed' ? result : null,
       optimistic: false,
     })
@@ -206,17 +219,27 @@ export function parseBannerArt(body: unknown): BannerArt {
 const OPTIMISTIC_MATCH_WINDOW_MS = 5 * 60 * 1000
 const OPTIMISTIC_MAX_AGE_MS = 10 * 60 * 1000
 
-/** Orders the history newest first: by time, then by game id — a 10-pull shares one timestamp
- * across its pulls, and the game's ids climb within the second. The ids outgrow Number's exact
- * range, so longer reads first, then lexicographic. Pulls the game hasn't confirmed carry no id
- * and keep their arrival order among their same-timestamped peers */
+/** Orders the history newest first, the way the archiver orders it oldest first by
+ * (time, id, request counter, batch position) and the game's ids climb within the second — this
+ * reverses all of it. The ids outgrow Number's exact range, so longer reads first, then
+ * lexicographic. Pulls the game hasn't confirmed carry no id and no request counter of their own:
+ * the archiver stands their absence at the end of their peers' stretch, as the largest of each,
+ * so reversed they lead it — an unconfirmed batch reads last pull first, then by request counter
+ * and its position within, newest before older */
 function comparePullsNewestFirst(a: WarpHistoryPull, b: WarpHistoryPull): number {
   if (a.time !== b.time) return b.time - a.time
-  if (a.id != null && b.id != null && a.id !== b.id) {
+  if (a.id != null || b.id != null) {
+    if (a.id == null) return -1
+    if (b.id == null) return 1
     if (a.id.length !== b.id.length) return b.id.length - a.id.length
-    return a.id > b.id ? -1 : 1
+    if (a.id !== b.id) return a.id > b.id ? -1 : 1
   }
-  return 0
+  if (a.requestNo != null || b.requestNo != null) {
+    if (a.requestNo == null) return -1
+    if (b.requestNo == null) return 1
+    if (a.requestNo !== b.requestNo) return b.requestNo - a.requestNo
+  }
+  return b.batchIndex - a.batchIndex
 }
 
 /** The server's pulls as truth, keeping placeholders no server pull has confirmed yet */
@@ -349,9 +372,10 @@ export type PullWithPity = WarpHistoryPull & {
  * climbs the same way but any 4★ or better resets it, so it never passes the game's ten-pull
  * guarantee. Banners running concurrently share their pool's counters — two character events side
  * by side climb one pity — while character, light cone, collab and standing warps keep theirs
- * apart. The history arrives newest first and canonically ordered — by time, then game id — so
- * walking it backwards counts each 10-pull's shared-timestamp pulls in the order they happened.
- * It comes back out in the order it went in */
+ * apart. The history arrives newest first and canonically ordered — by time, then game id, then
+ * the request counter and position within an unconfirmed batch — so walking it backwards counts
+ * each 10-pull's shared-timestamp pulls in the order they happened. It comes back out in the
+ * order it went in */
 export function withPity(pulls: WarpHistoryPull[]): PullWithPity[] {
   const counted: PullWithPity[] = pulls.map((pull) => ({ ...pull, pity: 0, fourStarPity: 0 }))
   const sinceLastFiveStar = new Map<number, number>()
@@ -610,6 +634,10 @@ export const useWarpHistoryStore = createTabAwareStore<WarpHistoryState & WarpHi
         name: known?.name ?? `#${itemId}`,
         rarity: known?.rarity ?? 0,
         time,
+        // The event carries no request counter; the position within the batch stands in for the
+        // archiver's batch key until the history confirms the pull and numbers it for real
+        requestNo: null,
+        batchIndex: index,
         result: null,
         optimistic: true,
       } satisfies WarpHistoryPull

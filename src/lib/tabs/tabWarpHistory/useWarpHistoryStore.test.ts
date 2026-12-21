@@ -35,6 +35,8 @@ function makePull(overrides: Partial<WarpHistoryPull> = {}): WarpHistoryPull {
     name: 'Aeon ★ Aha',
     rarity: 5,
     time: Date.parse('2026-05-01T12:00:00Z'),
+    requestNo: null,
+    batchIndex: 0,
     result: 'won',
     optimistic: false,
     ...overrides,
@@ -79,6 +81,8 @@ describe('parsePullsJson', () => {
       name: 'Aeon ★ Aha',
       rarity: 5,
       time: Date.parse('2026-05-01T12:00:00Z'),
+      requestNo: 1576,
+      batchIndex: 0,
       result: 'won',
       optimistic: false,
     })
@@ -276,6 +280,27 @@ describe('mergePulls', () => {
     ]
     expect(mergePulls(server, []).map((pull) => pull.key)).toEqual(['c', 'b', 'a'])
   })
+
+  it('orders a batch the game hasn\'t confirmed newest first by request counter and position', () => {
+    // The archiver sends an unconfirmed batch oldest first too — by the account's request
+    // counter, then the position within it; the history reverses that, last pull first
+    const server = [
+      makePull({ key: 'older-request', id: null, requestNo: 820, batchIndex: 0, rarity: 3, time: 5000 }),
+      makePull({ key: 'first', id: null, requestNo: 821, batchIndex: 0, rarity: 3, time: 5000 }),
+      makePull({ key: 'last', id: null, requestNo: 821, batchIndex: 9, rarity: 5, time: 5000 }),
+    ]
+    expect(mergePulls(server, []).map((pull) => pull.key)).toEqual(['last', 'first', 'older-request'])
+  })
+
+  it('places a pull the game hasn\'t confirmed ahead of its second\'s confirmed pulls', () => {
+    // The archiver stands an absent id at the end of its peers' stretch, as the largest;
+    // newest first reverses that, so the unconfirmed pull leads the second
+    const server = [
+      makePull({ key: 'confirmed', id: '1777245000000166886', rarity: 3, time: 5000 }),
+      makePull({ key: 'unconfirmed', id: null, requestNo: 821, batchIndex: 0, rarity: 3, time: 5000 }),
+    ]
+    expect(mergePulls(server, []).map((pull) => pull.key)).toEqual(['unconfirmed', 'confirmed'])
+  })
 })
 
 describe('mergeIncremental', () => {
@@ -375,6 +400,27 @@ describe('withPity', () => {
     expect(pityOf.get('first')).toBe(1)
     expect(pityOf.get('middle')).toBe(2)
     expect(pityOf.get('last')).toBe(3)
+  })
+
+  it('counts a batch the game hasn\'t confirmed in the order it happened too', () => {
+    // An unconfirmed batch arrives newest first by request counter and position within it;
+    // walking it backwards still counts the batch oldest first, so a 5★ and a 4★ land on
+    // the counters they truly did
+    const pulls = [
+      makePull({ key: 'last', id: null, requestNo: 821, batchIndex: 9, rarity: 3, time: 5000 }),
+      makePull({ key: 'four', id: null, requestNo: 821, batchIndex: 2, rarity: 4, time: 5000 }),
+      makePull({ key: 'five', id: null, requestNo: 821, batchIndex: 1, rarity: 5, time: 5000 }),
+      makePull({ key: 'first', id: null, requestNo: 821, batchIndex: 0, rarity: 3, time: 5000 }),
+    ]
+    const counted = withPity(pulls)
+    const pityOf = new Map(counted.map((pull) => [pull.key, pull.pity]))
+    const fourStarPityOf = new Map(counted.map((pull) => [pull.key, pull.fourStarPity]))
+    expect(pityOf.get('first')).toBe(1)
+    expect(pityOf.get('five')).toBe(2)
+    // The 4★ climbs from the 5★'s reset, not from the batch's start
+    expect(fourStarPityOf.get('five')).toBe(2)
+    expect(fourStarPityOf.get('four')).toBe(1)
+    expect(fourStarPityOf.get('last')).toBe(1)
   })
 
   it('counts each pool\'s pity on its own', () => {
