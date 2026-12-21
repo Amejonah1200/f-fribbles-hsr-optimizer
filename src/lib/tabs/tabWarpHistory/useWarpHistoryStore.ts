@@ -283,11 +283,17 @@ export function mergeIncremental(history: WarpHistoryPull[], slice: WarpHistoryP
     if (pull.id != null) byId.set(pull.id, pull)
   }
 
-  // Records the game hasn't confirmed carry no id, so they match on banner, item and time. The
-  // history keeps its copies when the slice sends the same ones back, and gives them way when the
-  // slice brings the pull's id instead; two pulls of one batch can share all three, so this
-  // counts rather than keys, and never drops a history record for a twin's sake
-  const unkeyedOf = (pull: WarpHistoryPull) => `${pull.gachaId}|${pull.itemId}|${pull.time}`
+  // Records the game hasn't confirmed carry no id, so they match on what stays put across the
+  // archiver's confirmation: the banner, the item, and — for a pull the capture kept a request
+  // counter for — the counter and the position within it, which the archiver never rewrites. The
+  // time can't be trusted for this: the archiver replaces it with the game's own when it confirms
+  // the pull, and a copy confirmed under a shifted time must still find its record. Without a
+  // counter the time is the only identity left; two pulls of one batch can share banner, item and
+  // time, so this counts rather than keys, and never drops a history record for a twin's sake
+  const unkeyedOf = (pull: WarpHistoryPull) =>
+    pull.requestNo != null
+      ? `${pull.gachaId}|${pull.itemId}|${pull.requestNo}|${pull.batchIndex}`
+      : `${pull.gachaId}|${pull.itemId}|${pull.time}`
   const keptUnkeyed = history.filter((pull) =>
     pull.id == null && !pull.optimistic
     && !slice.some((s) => s.id != null && unkeyedOf(s) === unkeyedOf(pull))
@@ -303,13 +309,17 @@ export function mergeIncremental(history: WarpHistoryPull[], slice: WarpHistoryP
 }
 
 /** The newest time the archiver's own records carry, in whole seconds — where an incremental
- * fetch resumes from, the archiver's `since` taking Unix seconds. Null when the history holds
- * only placeholders: the capture's clocks put those ahead of the archiver's records of the same
- * pulls, so resuming from one would skip the very record that confirms it */
+ * fetch resumes from, the archiver's `since` taking Unix seconds. Null while the history holds a
+ * pull the game hasn't confirmed — placeholders included: the capture's clocks put those ahead
+ * of the archiver's records of the same pulls, and the archiver rewrites an unconfirmed pull
+ * when the history catches up, giving it its id and its own time, which the capture's clock may
+ * put after it — so a watermark at or past an unconfirmed pull would skip the very record that
+ * corrects it. Until every record is confirmed, the whole history is the safe read */
 export function sinceSeconds(pulls: WarpHistoryPull[]): number | null {
   let newest: number | null = null
   for (const pull of pulls) {
     if (pull.optimistic) continue
+    if (pull.id == null) return null
     if (newest == null || pull.time > newest) newest = pull.time
   }
   return newest == null ? null : Math.floor(newest / 1000)
@@ -563,12 +573,14 @@ export const useWarpHistoryStore = createTabAwareStore<WarpHistoryState & WarpHi
   fetchPulls: async (baseUrl, uid) => {
     if (fetching) return
     fetching = true
-    // Once the history has arrived, only the pulls since its newest record are read — the
-    // archiver's since is inclusive, so the boundary record comes back and the merge replaces
-    // it. A background reconciliation shouldn't cover the table, so only the first load raises
-    // the loading flag
     const since = sinceSeconds(get().pulls)
-    set({ loading: since == null, error: null })
+    // Once the history has arrived and the game has confirmed every pull, only the pulls since
+    // its newest record are read — the archiver's since is inclusive, so the boundary record
+    // comes back and the merge replaces it. While any pull stands unconfirmed the whole history
+    // is read again: the archiver rewrites an unconfirmed pull when it confirms it, and a time
+    // watermark can miss the rewrite. A background reconciliation shouldn't cover the table, so
+    // only the first load — nothing to show yet — raises the loading flag
+    set({ loading: get().pulls.length === 0, error: null })
     try {
       // The archiver sends CORS headers of its own, so the page reads it directly
       const response = await fetch(`${baseUrl}/accounts/${uid}/pulls${since != null ? `?since=${since}` : ''}`)

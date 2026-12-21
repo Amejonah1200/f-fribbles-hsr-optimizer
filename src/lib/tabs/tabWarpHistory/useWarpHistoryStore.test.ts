@@ -334,6 +334,15 @@ describe('mergeIncremental', () => {
     expect(mergeIncremental([unkeyed], [keyed])).toEqual([keyed])
   })
 
+  it('gives an unconfirmed record way to the slice\'s confirmed copy under a rewritten time', () => {
+    // Confirming replaces the pull's time with the game's own, a little off the capture's; the
+    // copy matches on the request counter and its position within it, which the archiver never
+    // rewrites, so the pull doesn't double up when the rewrite lands
+    const unconfirmed = makePull({ key: 'unconfirmed', id: null, requestNo: 821, batchIndex: 3, time: 1000 })
+    const confirmed = makePull({ key: 'confirmed', id: '9', requestNo: 821, batchIndex: 3, time: 46000 })
+    expect(mergeIncremental([unconfirmed], [confirmed])).toEqual([confirmed])
+  })
+
   it('keeps twin pulls of one batch that share banner, item and time', () => {
     const twinA = makePull({ key: 'a', id: null, time: 1000 })
     const twinB = makePull({ key: 'b', id: null, time: 1000 })
@@ -366,6 +375,17 @@ describe('sinceSeconds', () => {
       makePull({ time: 1777244000500 }),
     ]
     expect(sinceSeconds(pulls)).toBe(1777244000)
+  })
+
+  it('is null while the history holds a pull the game hasn\'t confirmed', () => {
+    // The archiver rewrites an unconfirmed pull when it confirms it — its id and its own time
+    // replace the capture's — and the rewrite can land before the watermark, so a watermark at
+    // or past the unconfirmed pull would skip the very record that corrects it
+    const pulls = [
+      makePull({ key: 'newer', time: 1777245000000 }),
+      makePull({ key: 'unconfirmed', id: null, requestNo: 821, batchIndex: 3, time: 1777244000000 }),
+    ]
+    expect(sinceSeconds(pulls)).toBeNull()
   })
 
   it('is null when the history holds only placeholders', () => {
