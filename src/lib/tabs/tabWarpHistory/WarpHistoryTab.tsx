@@ -108,7 +108,7 @@ const RESULT_CHIP_TINTS: Record<WarpPullResult | 'none', string> = {
 }
 
 /** How much of a chip's background its result tint takes — a whisper over the dark chip */
-const CHIP_TINT_SHARE = 16
+const CHIP_TINT_SHARE = 40
 
 /** The pity a banner's ring scale runs to: light cone banners hard-pity at 80, every other
  * banner at 90 */
@@ -483,7 +483,7 @@ function FiveStarStrip({ fiveStars }: { fiveStars: PullWithPity[] }) {
                   gap: 4,
                   padding: '3px 5px',
                   borderRadius: 8,
-                  background: `color-mix(in srgb, ${RESULT_CHIP_TINTS[pull.result ?? 'none']} ${CHIP_TINT_SHARE}%, var(--mantine-color-dark-4))`,
+                  background: `color-mix(in srgb, ${RESULT_CHIP_TINTS[pull.result ?? 'none']} ${CHIP_TINT_SHARE}%, var(--mantine-color-dark-6))`,
                   boxShadow: active ? '0 0 0 2px var(--mantine-primary-color-filled)' : undefined,
                 }}
               >
