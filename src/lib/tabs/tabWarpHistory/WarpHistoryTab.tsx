@@ -540,7 +540,7 @@ export function WarpHistoryTab() {
   }
 
   return (
-    <Flex direction='column' align='center' gap='xl' style={{ maxWidth: 950, width: '100%' }}>
+    <Flex direction='column' align='center' gap='xl' style={{ maxWidth: '90%', width: '100%' }}>
       <Text fw={600} fz={28} mt={15}>
         {t('Title')}
       </Text>
