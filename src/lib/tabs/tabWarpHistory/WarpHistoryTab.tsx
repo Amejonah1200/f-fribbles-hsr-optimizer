@@ -67,7 +67,7 @@ const PAGE_SIZE = 200
  * batch pauses this long before the 5★ shows itself, and the pulls after it wait out the pause
  * too — so a 5★ anywhere in the batch reveals in the middle of the sequence, not tacked on last */
 const REVEAL_STEP_MS = 100
-const FIVE_STAR_REVEAL_MS = 3000
+const FIVE_STAR_REVEAL_MS = 2000
 
 const RARITY_COLORS: Record<number, string> = {
   5: 'yellow',
