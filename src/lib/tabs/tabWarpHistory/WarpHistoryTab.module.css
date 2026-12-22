@@ -1,6 +1,8 @@
-/* Animation for newly arrived pull rows */
+/* Animation for newly arrived pull rows. `backwards` holds the row at the from-frame —
+   invisible — through its animation-delay, so a delayed 5★ reveal isn't visible on screen
+   before it animates in */
 .pull-row-enter {
-  animation: pullRowAppear 0.6s ease-out;
+  animation: pullRowAppear 0.6s ease-out backwards;
 }
 
 @keyframes pullRowAppear {

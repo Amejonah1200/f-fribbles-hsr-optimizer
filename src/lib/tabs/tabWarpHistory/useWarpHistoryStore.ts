@@ -109,7 +109,15 @@ export function parsePullsJson(body: unknown): WarpHistoryPull[] {
     const batchIndex = typeof record?.batch_index === 'number' ? record.batch_index : 0
     const result = record?.result
     pulls.push({
-      key: id != null ? `id-${id}` : `row-${i}`,
+      // Keys stay put across fetches, so a row doesn't remount — and its entrance animation
+      // restart — when the history is re-read: an id'd pull keys on its id, an unconfirmed one
+      // on what the archiver's confirmation never rewrites (its counter and position within it,
+      // or the time when it carries no counter yet)
+      key: id != null
+        ? `id-${id}`
+        : requestNo != null
+          ? `unconfirmed-${gachaId}-${itemId}-${requestNo}-${batchIndex}`
+          : `unconfirmed-${gachaId}-${itemId}-${time}-${i}`,
       id,
       gachaType,
       gachaId,

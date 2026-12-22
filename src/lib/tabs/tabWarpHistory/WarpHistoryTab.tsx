@@ -62,6 +62,13 @@ import { type CharacterId } from 'types/character'
 /** How many rows a pool's section shows at first; scrolling its bottom into view adds another page */
 const PAGE_SIZE = 200
 
+/** Entrance animation timings for pulls a GachaResult event just added: the batch reveals one
+ * row at a time, oldest first, this many milliseconds apart; when the reveal reaches a 5★ the
+ * batch pauses this long before the 5★ shows itself, and the pulls after it wait out the pause
+ * too — so a 5★ anywhere in the batch reveals in the middle of the sequence, not tacked on last */
+const REVEAL_STEP_MS = 100
+const FIVE_STAR_REVEAL_MS = 3000
+
 const RARITY_COLORS: Record<number, string> = {
   5: 'yellow',
   4: 'grape',
@@ -888,29 +895,29 @@ function HistoryBody() {
                         size='xs'
                         leftSection={<IconPlus size={14} />}
                         onClick={() => {
-                          // Generate 10 random pulls with one 5-star
-                          const randomPulls = Array.from({ length: 10 }, (_, i) => ({
-                            banner_id: pool === 1 ? 1001 : pool === 2 ? 4001 : 2000 + Math.floor(Math.random() * 1000),
-                            banner_type: (pool === 12 || pool === 22 ? 'LightCone' : pool === 1 ? 'Standard' : 'Character') as 'Character' | 'LightCone' | 'Standard',
-                            pull_results: Array.from({ length: 1 }, () => {
-                              // Last pull (index 9) is guaranteed 5-star
-                              if (i === 9) {
-                                // Use a random 5-star character or light cone
-                                const isLightCone = pool === 12 || pool === 22
-                                if (isLightCone) {
-                                  return '20011' // A random light cone ID
-                                } else {
-                                  return '1511' // A random character ID
-                                }
-                              }
-                              // Otherwise random 3 or 4 star
-                              return Math.random() > 0.7 ? '1511' : '20011'
-                            }),
-                          }))
-                          
-                          // Add each pull
-                          randomPulls.forEach((pull) => {
-                            appendGachaResult(pull)
+                          const isLightCone = pool === 12 || pool === 22
+                          // One ten-pull event, the way a real one arrives — a single GachaResult
+                          // carrying ten results, so the rows carry batchIndex 0..9 and reveal in
+                          // sequence. The 5★ lands at a random position, so its reveal can come
+                          // anywhere in the walk — middle included, not just last. The fills are
+                          // items the game data knows, so they read with a real name and rarity
+                          const fiveStarAt = Math.floor(Math.random() * 10)
+                          const fiveStarId = isLightCone ? '23000' : '1511'
+                          const fills = isLightCone
+                            ? ['20000', '20001', '21000', '21001']
+                            : ['1001', '1002', '20000', '20001']
+                          appendGachaResult({
+                            banner_id: pool === 1
+                              ? 1001
+                              : pool === 2
+                                ? 4001
+                                : isLightCone
+                                  ? 3000 + Math.floor(Math.random() * 1000)
+                                  : 2000 + Math.floor(Math.random() * 1000),
+                            banner_type: isLightCone ? 'LightCone' : pool === 1 ? 'Standard' : 'Character',
+                            pull_results: Array.from({ length: 10 }, (_, i) =>
+                              i === fiveStarAt ? fiveStarId : fills[Math.floor(Math.random() * fills.length)],
+                            ),
                           })
                         }}
                       >
@@ -1015,6 +1022,31 @@ function PoolSection({ pulls, showResult }: { pulls: PullWithPity[], showResult:
 
   const shown = lines.slice(0, shownCount)
 
+  // Entrance delays for the optimistic pulls a GachaResult event just added: the reveal walks
+  // the batch oldest-first, a row every REVEAL_STEP_MS. When it reaches the batch's 5★ it
+  // pauses FIVE_STAR_REVEAL_MS there, and every pull at or after that position waits out the
+  // pause too — so a 5★ landing mid-batch reveals mid-sequence rather than last. One event is
+  // one batch: its pulls all carry the event's timestamp
+  const animDelays = useMemo(() => {
+    const delays = new Map<string, number>()
+    const batches = new Map<number, PullWithPity[]>()
+    for (const pull of pulls) {
+      if (!pull.optimistic) continue
+      const batch = batches.get(pull.time)
+      if (batch == null) batches.set(pull.time, [pull])
+      else batch.push(pull)
+    }
+    for (const batch of batches.values()) {
+      const ordered = [...batch].sort((a, b) => a.batchIndex - b.batchIndex)
+      const fiveStarAt = ordered.findIndex((pull) => pull.rarity === 5)
+      ordered.forEach((pull, position) => {
+        const pause = fiveStarAt >= 0 && position >= fiveStarAt ? FIVE_STAR_REVEAL_MS : 0
+        delays.set(pull.key, position * REVEAL_STEP_MS + pause)
+      })
+    }
+    return delays
+  }, [pulls])
+
   return (
     <Paper withBorder p={12}>
       <Text size='sm' fw={600} c='dimmed' mb={4}>
@@ -1043,7 +1075,16 @@ function PoolSection({ pulls, showResult }: { pulls: PullWithPity[], showResult:
         <Table.Tbody>
           {shown.map((line, index) =>
             line.kind === 'pull'
-              ? <PullRow key={`${line.pull.key}-${index}`} pull={line.pull} showResult={showResult} />
+              // Keyed on the pull alone, not the render position: prepending a new pull
+              // shouldn't remount the rows below it and restart their entrance animations
+              ? (
+                <PullRow
+                  key={line.pull.key}
+                  pull={line.pull}
+                  showResult={showResult}
+                  animDelay={animDelays.get(line.pull.key) ?? null}
+                />
+              )
               : <RunRow key={`run-${index}`} run={line.run} showResult={showResult} />
           )}
         </Table.Tbody>
@@ -1077,7 +1118,17 @@ function RunRow({ run, showResult }: { run: ThreeStarRun, showResult: boolean })
   )
 }
 
-function PullRow({ pull, showResult }: { pull: PullWithPity, showResult: boolean }) {
+function PullRow({
+  pull,
+  showResult,
+  animDelay,
+}: {
+  pull: PullWithPity
+  showResult: boolean
+  /** When set, the row makes an entrance — this is its stagger within the batch's reveal walk
+   * (see PoolSection); null for pulls that arrived with the history and don't animate */
+  animDelay: number | null
+}) {
   const { t } = useTranslation('warpHistoryTab')
   // Character pulls resolve through the character registry; light cones have no entry there
   const characterConfig = getCharacterConfig(String(pull.itemId) as CharacterId)
@@ -1094,8 +1145,9 @@ function PullRow({ pull, showResult }: { pull: PullWithPity, showResult: boolean
     ? oklchCharacterListColor(showcaseColor, true, DEFAULT_CONFIG)
     : undefined
 
-  // Apply animation class to optimistic pulls (from GachaResult events)
-  const shouldAnimate = pull.optimistic
+  // Only the optimistic pulls a GachaResult event just added make an entrance; the delay is
+  // the batch's reveal walk position, computed in PoolSection
+  const shouldAnimate = animDelay != null
 
   // The item's icon: a 5 star character's portrait — the upgraded kit's preview at the crop the
   // row's background used to carry, drawn inline so its left edge lines up with the other entries'
@@ -1161,7 +1213,10 @@ function PullRow({ pull, showResult }: { pull: PullWithPity, showResult: boolean
   const cellStyle = portraitUrl != null ? { paddingTop: 0, paddingBottom: 0 } : undefined
 
   return (
-    <Table.Tr style={rowStyle} className={shouldAnimate ? styles['pull-row-enter'] : undefined}>
+    <Table.Tr
+      style={animDelay != null ? { ...rowStyle, animationDelay: `${animDelay}ms` } : rowStyle}
+      className={shouldAnimate ? styles['pull-row-enter'] : undefined}
+    >
       <Table.Td style={cellStyle}>
         {new Date(pull.time).toLocaleString()}
       </Table.Td>
