@@ -56,6 +56,7 @@ import {
 } from 'react'
 import { useTranslation } from 'react-i18next'
 import iconClasses from 'style/icons.module.css'
+import styles from './WarpHistoryTab.module.css'
 import { type CharacterId } from 'types/character'
 
 /** How many rows a pool's section shows at first; scrolling its bottom into view adds another page */
@@ -948,6 +949,59 @@ function PoolSection({ pulls, showResult }: { pulls: PullWithPity[], showResult:
   const sentinelRef = useRef<HTMLDivElement>(null)
   const hasMore = lines.length > shownCount
 
+  // Track which pull keys are "new" (arrived since last render) to animate them
+  const [newPullKeys, setNewPullKeys] = useState<Set<string>>(new Set())
+  const previousPullKeys = useRef<Set<string>>(new Set())
+
+  // Detect new pulls and trigger animations
+  useEffect(() => {
+    const currentKeys = new Set(pulls.map((pull) => pull.key))
+    const added = Array.from(currentKeys).filter((key) => !previousPullKeys.current.has(key))
+    
+    if (added.length > 0) {
+      // Mark as new immediately, but delay 5-stars by 1-2 seconds
+      const fiveStarKeys = added.filter((key) => {
+        const pull = pulls.find((p) => p.key === key)
+        return pull?.rarity === 5
+      })
+      
+      const otherKeys = added.filter((key) => !fiveStarKeys.includes(key))
+      
+      // Non-5-stars animate immediately
+      if (otherKeys.length > 0) {
+        setNewPullKeys((prev) => {
+          const next = new Set(prev)
+          otherKeys.forEach((key) => next.add(key))
+          return next
+        })
+      }
+      
+      // 5-stars animate after 1-2 second delay (random between 1000-2000ms)
+      if (fiveStarKeys.length > 0) {
+        const delay = 1000 + Math.random() * 1000
+        setTimeout(() => {
+          setNewPullKeys((prev) => {
+            const next = new Set(prev)
+            fiveStarKeys.forEach((key) => next.add(key))
+            return next
+          })
+        }, delay)
+        
+        // Remove animation class after delay + 600ms (animation duration)
+        setTimeout(() => {
+          setNewPullKeys(new Set())
+        }, delay + 600)
+      } else {
+        // Remove animation class after 600ms (animation duration)
+        setTimeout(() => {
+          setNewPullKeys(new Set())
+        }, 600)
+      }
+    }
+    
+    previousPullKeys.current = currentKeys
+  }, [pulls])
+
   // A new list — another pool, another filter, a pull just landing — starts the section over
   useEffect(() => {
     setShownCount(PAGE_SIZE)
@@ -996,7 +1050,7 @@ function PoolSection({ pulls, showResult }: { pulls: PullWithPity[], showResult:
         <Table.Tbody>
           {shown.map((line, index) =>
             line.kind === 'pull'
-              ? <PullRow key={`${line.pull.key}-${index}`} pull={line.pull} showResult={showResult} />
+              ? <PullRow key={`${line.pull.key}-${index}`} pull={line.pull} showResult={showResult} isNew={newPullKeys.has(line.pull.key)} />
               : <RunRow key={`run-${index}`} run={line.run} showResult={showResult} />
           )}
         </Table.Tbody>
@@ -1030,7 +1084,7 @@ function RunRow({ run, showResult }: { run: ThreeStarRun, showResult: boolean })
   )
 }
 
-function PullRow({ pull, showResult }: { pull: PullWithPity, showResult: boolean }) {
+function PullRow({ pull, showResult, isNew }: { pull: PullWithPity, showResult: boolean, isNew: boolean }) {
   const { t } = useTranslation('warpHistoryTab')
   // Character pulls resolve through the character registry; light cones have no entry there
   const characterConfig = getCharacterConfig(String(pull.itemId) as CharacterId)
@@ -1111,7 +1165,7 @@ function PullRow({ pull, showResult }: { pull: PullWithPity, showResult: boolean
   const cellStyle = portraitUrl != null ? { paddingTop: 0, paddingBottom: 0 } : undefined
 
   return (
-    <Table.Tr style={rowStyle}>
+    <Table.Tr style={rowStyle} className={isNew ? styles['pull-row-enter'] : undefined}>
       <Table.Td style={cellStyle}>
         {new Date(pull.time).toLocaleString()}
       </Table.Td>
