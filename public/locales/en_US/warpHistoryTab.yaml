@@ -29,6 +29,7 @@ Filters:
   Rarity: Rarity
   Banner: Banner
   Clear: Clear filters
+  Refresh: Refresh
   BannerOption: 'Banner {{id}}'
 Columns:
   Time: Time

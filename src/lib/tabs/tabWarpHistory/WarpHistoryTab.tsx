@@ -15,6 +15,7 @@ import {
   Tooltip,
   UnstyledButton,
 } from '@mantine/core'
+import { IconRefresh } from '@tabler/icons-react'
 import { DEFAULT_CONFIG } from 'lib/characterPreview/color/colorPipelineConfig'
 import { oklchCharacterListColor } from 'lib/characterPreview/color/colorUtilsOklch'
 import { getCharacterConfig } from 'lib/conditionals/resolver/characterConfigRegistry'
@@ -657,6 +658,16 @@ function HistoryBody() {
   const setBannerFilter = useWarpHistoryStore((s) => s.setBannerFilter)
   const setRarityFilter = useWarpHistoryStore((s) => s.setRarityFilter)
   const clearFilters = useWarpHistoryStore((s) => s.clearFilters)
+  const fetchPulls = useWarpHistoryStore((s) => s.fetchPulls)
+  const fetchUnconfirmed = useWarpHistoryStore((s) => s.fetchUnconfirmed)
+  const fetchConfirmedSince = useWarpHistoryStore((s) => s.fetchConfirmedSince)
+  
+  // Get scanner state for refresh
+  const websocketUrl = useScannerState((s) => s.websocketUrl)
+  const scannedUid = useScannerState((s) => s.lastScanData?.metadata?.uid ?? null)
+  const selectedUid = useScannerState((s) => s.selectedUid)
+  const uid = scannedUid ?? selectedUid
+  const baseUrl = httpBaseUrl(websocketUrl)
 
   // Every pool the archiver numbers gets a tab, whether the history has pulls of it or not —
   // the collab warps especially, so their banners can be picked before the first pull lands —
@@ -838,6 +849,27 @@ function HistoryBody() {
                     <Button variant='subtle' size='xs' onClick={clearFilters}>
                       {t('Filters.Clear')}
                     </Button>
+                  )}
+                  {baseUrl && uid != null && (
+                    <Tooltip label={t('Filters.Refresh') /* Refresh */}>
+                      <Button
+                        variant='subtle'
+                        size='xs'
+                        leftSection={<IconRefresh size={14} />}
+                        onClick={() => {
+                          if (pulls.length === 0) {
+                            // No entries — full fetch
+                            void fetchPulls(baseUrl, uid)
+                          } else {
+                            // Entries exist — reconcile unconfirmed, then fetch new confirmed
+                            void fetchUnconfirmed(baseUrl, uid)
+                            void fetchConfirmedSince(baseUrl, uid)
+                          }
+                        }}
+                      >
+                        {t('Filters.Refresh') /* Refresh */}
+                      </Button>
+                    </Tooltip>
                   )}
                 </Flex>
                 {timeline.length > 0 && pool !== 1 && pool !== 2 && (
