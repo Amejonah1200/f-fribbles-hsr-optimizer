@@ -30,6 +30,7 @@ Filters:
   Banner: Banner
   Clear: Clear filters
   Refresh: Refresh
+  DebugAddPulls: Add 10 Pulls
   BannerOption: 'Banner {{id}}'
 Columns:
   Time: Time

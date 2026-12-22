@@ -15,7 +15,7 @@ import {
   Tooltip,
   UnstyledButton,
 } from '@mantine/core'
-import { IconRefresh } from '@tabler/icons-react'
+import { IconRefresh, IconPlus } from '@tabler/icons-react'
 import { DEFAULT_CONFIG } from 'lib/characterPreview/color/colorPipelineConfig'
 import { oklchCharacterListColor } from 'lib/characterPreview/color/colorUtilsOklch'
 import { getCharacterConfig } from 'lib/conditionals/resolver/characterConfigRegistry'
@@ -669,6 +669,8 @@ function HistoryBody() {
   const selectedUid = useScannerState((s) => s.selectedUid)
   const uid = scannedUid ?? selectedUid
   const baseUrl = httpBaseUrl(websocketUrl)
+  const debugMode = useScannerState((s) => s.debugMode)
+  const appendGachaResult = useWarpHistoryStore((s) => s.appendGachaResult)
 
   // Every pool the archiver numbers gets a tab, whether the history has pulls of it or not —
   // the collab warps especially, so their banners can be picked before the first pull lands —
@@ -869,6 +871,43 @@ function HistoryBody() {
                         }}
                       >
                         {t('Filters.Refresh') /* Refresh */}
+                      </Button>
+                    </Tooltip>
+                  )}
+                  {debugMode && (
+                    <Tooltip label={t('Filters.DebugAddPulls') /* Add 10 random pulls */}>
+                      <Button
+                        variant='subtle'
+                        size='xs'
+                        leftSection={<IconPlus size={14} />}
+                        onClick={() => {
+                          // Generate 10 random pulls with one 5-star
+                          const randomPulls = Array.from({ length: 10 }, (_, i) => ({
+                            banner_id: pool === 1 ? 1001 : pool === 2 ? 4001 : 2000 + Math.floor(Math.random() * 1000),
+                            banner_type: (pool === 12 || pool === 22 ? 'LightCone' : pool === 1 ? 'Standard' : 'Character') as 'Character' | 'LightCone' | 'Standard',
+                            pull_results: Array.from({ length: 1 }, () => {
+                              // Last pull (index 9) is guaranteed 5-star
+                              if (i === 9) {
+                                // Use a random 5-star character or light cone
+                                const isLightCone = pool === 12 || pool === 22
+                                if (isLightCone) {
+                                  return '20011' // A random light cone ID
+                                } else {
+                                  return '1511' // A random character ID
+                                }
+                              }
+                              // Otherwise random 3 or 4 star
+                              return Math.random() > 0.7 ? '1511' : '20011'
+                            }),
+                          }))
+                          
+                          // Add each pull
+                          randomPulls.forEach((pull) => {
+                            appendGachaResult(pull)
+                          })
+                        }}
+                      >
+                        {t('Filters.DebugAddPulls') /* Add 10 Pulls */}
                       </Button>
                     </Tooltip>
                   )}
