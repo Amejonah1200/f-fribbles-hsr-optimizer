@@ -959,44 +959,47 @@ function PoolSection({ pulls, showResult }: { pulls: PullWithPity[], showResult:
     const added = Array.from(currentKeys).filter((key) => !previousPullKeys.current.has(key))
     
     if (added.length > 0) {
-      // Mark as new immediately, but delay 5-stars by 1-2 seconds
-      const fiveStarKeys = added.filter((key) => {
-        const pull = pulls.find((p) => p.key === key)
-        return pull?.rarity === 5
-      })
+      // Sort by time (oldest first) for sequential animation
+      const addedPulls = added
+        .map(key => pulls.find(p => p.key === key))
+        .filter(p => p != null)
+        .sort((a, b) => a.time - b.time)
       
-      const otherKeys = added.filter((key) => !fiveStarKeys.includes(key))
-      
-      // Non-5-stars animate immediately
-      if (otherKeys.length > 0) {
-        setNewPullKeys((prev) => {
-          const next = new Set(prev)
-          otherKeys.forEach((key) => next.add(key))
-          return next
-        })
-      }
-      
-      // 5-stars animate after 1-2 second delay (random between 1000-2000ms)
-      if (fiveStarKeys.length > 0) {
-        const delay = 1000 + Math.random() * 1000
+      // Non-5-stars animate immediately, staggered from oldest to newest
+      const nonFiveStars = addedPulls.filter(p => p.rarity !== 5)
+      nonFiveStars.forEach((pull, index) => {
         setTimeout(() => {
           setNewPullKeys((prev) => {
             const next = new Set(prev)
-            fiveStarKeys.forEach((key) => next.add(key))
+            next.add(pull.key)
             return next
           })
-        }, delay)
-        
-        // Remove animation class after delay + 600ms (animation duration)
-        setTimeout(() => {
-          setNewPullKeys(new Set())
-        }, delay + 600)
-      } else {
-        // Remove animation class after 600ms (animation duration)
-        setTimeout(() => {
-          setNewPullKeys(new Set())
-        }, 600)
+        }, index * 100) // 100ms stagger between each
+      })
+      
+      // 5-stars animate after 3-4 second delay (1-2s base + 2s extra)
+      const fiveStars = addedPulls.filter(p => p.rarity === 5)
+      if (fiveStars.length > 0) {
+        const baseDelay = 3000 + Math.random() * 1000 // 3-4 seconds
+        fiveStars.forEach((pull, index) => {
+          setTimeout(() => {
+            setNewPullKeys((prev) => {
+              const next = new Set(prev)
+              next.add(pull.key)
+              return next
+            })
+          }, baseDelay + index * 100) // 100ms stagger between each 5-star
+        })
       }
+      
+      // Remove animation class after all animations complete
+      const maxDelay = fiveStars.length > 0 
+        ? (3000 + 1000) + (fiveStars.length * 100) + 600
+        : (nonFiveStars.length * 100) + 600
+      
+      setTimeout(() => {
+        setNewPullKeys(new Set())
+      }, maxDelay)
     }
     
     previousPullKeys.current = currentKeys
