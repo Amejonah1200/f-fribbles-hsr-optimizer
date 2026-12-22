@@ -670,29 +670,6 @@ function HistoryBody() {
   const uid = scannedUid ?? selectedUid
   const baseUrl = httpBaseUrl(websocketUrl)
 
-  // Track when GachaResult events arrive (optimistic pulls) to trigger animation
-  const [shouldAnimate, setShouldAnimate] = useState(false)
-  const prevOptimisticCount = useRef(0)
-  
-  useEffect(() => {
-    // Count optimistic pulls (those from GachaResult events)
-    const optimisticCount = pulls.filter(p => p.optimistic).length
-    
-    // Only trigger animation if optimistic pull count increased (new GachaResult event)
-    if (optimisticCount > prevOptimisticCount.current) {
-      setShouldAnimate(true)
-    }
-    prevOptimisticCount.current = optimisticCount
-  }, [pulls])
-  
-  // Reset animation flag after a delay
-  useEffect(() => {
-    if (shouldAnimate) {
-      const timer = setTimeout(() => setShouldAnimate(false), 5000)
-      return () => clearTimeout(timer)
-    }
-  }, [shouldAnimate])
-
   // Every pool the archiver numbers gets a tab, whether the history has pulls of it or not —
   // the collab warps especially, so their banners can be picked before the first pull lands —
   // then any warp type the history carries that the archiver doesn't number
@@ -955,7 +932,7 @@ function HistoryBody() {
               )
               // The standard and departure warps report no 50/50 outcome, so their tables
               // carry no Result column
-              : <PoolSection pulls={filtered} showResult={pool !== 1 && pool !== 2} animateNew={shouldAnimate} />}
+              : <PoolSection pulls={filtered} showResult={pool !== 1 && pool !== 2} />}
             <LoadingOverlay visible={loading} />
           </Flex>
         )}
@@ -963,7 +940,7 @@ function HistoryBody() {
   )
 }
 
-function PoolSection({ pulls, showResult, animateNew }: { pulls: PullWithPity[], showResult: boolean, animateNew: boolean }) {
+function PoolSection({ pulls, showResult }: { pulls: PullWithPity[], showResult: boolean }) {
   const { t } = useTranslation('warpHistoryTab')
   const lines = useMemo(() => collapseThreeStar(pulls), [pulls])
   // The section grows a page at a time as its bottom comes into view, so a deep history
@@ -971,75 +948,6 @@ function PoolSection({ pulls, showResult, animateNew }: { pulls: PullWithPity[],
   const [shownCount, setShownCount] = useState(PAGE_SIZE)
   const sentinelRef = useRef<HTMLDivElement>(null)
   const hasMore = lines.length > shownCount
-
-  // Track which pull keys are "new" (arrived since last render) to animate them
-  const [newPullKeys, setNewPullKeys] = useState<Set<string>>(new Set())
-  const previousPullKeys = useRef<Set<string>>(new Set())
-  const hasAnimated = useRef(false)
-
-  // Detect new pulls and trigger animations — only when animateNew is true
-  useEffect(() => {
-    // Only animate if we haven't already animated this batch and animateNew is true
-    if (!animateNew || hasAnimated.current) {
-      previousPullKeys.current = new Set(pulls.map((pull) => pull.key))
-      return
-    }
-
-    const currentKeys = new Set(pulls.map((pull) => pull.key))
-    const added = Array.from(currentKeys).filter((key) => !previousPullKeys.current.has(key))
-    
-    if (added.length > 0) {
-      hasAnimated.current = true
-      
-      // Sort by time (oldest first) for sequential animation
-      const addedPulls = added
-        .map(key => pulls.find(p => p.key === key))
-        .filter(p => p != null)
-        .sort((a, b) => a.time - b.time)
-      
-      // Non-5-stars animate immediately, staggered from oldest to newest
-      const nonFiveStars = addedPulls.filter(p => p.rarity !== 5)
-      nonFiveStars.forEach((pull, index) => {
-        setTimeout(() => {
-          setNewPullKeys((prev) => {
-            const next = new Set(prev)
-            next.add(pull.key)
-            return next
-          })
-        }, index * 100) // 100ms stagger between each
-      })
-      
-      // 5-stars animate after 3-4 second delay (1-2s base + 2s extra)
-      const fiveStars = addedPulls.filter(p => p.rarity === 5)
-      if (fiveStars.length > 0) {
-        const baseDelay = 3000 + Math.random() * 1000 // 3-4 seconds
-        fiveStars.forEach((pull, index) => {
-          setTimeout(() => {
-            setNewPullKeys((prev) => {
-              const next = new Set(prev)
-              next.add(pull.key)
-              return next
-            })
-          }, baseDelay + index * 100) // 100ms stagger between each 5-star
-        })
-      }
-      
-      // Remove animation class after all animations complete
-      const maxDelay = fiveStars.length > 0 
-        ? (3000 + 1000) + (fiveStars.length * 100) + 600
-        : (nonFiveStars.length * 100) + 600
-      
-      setTimeout(() => {
-        setNewPullKeys(new Set())
-        hasAnimated.current = false // Reset for next batch
-      }, maxDelay)
-    } else {
-      // No new pulls, reset the flag
-      hasAnimated.current = false
-    }
-    
-    previousPullKeys.current = currentKeys
-  }, [pulls, animateNew])
 
   // A new list — another pool, another filter, a pull just landing — starts the section over
   useEffect(() => {
@@ -1089,7 +997,7 @@ function PoolSection({ pulls, showResult, animateNew }: { pulls: PullWithPity[],
         <Table.Tbody>
           {shown.map((line, index) =>
             line.kind === 'pull'
-              ? <PullRow key={`${line.pull.key}-${index}`} pull={line.pull} showResult={showResult} isNew={newPullKeys.has(line.pull.key)} />
+              ? <PullRow key={`${line.pull.key}-${index}`} pull={line.pull} showResult={showResult} />
               : <RunRow key={`run-${index}`} run={line.run} showResult={showResult} />
           )}
         </Table.Tbody>
@@ -1123,7 +1031,7 @@ function RunRow({ run, showResult }: { run: ThreeStarRun, showResult: boolean })
   )
 }
 
-function PullRow({ pull, showResult, isNew }: { pull: PullWithPity, showResult: boolean, isNew: boolean }) {
+function PullRow({ pull, showResult }: { pull: PullWithPity, showResult: boolean }) {
   const { t } = useTranslation('warpHistoryTab')
   // Character pulls resolve through the character registry; light cones have no entry there
   const characterConfig = getCharacterConfig(String(pull.itemId) as CharacterId)
@@ -1139,6 +1047,9 @@ function PullRow({ pull, showResult, isNew }: { pull: PullWithPity, showResult: 
   const rowTint = showcaseColor != null && portraitUrl != null
     ? oklchCharacterListColor(showcaseColor, true, DEFAULT_CONFIG)
     : undefined
+
+  // Apply animation class to optimistic pulls (from GachaResult events)
+  const shouldAnimate = pull.optimistic
 
   // The item's icon: a 5 star character's portrait — the upgraded kit's preview at the crop the
   // row's background used to carry, drawn inline so its left edge lines up with the other entries'
@@ -1204,7 +1115,7 @@ function PullRow({ pull, showResult, isNew }: { pull: PullWithPity, showResult: 
   const cellStyle = portraitUrl != null ? { paddingTop: 0, paddingBottom: 0 } : undefined
 
   return (
-    <Table.Tr style={rowStyle} className={isNew ? styles['pull-row-enter'] : undefined}>
+    <Table.Tr style={rowStyle} className={shouldAnimate ? styles['pull-row-enter'] : undefined}>
       <Table.Td style={cellStyle}>
         {new Date(pull.time).toLocaleString()}
       </Table.Td>
