@@ -541,6 +541,8 @@ type WarpHistoryState = {
 type WarpHistoryActions = {
   /** Reads the archiver's warp history for the account */
   fetchPulls: (baseUrl: string, uid: number) => Promise<void>,
+  /** Force a full refresh, clearing existing pulls first (debug mode) */
+  forceFullRefresh: (baseUrl: string, uid: number) => Promise<void>,
   /** Reads only the pulls the game hasn't confirmed yet, reconciling them with local state */
   fetchUnconfirmed: (baseUrl: string, uid: number) => Promise<void>,
   /** Reads confirmed pulls since the newest time we already have */
@@ -594,6 +596,38 @@ export const useWarpHistoryStore = createTabAwareStore<WarpHistoryState & WarpHi
       const server = parsePullsJson(await response.json())
       set({
         pulls: mergePulls(server, get().pulls),
+        loading: false,
+      })
+      if (get().banners == null) {
+        void get().loadBanners(baseUrl)
+      }
+    } catch (e) {
+      set({ loading: false, error: e instanceof Error ? e.message : String(e) })
+    } finally {
+      fetching = false
+    }
+  },
+
+  forceFullRefresh: async (baseUrl, uid) => {
+    // Force a full refresh by clearing existing pulls first, then fetching
+    set({ pulls: [], loading: true, error: null })
+    fetching = false // Reset the fetching flag to allow the fetch to proceed
+    
+    try {
+      const response = await fetch(`${baseUrl}/accounts/${uid}/pulls`)
+      if (!response.ok) {
+        const detail = (await response.text()).trim()
+        throw new Error(
+          detail
+            ? `the archiver answered ${response.status}: ${detail}`
+            : `the archiver answered ${response.status}`,
+        )
+      }
+      const server = parsePullsJson(await response.json())
+      // Sort newest first, same as mergePulls does
+      const sorted = [...server].sort(comparePullsNewestFirst)
+      set({
+        pulls: sorted,
         loading: false,
       })
       if (get().banners == null) {

@@ -660,6 +660,7 @@ function HistoryBody() {
   const setRarityFilter = useWarpHistoryStore((s) => s.setRarityFilter)
   const clearFilters = useWarpHistoryStore((s) => s.clearFilters)
   const fetchPulls = useWarpHistoryStore((s) => s.fetchPulls)
+  const forceFullRefresh = useWarpHistoryStore((s) => s.forceFullRefresh)
   const fetchUnconfirmed = useWarpHistoryStore((s) => s.fetchUnconfirmed)
   const fetchConfirmedSince = useWarpHistoryStore((s) => s.fetchConfirmedSince)
   
@@ -860,13 +861,19 @@ function HistoryBody() {
                         size='xs'
                         leftSection={<IconRefresh size={14} />}
                         onClick={() => {
-                          if (pulls.length === 0) {
-                            // No entries — full fetch
-                            void fetchPulls(baseUrl, uid)
+                          if (debugMode) {
+                            // Debug mode: force full refresh - clears existing pulls first
+                            void forceFullRefresh(baseUrl, uid)
                           } else {
-                            // Entries exist — reconcile unconfirmed, then fetch new confirmed
-                            void fetchUnconfirmed(baseUrl, uid)
-                            void fetchConfirmedSince(baseUrl, uid)
+                            // Normal mode: incremental fetch
+                            if (pulls.length === 0) {
+                              // No entries — full fetch
+                              void fetchPulls(baseUrl, uid)
+                            } else {
+                              // Entries exist — reconcile unconfirmed, then fetch new confirmed
+                              void fetchUnconfirmed(baseUrl, uid)
+                              void fetchConfirmedSince(baseUrl, uid)
+                            }
                           }
                         }}
                       >
