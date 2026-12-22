@@ -79,7 +79,7 @@ export const RecentRelics = memo(() => {
   const pair = reconPair ?? rerollPair
 
   // The pair occupies the first two slots, so only show the remaining recent relics
-  const visibleRelics = pair ? recentRelics.slice(2, 6) : recentRelics.slice(0, 6)
+  const visibleRelics = pair ? recentRelics.slice(0, 4) : recentRelics.slice(0, 6)
 
   return (
     <div
