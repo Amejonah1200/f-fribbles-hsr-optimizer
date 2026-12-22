@@ -106,6 +106,11 @@ export function useArchiverStanding(): ArchiverStanding {
  * Keeps the warp history tab in step with the scanner: fetches the archiver's history when Live
  * Import is on and connected, shows each pull as the capture sees it, then lets the archiver's own
  * record confirm it. Without a scan the picked account stands in for the scanned one.
+ *
+ * Sync strategy:
+ * - No entries yet: full fetch to populate
+ * - Entries exist: fetch unconfirmed to reconcile, then fetch new confirmed since the latest
+ * - PullsConfirmed websocket event: apply corrected records immediately
  */
 export function useWarpHistorySync() {
   const connected = useScannerState((s) => s.connected)
@@ -120,23 +125,40 @@ export function useWarpHistorySync() {
     if (connected && ingest && uid != null) {
       const baseUrl = httpBaseUrl(websocketUrl)
       if (baseUrl) {
-        void store.fetchPulls(baseUrl, uid)
+        if (store.pulls.length === 0) {
+          // No entries yet — full fetch
+          void store.fetchPulls(baseUrl, uid)
+        } else {
+          // Entries exist — reconcile unconfirmed, then fetch new confirmed
+          void store.fetchUnconfirmed(baseUrl, uid)
+          void store.fetchConfirmedSince(baseUrl, uid)
+        }
       }
     } else {
       store.clear()
     }
   }, [connected, ingest, websocketUrl, uid])
 
+  // Handle GachaResult events — show the pull as the capture sees it
   scannerChannel.use((event) => {
     if (event.event !== 'GachaResult') return
     // The channel only carries events while Live Import is on, and only while the websocket is
     // open, so the pull can be shown at once; the archiver's record confirms it shortly after
     useWarpHistoryStore.getState().appendGachaResult(event.data)
+
+    // After showing the optimistic pull, reconcile to pick up any corrections
     debounceEffect('warpHistoryReconcile', 1500, () => {
       const target = scannerTarget()
       if (target) {
-        void useWarpHistoryStore.getState().fetchPulls(target.baseUrl, target.uid)
+        void useWarpHistoryStore.getState().fetchUnconfirmed(target.baseUrl, target.uid)
       }
     })
+  }, [])
+
+  // Handle PullsConfirmed events — the archiver pushed corrected records
+  scannerChannel.use((event) => {
+    if (event.event !== 'PullsConfirmed') return
+    // Apply the corrected records immediately — no need to wait for a fetch
+    useWarpHistoryStore.getState().mergeConfirmed(event.uid, event.pulls)
   }, [])
 }

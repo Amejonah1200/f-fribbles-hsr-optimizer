@@ -67,6 +67,9 @@ export function ScannerWebsocket() {
             // We don't store any state for gacha results
             // Since they are only relative currently
             break
+          case 'PullsConfirmed':
+            // The warp history tab handles this via the scanner channel; nothing to do here
+            break
           case 'UpdateGachaFunds':
             state.updateGachaFunds(event.data)
             break

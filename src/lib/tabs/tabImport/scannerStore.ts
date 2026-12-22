@@ -489,6 +489,23 @@ export type BoxRelic = {
   substats: Array<V4ParserSubstat>,
 }
 
+/** A confirmed pull record as the archiver's PullsConfirmed event carries it — the same JSON
+ * shape as GET /accounts/{uid}/pulls, one record per entry */
+export type PullsConfirmedRecord = {
+  id: string,
+  uid: number,
+  gacha_type: number,
+  pool: string,
+  gacha_id: number,
+  item_id: number,
+  name: string,
+  rarity: number,
+  time: string,
+  request_no: number,
+  batch_index: number,
+  result: 'won' | 'lost' | 'guaranteed' | null,
+}
+
 export type ScannerEvent =
   | { event: 'InitialScan', data: ScannerParserJson }
   | { event: 'GachaResult', data: GachaResult }
@@ -500,6 +517,7 @@ export type ScannerEvent =
   | { event: 'DeleteRelics', data: string[] } // data: unique ids
   | { event: 'DeleteLightCones', data: string[] } // data: unique ids
   | { event: 'RelicBox', data: RelicBoxEvent }
+  | { event: 'PullsConfirmed', uid: number, pulls: PullsConfirmedRecord[] }
 
 type IngestFullScanOptions = {
   updateCharacters: boolean,

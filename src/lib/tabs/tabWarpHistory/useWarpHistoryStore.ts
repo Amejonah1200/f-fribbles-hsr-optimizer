@@ -541,6 +541,12 @@ type WarpHistoryState = {
 type WarpHistoryActions = {
   /** Reads the archiver's warp history for the account */
   fetchPulls: (baseUrl: string, uid: number) => Promise<void>,
+  /** Reads only the pulls the game hasn't confirmed yet, reconciling them with local state */
+  fetchUnconfirmed: (baseUrl: string, uid: number) => Promise<void>,
+  /** Reads confirmed pulls since the newest time we already have */
+  fetchConfirmedSince: (baseUrl: string, uid: number) => Promise<void>,
+  /** Applies corrected pull records pushed by the archiver's PullsConfirmed websocket event */
+  mergeConfirmed: (uid: number, pulls: unknown) => void,
   /** Reads what the archiver's database knows of each banner, for naming them in the filter */
   loadBanners: (baseUrl: string) => Promise<void>,
   /** Shows a pull the capture just saw, before the archiver's own record of it */
@@ -573,19 +579,11 @@ export const useWarpHistoryStore = createTabAwareStore<WarpHistoryState & WarpHi
   fetchPulls: async (baseUrl, uid) => {
     if (fetching) return
     fetching = true
-    const since = sinceSeconds(get().pulls)
-    // Once the history has arrived and the game has confirmed every pull, only the pulls since
-    // its newest record are read — the archiver's since is inclusive, so the boundary record
-    // comes back and the merge replaces it. While any pull stands unconfirmed the whole history
-    // is read again: the archiver rewrites an unconfirmed pull when it confirms it, and a time
-    // watermark can miss the rewrite. A background reconciliation shouldn't cover the table, so
-    // only the first load — nothing to show yet — raises the loading flag
+    // No entries yet — full fetch to populate
     set({ loading: get().pulls.length === 0, error: null })
     try {
-      // The archiver sends CORS headers of its own, so the page reads it directly
-      const response = await fetch(`${baseUrl}/accounts/${uid}/pulls${since != null ? `?since=${since}` : ''}`)
+      const response = await fetch(`${baseUrl}/accounts/${uid}/pulls`)
       if (!response.ok) {
-        // The archiver explains its failures in the body; carry them through so the tab shows why
         const detail = (await response.text()).trim()
         throw new Error(
           detail
@@ -594,26 +592,112 @@ export const useWarpHistoryStore = createTabAwareStore<WarpHistoryState & WarpHi
         )
       }
       const server = parsePullsJson(await response.json())
-      const previous = get().pulls
       set({
-        pulls: since == null ? mergePulls(server, previous) : mergeIncremental(previous, server),
+        pulls: mergePulls(server, get().pulls),
         loading: false,
       })
-      // Banner names come with the first history; a failed fetch leaves them null, and the next one retries
       if (get().banners == null) {
         void get().loadBanners(baseUrl)
-      }
-      // Pulls that arrived while this fetch was in flight may not be in it yet
-      if (get().pulls.some((pull) => pull.optimistic)) {
-        debounceEffect('warpHistoryReconcile', 3000, () => {
-          void get().fetchPulls(baseUrl, uid)
-        })
       }
     } catch (e) {
       set({ loading: false, error: e instanceof Error ? e.message : String(e) })
     } finally {
       fetching = false
     }
+  },
+
+  fetchUnconfirmed: async (baseUrl, uid) => {
+    if (fetching) return
+    fetching = true
+    try {
+      const response = await fetch(`${baseUrl}/accounts/${uid}/pulls?only=unconfirmed`)
+      if (!response.ok) return // best-effort reconciliation
+      const server = parsePullsJson(await response.json())
+      if (server.length === 0) {
+        fetching = false
+        return
+      }
+      // Merge the unconfirmed set into local state — these may be newly-arrived unconfirmed
+      // records, or corrections to records we already hold as unconfirmed
+      set({
+        pulls: mergeIncremental(get().pulls, server),
+      })
+    } catch {
+      // Best-effort: a failed reconciliation shouldn't surface as an error
+    } finally {
+      fetching = false
+    }
+  },
+
+  fetchConfirmedSince: async (baseUrl, uid) => {
+    if (fetching) return
+    const since = sinceSeconds(get().pulls)
+    if (since == null) {
+      // Can't do a time-based fetch while any pull is unconfirmed or history is empty —
+      // fall back to a full fetch
+      void get().fetchPulls(baseUrl, uid)
+      return
+    }
+    fetching = true
+    try {
+      const response = await fetch(`${baseUrl}/accounts/${uid}/pulls?since=${since}&only=confirmed`)
+      if (!response.ok) return
+      const server = parsePullsJson(await response.json())
+      if (server.length === 0) {
+        fetching = false
+        return
+      }
+      set({
+        pulls: mergeIncremental(get().pulls, server),
+      })
+    } catch {
+      // Best-effort
+    } finally {
+      fetching = false
+    }
+  },
+
+  mergeConfirmed: (uid, pullsJson) => {
+    // PullsConfirmed event: the archiver pushed corrected records for pulls it has confirmed.
+    // These carry the game's own id, time, rarity and sources — replace our local records.
+    const confirmed = parsePullsJson(pullsJson)
+    if (confirmed.length === 0) return
+
+    // Merge by id: confirmed records replace any local record with the same game id
+    const byId = new Map<string, WarpHistoryPull>()
+    for (const pull of get().pulls) {
+      if (pull.id != null) byId.set(pull.id, pull)
+    }
+    for (const pull of confirmed) {
+      if (pull.id != null) byId.set(pull.id, pull)
+    }
+
+    // Also match unconfirmed local records by request_no + batch_index (the keys that stay
+    // put across confirmation), so an unconfirmed record gives way to its confirmed copy
+    const unkeyedOf = (pull: WarpHistoryPull) =>
+      pull.requestNo != null
+        ? `${pull.gachaId}|${pull.itemId}|${pull.requestNo}|${pull.batchIndex}`
+        : `${pull.gachaId}|${pull.itemId}|${pull.time}`
+
+    const confirmedKeys = new Set(confirmed.map(unkeyedOf))
+    const keptUnkeyed = get().pulls.filter((pull) =>
+      pull.id == null && !pull.optimistic && !confirmedKeys.has(unkeyedOf(pull)),
+    )
+
+    // Keep optimistic placeholders that no confirmed record has matched yet
+    const now = Date.now()
+    const unconfirmedPlaceholders = get().pulls.filter((pull) => {
+      if (!pull.optimistic || now - pull.time > OPTIMISTIC_MAX_AGE_MS) return false
+      return !confirmed.some((c) =>
+        c.gachaId === pull.gachaId
+        && c.itemId === pull.itemId
+        && Math.abs(c.time - pull.time) <= OPTIMISTIC_MATCH_WINDOW_MS
+      )
+    })
+
+    const merged = [...unconfirmedPlaceholders, ...keptUnkeyed, ...byId.values()]
+    merged.sort(comparePullsNewestFirst)
+    set({ pulls: merged })
   },
 
   loadBanners: async (baseUrl) => {
