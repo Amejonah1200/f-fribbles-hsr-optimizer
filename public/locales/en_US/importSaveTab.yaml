@@ -35,6 +35,7 @@ Import:
       WebsocketUrl: Websocket URL
       WebsocketUrlReset: Reset to default
       Account: Account
+      DebugMode: Debug Mode
   Stage1:
     Header: "Install and run one of the relic scanner options:"
     ReliquaryDesc:

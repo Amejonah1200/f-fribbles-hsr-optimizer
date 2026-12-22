@@ -88,6 +88,8 @@ export function ScannerImportSubmenu() {
     setIngestOnlyExistingCharacters,
     ingestWarpResources,
     setIngestWarpResources,
+    debugMode,
+    setDebugMode,
     websocketUrl,
     setWebsocketUrl,
   } = useScannerState(useShallow((s) => ({
@@ -100,6 +102,8 @@ export function ScannerImportSubmenu() {
     setIngestOnlyExistingCharacters: s.setIngestOnlyExistingCharacters,
     ingestWarpResources: s.ingestWarpResources,
     setIngestWarpResources: s.setIngestWarpResources,
+    debugMode: s.debugMode,
+    setDebugMode: s.setDebugMode,
     websocketUrl: s.websocketUrl,
     setWebsocketUrl: s.setWebsocketUrl,
   })))
@@ -425,6 +429,11 @@ export function ScannerImportSubmenu() {
                         </Flex>
                       </Flex>
                       <ArchiverAccountSelect />
+                      <Checkbox
+                        label={t('Import.LiveImport.AdvancedSettings.DebugMode') /* Debug Mode */}
+                        checked={debugMode}
+                        onChange={(e) => setDebugMode(e.currentTarget.checked)}
+                      />
                     </Flex>
                   </Accordion.Panel>
                 </Accordion.Item>

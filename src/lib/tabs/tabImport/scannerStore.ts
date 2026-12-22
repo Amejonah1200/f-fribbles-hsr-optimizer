@@ -49,6 +49,9 @@ type ScannerState = {
   // Whether to auto-import warp resources (jades, passes, pity)
   ingestWarpResources: boolean,
 
+  // Whether debug mode is enabled (for testing during maintenance, etc.)
+  debugMode: boolean,
+
   // The archiver account the optimizer loads, by uid — picked on the Import tab, defaulted to
   // the archiver's first account when nothing is picked. Not scan-derived, so it survives the
   // connection resetting the scan state
@@ -104,6 +107,9 @@ type ScannerActions = {
 
   // Turn on/off auto-import of warp resources
   setIngestWarpResources: (ingest: boolean) => void,
+
+  // Turn on/off debug mode
+  setDebugMode: (debugMode: boolean) => void,
 
   // Set the archiver account the optimizer loads, by uid
   setSelectedUid: (selectedUid: number | null) => void,
@@ -174,6 +180,7 @@ export const usePrivateScannerState = createTabAwareStore<ScannerStore>((set, ge
   ingestCharacters: false,
   ingestOnlyExistingCharacters: false,
   ingestWarpResources: false,
+  debugMode: false,
 
   selectedUid: null,
 
@@ -265,6 +272,11 @@ export const usePrivateScannerState = createTabAwareStore<ScannerStore>((set, ge
       }
     }
 
+    SaveState.delayedSave()
+  },
+
+  setDebugMode: (debugMode: boolean) => {
+    set({ debugMode })
     SaveState.delayedSave()
   },
 
