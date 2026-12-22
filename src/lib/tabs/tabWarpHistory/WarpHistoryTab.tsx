@@ -670,6 +670,29 @@ function HistoryBody() {
   const uid = scannedUid ?? selectedUid
   const baseUrl = httpBaseUrl(websocketUrl)
 
+  // Track when GachaResult events arrive (optimistic pulls) to trigger animation
+  const [shouldAnimate, setShouldAnimate] = useState(false)
+  const prevOptimisticCount = useRef(0)
+  
+  useEffect(() => {
+    // Count optimistic pulls (those from GachaResult events)
+    const optimisticCount = pulls.filter(p => p.optimistic).length
+    
+    // Only trigger animation if optimistic pull count increased (new GachaResult event)
+    if (optimisticCount > prevOptimisticCount.current) {
+      setShouldAnimate(true)
+    }
+    prevOptimisticCount.current = optimisticCount
+  }, [pulls])
+  
+  // Reset animation flag after a delay
+  useEffect(() => {
+    if (shouldAnimate) {
+      const timer = setTimeout(() => setShouldAnimate(false), 5000)
+      return () => clearTimeout(timer)
+    }
+  }, [shouldAnimate])
+
   // Every pool the archiver numbers gets a tab, whether the history has pulls of it or not —
   // the collab warps especially, so their banners can be picked before the first pull lands —
   // then any warp type the history carries that the archiver doesn't number
@@ -932,7 +955,7 @@ function HistoryBody() {
               )
               // The standard and departure warps report no 50/50 outcome, so their tables
               // carry no Result column
-              : <PoolSection pulls={filtered} showResult={pool !== 1 && pool !== 2} />}
+              : <PoolSection pulls={filtered} showResult={pool !== 1 && pool !== 2} animateNew={shouldAnimate} />}
             <LoadingOverlay visible={loading} />
           </Flex>
         )}
@@ -940,7 +963,7 @@ function HistoryBody() {
   )
 }
 
-function PoolSection({ pulls, showResult }: { pulls: PullWithPity[], showResult: boolean }) {
+function PoolSection({ pulls, showResult, animateNew }: { pulls: PullWithPity[], showResult: boolean, animateNew: boolean }) {
   const { t } = useTranslation('warpHistoryTab')
   const lines = useMemo(() => collapseThreeStar(pulls), [pulls])
   // The section grows a page at a time as its bottom comes into view, so a deep history
@@ -952,13 +975,22 @@ function PoolSection({ pulls, showResult }: { pulls: PullWithPity[], showResult:
   // Track which pull keys are "new" (arrived since last render) to animate them
   const [newPullKeys, setNewPullKeys] = useState<Set<string>>(new Set())
   const previousPullKeys = useRef<Set<string>>(new Set())
+  const hasAnimated = useRef(false)
 
-  // Detect new pulls and trigger animations
+  // Detect new pulls and trigger animations — only when animateNew is true
   useEffect(() => {
+    // Only animate if we haven't already animated this batch and animateNew is true
+    if (!animateNew || hasAnimated.current) {
+      previousPullKeys.current = new Set(pulls.map((pull) => pull.key))
+      return
+    }
+
     const currentKeys = new Set(pulls.map((pull) => pull.key))
     const added = Array.from(currentKeys).filter((key) => !previousPullKeys.current.has(key))
     
     if (added.length > 0) {
+      hasAnimated.current = true
+      
       // Sort by time (oldest first) for sequential animation
       const addedPulls = added
         .map(key => pulls.find(p => p.key === key))
@@ -999,11 +1031,15 @@ function PoolSection({ pulls, showResult }: { pulls: PullWithPity[], showResult:
       
       setTimeout(() => {
         setNewPullKeys(new Set())
+        hasAnimated.current = false // Reset for next batch
       }, maxDelay)
+    } else {
+      // No new pulls, reset the flag
+      hasAnimated.current = false
     }
     
     previousPullKeys.current = currentKeys
-  }, [pulls])
+  }, [pulls, animateNew])
 
   // A new list — another pool, another filter, a pull just landing — starts the section over
   useEffect(() => {
