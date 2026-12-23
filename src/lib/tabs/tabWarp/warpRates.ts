@@ -210,3 +210,25 @@ export const lightConeDistribution = [
   /* 78 */ 0.000005971634998864304,
   /* 79 */ 0.00000007673671856840,
 ]
+
+/*
+Raw observed counts of the pull number each 5★ landed on, pulls 1-90 (index 0 = pull 1).
+Ported from the original Kotlin planner's PULL_NUM_STATS (community pull data).
+`empiricalCharacterDistribution` normalizes these counts into a PMF for the Advanced mode simulation.
+*/
+const PULL_NUM_STATS: number[] = [
+  2122, 2130, 2113, 2007, 2073, 2050, 2043, 1950, 1994, 1986,
+  1999, 1948, 1925, 1866, 1885, 1973, 1961, 1872, 1791, 1791,
+  1850, 1759, 1901, 1840, 1811, 1797, 1827, 1826, 1832, 1732,
+  1811, 1805, 1653, 1696, 1688, 1699, 1681, 1683, 1678, 1671,
+  1630, 1701, 1585, 1595, 1654, 1650, 1587, 1597, 1558, 1548,
+  1587, 1569, 1545, 1579, 1534, 1470, 1499, 1440, 1487, 1531,
+  1471, 1411, 1428, 1480, 1512, 1522, 1370, 1462, 1528, 1444,
+  1464, 1439, 1418, 13850, 24403, 31948, 34284, 31801, 26547, 19380,
+  13026, 7377, 3665, 1662, 611, 180, 43, 18, 17, 12,
+]
+
+const PULL_NUM_STATS_TOTAL = PULL_NUM_STATS.reduce((sum, count) => sum + count, 0)
+
+// Empirical 5★ pull distribution: normalized PULL_NUM_STATS counts. Index 0 = pull 1.
+export const empiricalCharacterDistribution = PULL_NUM_STATS.map((count) => count / PULL_NUM_STATS_TOTAL)
