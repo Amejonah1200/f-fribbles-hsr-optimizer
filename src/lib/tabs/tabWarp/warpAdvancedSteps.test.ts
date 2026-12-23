@@ -4,6 +4,7 @@ import { Clara } from 'lib/conditionals/character/1100/Clara'
 import {
   AdvancedStepKind,
   type AdvancedStep,
+  WarpType,
   type WarpRequest,
 } from 'lib/tabs/tabWarp/warpCalculatorTypes'
 import {
@@ -11,6 +12,7 @@ import {
   addPullStep,
   moveStep,
   removeStep,
+  switchPullStepBanner,
   updateIncomeStep,
   updatePullStep,
 } from 'lib/tabs/tabWarp/warpAdvancedSteps'
@@ -18,9 +20,12 @@ import {
   expect,
   test,
 } from 'vitest'
+import type { LightConeId } from 'types/lightCone'
 
 const CHAR_A = Bronya.id
 const CHAR_B = Clara.id
+const LC_A = '21001' as LightConeId
+const LC_B = '21002' as LightConeId
 
 // Minimal stand-in for the Mantine form: only getValues().advancedSteps and setFieldValue are exercised.
 function fakeForm(initial: AdvancedStep[]) {
@@ -39,21 +44,48 @@ function makeIncomeStep(patch: Partial<Extract<AdvancedStep, { kind: AdvancedSte
 }
 
 function makePullStep(patch: Partial<Extract<AdvancedStep, { kind: AdvancedStepKind.PULL }>> = {}): AdvancedStep {
-  return { kind: AdvancedStepKind.PULL, id: 'pull', characterId: null, maxPulls: null, required: true, ...patch }
+  return {
+    kind: AdvancedStepKind.PULL,
+    id: 'pull',
+    warpType: WarpType.CHARACTER,
+    characterId: null,
+    lightConeId: null,
+    maxPulls: null,
+    required: true,
+    ...patch,
+  }
 }
 
-test('addPullStep appends a required uncapped step with a fresh id', () => {
+test('addPullStep appends a required uncapped character step with a fresh id', () => {
   const { form, current } = fakeForm([])
-  addPullStep(form, CHAR_A)
+  addPullStep(form, WarpType.CHARACTER, CHAR_A)
   const steps = current()
   expect(steps).toHaveLength(1)
-  expect(steps[0]).toMatchObject({ kind: AdvancedStepKind.PULL, characterId: CHAR_A, maxPulls: null, required: true })
+  expect(steps[0]).toMatchObject({
+    kind: AdvancedStepKind.PULL,
+    warpType: WarpType.CHARACTER,
+    characterId: CHAR_A,
+    lightConeId: null,
+    maxPulls: null,
+    required: true,
+  })
   expect((steps[0] as Extract<AdvancedStep, { kind: AdvancedStepKind.PULL }>).id).toEqual(expect.any(String))
 })
 
-test('addPullStep accepts a null character (saved-plan placeholder; the sim skips it)', () => {
+test('addPullStep appends a light cone step with only the light cone field set', () => {
   const { form, current } = fakeForm([])
-  addPullStep(form, null)
+  addPullStep(form, WarpType.LIGHTCONE, LC_A)
+  expect(current()[0]).toMatchObject({
+    kind: AdvancedStepKind.PULL,
+    warpType: WarpType.LIGHTCONE,
+    characterId: null,
+    lightConeId: LC_A,
+  })
+})
+
+test('addPullStep accepts a null target (saved-plan placeholder; the sim skips it)', () => {
+  const { form, current } = fakeForm([])
+  addPullStep(form, WarpType.CHARACTER, null)
   expect(current()[0]).toMatchObject({ kind: AdvancedStepKind.PULL, characterId: null })
 })
 
@@ -109,6 +141,37 @@ test('updatePullStep patches only pull steps', () => {
 
   updatePullStep(form, 0, { characterId: CHAR_B, maxPulls: 90, required: false })
   expect(current()[0]).toMatchObject({ kind: AdvancedStepKind.PULL, id: 'a', characterId: CHAR_B, maxPulls: 90, required: false })
+})
+
+test('updatePullStep patches light cone targets on light cone steps', () => {
+  const { form, current } = fakeForm([makePullStep({ id: 'a', warpType: WarpType.LIGHTCONE, lightConeId: LC_A })])
+
+  updatePullStep(form, 0, { lightConeId: LC_B })
+  expect(current()[0]).toMatchObject({ kind: AdvancedStepKind.PULL, id: 'a', warpType: WarpType.LIGHTCONE, lightConeId: LC_B })
+})
+
+test('switchPullStepBanner swaps the banner and clears the previous target', () => {
+  const { form, current } = fakeForm([makePullStep({ id: 'a', characterId: CHAR_A })])
+
+  switchPullStepBanner(form, 0, WarpType.LIGHTCONE)
+  expect(current()[0]).toMatchObject({
+    kind: AdvancedStepKind.PULL,
+    id: 'a',
+    warpType: WarpType.LIGHTCONE,
+    characterId: null,
+    lightConeId: null,
+  })
+})
+
+test('switchPullStepBanner is a no-op for the same banner or non-pull steps', () => {
+  const initial = [makePullStep({ id: 'a' }), makeIncomeStep({ id: 'b' })]
+  const { form, current } = fakeForm(initial)
+
+  switchPullStepBanner(form, 0, WarpType.CHARACTER) // already a character step
+  expect(current()).toBe(initial)
+
+  switchPullStepBanner(form, 1, WarpType.LIGHTCONE) // index 1 is an income step: ignored
+  expect(current()).toBe(initial)
 })
 
 test('updates leave other steps untouched', () => {

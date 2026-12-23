@@ -212,23 +212,43 @@ export const lightConeDistribution = [
 ]
 
 /*
-Raw observed counts of the pull number each 5★ landed on, pulls 1-90 (index 0 = pull 1).
-Ported from the original Kotlin planner's PULL_NUM_STATS (community pull data).
-`empiricalCharacterDistribution` normalizes these counts into a PMF for the Advanced mode simulation.
+Raw observed counts of the pull number each 5★ landed on (index 0 = pull 1), from
+starrailstation.com community warp data fetched 2026-12-23:
+
+- Characters: https://starrailstation.com/api/v1/warp_fetch/2049?compare_id=0 (`by_rollnum_pulls_5`), truncated at hard pity 90.
+- Light cones: https://starrailstation.com/api/v1/warp_fetch/3049?compare_id=0 (`by_rollnum_pulls_5`), truncated at hard pity 80.
+
+Sparse counts beyond hard pity are data noise and are discarded; each PMF is normalized
+over its truncated range so it sums to 1. Counts are embedded verbatim from the API
+(generated programmatically — no manual transcription) and normalized at load time.
 */
-const PULL_NUM_STATS: number[] = [
-  2122, 2130, 2113, 2007, 2073, 2050, 2043, 1950, 1994, 1986,
-  1999, 1948, 1925, 1866, 1885, 1973, 1961, 1872, 1791, 1791,
-  1850, 1759, 1901, 1840, 1811, 1797, 1827, 1826, 1832, 1732,
-  1811, 1805, 1653, 1696, 1688, 1699, 1681, 1683, 1678, 1671,
-  1630, 1701, 1585, 1595, 1654, 1650, 1587, 1597, 1558, 1548,
-  1587, 1569, 1545, 1579, 1534, 1470, 1499, 1440, 1487, 1531,
-  1471, 1411, 1428, 1480, 1512, 1522, 1370, 1462, 1528, 1444,
-  1464, 1439, 1418, 13850, 24403, 31948, 34284, 31801, 26547, 19380,
-  13026, 7377, 3665, 1662, 611, 180, 43, 18, 17, 12,
+
+const CHARACTER_PULL_NUM_STATS: number[] = [
+  787, 834, 802, 842, 794, 832, 859, 814, 806, 813,
+  824, 849, 772, 769, 802, 794, 781, 704, 753, 707,
+  713, 717, 700, 702, 721, 664, 690, 738, 698, 624,
+  681, 651, 643, 616, 635, 612, 610, 650, 634, 615,
+  596, 587, 539, 605, 593, 589, 549, 558, 534, 544,
+  516, 558, 522, 581, 511, 534, 486, 509, 493, 481,
+  506, 482, 495, 458, 509, 505, 503, 486, 538, 496,
+  491, 485, 525, 4079, 7073, 8987, 9653, 9251, 7421, 5649,
+  3753, 2139, 1069, 485, 202, 75, 36, 19, 22, 17,
 ]
 
-const PULL_NUM_STATS_TOTAL = PULL_NUM_STATS.reduce((sum, count) => sum + count, 0)
+const LIGHTCONE_PULL_NUM_STATS: number[] = [
+  401, 439, 412, 391, 405, 433, 371, 385, 339, 351,
+  357, 354, 344, 364, 358, 333, 319, 345, 314, 359,
+  361, 317, 335, 351, 316, 299, 334, 334, 317, 321,
+  349, 293, 326, 322, 320, 327, 323, 302, 288, 325,
+  295, 274, 317, 252, 307, 315, 325, 317, 335, 304,
+  313, 307, 298, 332, 300, 319, 321, 373, 290, 405,
+  357, 353, 372, 345, 410, 1862, 3094, 3763, 3786, 3377,
+  2593, 1706, 1015, 512, 215, 92, 31, 18, 24, 19,
+]
 
-// Empirical 5★ pull distribution: normalized PULL_NUM_STATS counts. Index 0 = pull 1.
-export const empiricalCharacterDistribution = PULL_NUM_STATS.map((count) => count / PULL_NUM_STATS_TOTAL)
+const CHARACTER_PULL_NUM_STATS_TOTAL = CHARACTER_PULL_NUM_STATS.reduce((sum, count) => sum + count, 0)
+const LIGHTCONE_PULL_NUM_STATS_TOTAL = LIGHTCONE_PULL_NUM_STATS.reduce((sum, count) => sum + count, 0)
+
+// Empirical 5★ pull distributions: normalized observed counts. Index 0 = pull 1.
+export const empiricalCharacterDistribution = CHARACTER_PULL_NUM_STATS.map((count) => count / CHARACTER_PULL_NUM_STATS_TOTAL)
+export const empiricalLightConeDistribution = LIGHTCONE_PULL_NUM_STATS.map((count) => count / LIGHTCONE_PULL_NUM_STATS_TOTAL)

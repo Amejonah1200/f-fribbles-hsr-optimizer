@@ -17,13 +17,15 @@ import {
   type AdvancedStep,
   character5050,
   type EnrichedWarpRequest,
+  lightCone5050,
   PlannerMode,
   type WarpRequest,
   WarpStrategy,
   WarpTargetKind,
   type WarpTargetResult,
+  WarpType,
 } from 'lib/tabs/tabWarp/warpCalculatorTypes'
-import { characterDistribution, empiricalCharacterDistribution } from 'lib/tabs/tabWarp/warpRates'
+import { characterDistribution, empiricalCharacterDistribution, empiricalLightConeDistribution, lightConeDistribution } from 'lib/tabs/tabWarp/warpRates'
 import type { WarpSimOutput } from 'lib/tabs/tabWarp/warpSimulation'
 import { clampSkinGoal, getSkinBanner, SKIN_BANNERS } from 'lib/tabs/tabWarp/warpSkinBanners'
 import { SkinHeaderRow } from 'lib/tabs/tabWarp/WarpTargetHeaderCard'
@@ -101,8 +103,10 @@ function WarpPlanner() {
   const simulation = useAdvancedWarpSimulation({
     enabled: isAdvanced,
     warps: enriched.warps,
-    pity: enriched.pityCharacter,
-    guaranteed: enriched.guaranteedCharacter,
+    pityCharacter: enriched.pityCharacter,
+    guaranteedCharacter: enriched.guaranteedCharacter,
+    pityLightCone: enriched.pityLightCone,
+    guaranteedLightCone: enriched.guaranteedLightCone,
     steps: values.advancedSteps,
     runs: values.advancedRuns,
     distribution: values.advancedDistribution,
@@ -196,32 +200,63 @@ const SIM_DEBOUNCE_MS = 275
 function useAdvancedWarpSimulation(params: {
   enabled: boolean,
   warps: number,
-  pity: number,
-  guaranteed: boolean,
+  pityCharacter: number,
+  guaranteedCharacter: boolean,
+  pityLightCone: number,
+  guaranteedLightCone: boolean,
   steps: AdvancedStep[],
   runs: number,
   distribution: AdvancedDistribution,
 }): AdvancedSimulation {
-  const { enabled, warps, pity, guaranteed, steps, runs, distribution } = params
+  const {
+    enabled,
+    warps,
+    pityCharacter,
+    guaranteedCharacter,
+    pityLightCone,
+    guaranteedLightCone,
+    steps,
+    runs,
+    distribution,
+  } = params
   const [result, setResult] = useState<WarpSimOutput | null>(null)
   const [computing, setComputing] = useState(false)
   const sequenceRef = useRef(0)
 
   const input = useMemo(() => {
     if (!enabled) return null
+    const empirical = distribution !== AdvancedDistribution.CALCULATED
     return {
       warps,
-      pity,
-      guaranteed,
+      // Banners are indexed like the WarpType enum (0 = character, 1 = light cone); pull steps
+      // reference them by that index.
+      banners: [
+        {
+          pmf: empirical ? empiricalCharacterDistribution : characterDistribution,
+          fiftyFifty: character5050,
+          pity: pityCharacter,
+          guaranteed: guaranteedCharacter,
+        },
+        {
+          pmf: empirical ? empiricalLightConeDistribution : lightConeDistribution,
+          fiftyFifty: lightCone5050,
+          pity: pityLightCone,
+          guaranteed: guaranteedLightCone,
+        },
+      ],
       steps: steps.map((step) => step.kind === AdvancedStepKind.INCOME
         ? { kind: 'income' as const, warps: step.warps }
-        : { kind: 'pull' as const, required: step.required, maxPulls: step.maxPulls, active: step.characterId != null }),
+        : {
+          kind: 'pull' as const,
+          banner: step.warpType,
+          required: step.required,
+          maxPulls: step.maxPulls,
+          active: step.warpType === WarpType.CHARACTER ? step.characterId != null : step.lightConeId != null,
+        }),
       runs: clampSimRuns(runs),
-      pmf: distribution === AdvancedDistribution.CALCULATED ? characterDistribution : empiricalCharacterDistribution,
-      fiftyFifty: character5050,
       seed: WARP_SIM_SEED,
     }
-  }, [enabled, warps, pity, guaranteed, steps, runs, distribution])
+  }, [enabled, warps, pityCharacter, guaranteedCharacter, pityLightCone, guaranteedLightCone, steps, runs, distribution])
 
   useEffect(() => {
     if (!input) return

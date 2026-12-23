@@ -4,7 +4,7 @@
   gap: 8px;
 }
 
-/* One plan step. The drag handle and the character portrait are absolutely positioned inside;
+/* One plan step. The drag handle and the target portrait are absolutely positioned inside;
    the left padding keeps the inline content clear of the handle. */
 .stepRow {
   display: flex;
@@ -25,7 +25,7 @@
   background-color: rgba(80, 130, 220, 0.10);
 }
 
-.characterCell {
+.targetCell {
   position: relative;
   z-index: 2;
   display: flex;
@@ -35,7 +35,7 @@
   cursor: pointer;
 }
 
-.characterName {
+.targetName {
   font-size: 15px;
   font-weight: 500;
   white-space: nowrap;
@@ -43,7 +43,7 @@
   text-overflow: ellipsis;
 }
 
-.characterCell:hover .characterName {
+.targetCell:hover .targetName {
   text-decoration: underline;
 }
 

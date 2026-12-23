@@ -47,7 +47,9 @@ export type AdvancedIncomeStep = {
 export type AdvancedPullStep = {
   kind: AdvancedStepKind.PULL,
   id: string,
-  characterId: CharacterId | null, // null until chosen — the sim skips the step
+  warpType: WarpType, // which banner the step pulls from (character and light cone banners are independent)
+  characterId: CharacterId | null, // set when warpType = CHARACTER; null until chosen — the sim skips the step
+  lightConeId: LightConeId | null, // set when warpType = LIGHTCONE; null until chosen — the sim skips the step
   maxPulls: number | null, // per-step attempt budget; null = no cap (default)
   required: boolean, // true = must-get (pull through 50/50 losses); false = optional (abandon on a loss)
 }

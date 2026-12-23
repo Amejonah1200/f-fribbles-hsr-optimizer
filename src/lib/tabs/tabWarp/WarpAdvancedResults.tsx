@@ -10,6 +10,7 @@ import {
   AdvancedStepKind,
   type AdvancedPullStep,
   type AdvancedStep,
+  WarpType,
 } from 'lib/tabs/tabWarp/warpCalculatorTypes'
 import {
   chanceThreshold,
@@ -31,7 +32,7 @@ export type AdvancedSimulation = {
 const TABLE_STYLE = { tableLayout: 'fixed' as const, borderCollapse: 'separate' as const, borderSpacing: 0 }
 
 // One row per pull step (plan order), then the two overall rows. Income steps are plan-only and
-// never appear here. Duplicate characters are auto-suffixed (Phainon, Phainon #2, ...).
+// never appear here. Duplicate targets are auto-suffixed (Phainon, Phainon #2, ...).
 export function WarpAdvancedResults({ steps, simulation }: {
   steps: AdvancedStep[],
   simulation: AdvancedSimulation,
@@ -64,7 +65,7 @@ export function WarpAdvancedResults({ steps, simulation }: {
       <Table className={classes.warpTable} style={TABLE_STYLE}>
         <Table.Thead>
           <Table.Tr>
-            <Table.Th style={{ textAlign: 'center', width: '25%' }}>{t('AdvancedCharacter') /* Character */}</Table.Th>
+            <Table.Th style={{ textAlign: 'center', width: '25%' }}>{t('AdvancedTarget') /* Target */}</Table.Th>
             <Table.Th style={{ textAlign: 'center' }}>{t('AdvancedChance') /* Chance */}</Table.Th>
             <Table.Th style={{ textAlign: 'center' }}>{t('AdvancedAverage') /* Average */}</Table.Th>
           </Table.Tr>
@@ -128,13 +129,25 @@ function OverallRow({ label, count, warpsSum, runs }: {
 }
 
 function pullStepNames(pullSteps: AdvancedPullStep[]): string[] {
+  const metadata = getGameMetadata()
   const seen = new Map<string, number>()
 
   return pullSteps.map((step) => {
-    if (!step.characterId) return '—'
-    const name = getGameMetadata().characters[step.characterId]?.name ?? '—'
-    const occurrence = (seen.get(step.characterId) ?? 0) + 1
-    seen.set(step.characterId, occurrence)
+    const isChar = step.warpType === WarpType.CHARACTER
+    const characterId = isChar ? step.characterId : null
+    const lightConeId = isChar ? null : step.lightConeId
+
+    const name = characterId != null
+      ? metadata.characters[characterId]?.name
+      : lightConeId != null
+        ? metadata.lightCones[lightConeId]?.name
+        : null
+    if (name == null) return '—'
+
+    // Keyed by banner + id so duplicate counting never crosses the two catalogs.
+    const key = `${step.warpType}:${characterId ?? lightConeId}`
+    const occurrence = (seen.get(key) ?? 0) + 1
+    seen.set(key, occurrence)
     return occurrence > 1 ? `${name} #${occurrence}` : name
   })
 }

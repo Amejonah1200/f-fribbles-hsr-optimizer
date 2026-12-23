@@ -1,6 +1,7 @@
 import {
   characterDistribution,
   empiricalCharacterDistribution,
+  empiricalLightConeDistribution,
 } from 'lib/tabs/tabWarp/warpRates'
 import {
   type WarpSimInput,
@@ -20,8 +21,13 @@ const SEED = 12345
 // warps sums are exact. Tests about the 50/50 itself pass 0.5625 explicitly.
 const ALWAYS_WIN = 1
 
+// Banner indices into WarpSimInput.banners (0 = character, 1 = light cone).
+const CHAR_BANNER = 0
+const LC_BANNER = 1
+
 // A PMF with all mass on a single pull number: the 5★ position X is deterministic (X = index + 1),
-// so only the 50/50 draws vary. Index 89 (X = 90) is the hard pity.
+// so only the 50/50 draws vary. Index 89 (X = 90) is the character hard pity; index 79 of an
+// 80-long pmf (X = 80) is the light cone hard pity.
 function pmfAt(index: number, length: number = 90): number[] {
   const pmf = Array.from({ length }, () => 0)
   pmf[index] = 1
@@ -29,24 +35,51 @@ function pmfAt(index: number, length: number = 90): number[] {
 }
 
 function pullStep(patch: Partial<Extract<WarpSimStep, { kind: 'pull' }>> = {}): WarpSimStep {
-  return { kind: 'pull', required: true, maxPulls: null, active: true, ...patch }
+  return { kind: 'pull', banner: CHAR_BANNER, required: true, maxPulls: null, active: true, ...patch }
 }
 
 function incomeStep(warps: number): WarpSimStep {
   return { kind: 'income', warps }
 }
 
-function simulate(overrides: Partial<WarpSimInput> = {}): WarpSimOutput {
+// Convenience wrapper: top-level options configure the character banner (banner 0); `lc`
+// configures the light cone banner (banner 1).
+type SimOptions = {
+  warps?: number,
+  pity?: number,
+  guaranteed?: boolean,
+  pmf?: number[],
+  fiftyFifty?: number,
+  steps?: WarpSimStep[],
+  runs?: number,
+  lc?: { pity?: number, guaranteed?: boolean, pmf?: number[], fiftyFifty?: number },
+}
+
+function simulate(options: SimOptions = {}): WarpSimOutput {
+  const {
+    warps = 1000,
+    pity = 0,
+    guaranteed = false,
+    pmf = pmfAt(89),
+    fiftyFifty = ALWAYS_WIN,
+    steps = [],
+    runs = 1000,
+    lc,
+  } = options
   return simulateWarpPlan({
-    warps: 1000,
-    pity: 0,
-    guaranteed: false,
-    steps: [],
-    runs: 1000,
-    pmf: pmfAt(89),
-    fiftyFifty: ALWAYS_WIN,
+    warps,
+    banners: [
+      { pmf, fiftyFifty, pity, guaranteed },
+      {
+        pmf: lc?.pmf ?? pmfAt(79, 80),
+        fiftyFifty: lc?.fiftyFifty ?? ALWAYS_WIN,
+        pity: lc?.pity ?? 0,
+        guaranteed: lc?.guaranteed ?? false,
+      },
+    ],
+    steps,
+    runs,
     seed: SEED,
-    ...overrides,
   })
 }
 
@@ -54,12 +87,12 @@ describe('simulateWarpPlan', () => {
   test('is deterministic: the same input and seed produce identical output', () => {
     const input: WarpSimInput = {
       warps: 500,
-      pity: 30,
-      guaranteed: true,
+      banners: [
+        { pmf: characterDistribution, fiftyFifty: 0.5625, pity: 30, guaranteed: true },
+        { pmf: empiricalLightConeDistribution, fiftyFifty: 0.78125, pity: 0, guaranteed: false },
+      ],
       steps: [pullStep(), incomeStep(100), pullStep({ required: false, maxPulls: 40 })],
       runs: 2000,
-      pmf: characterDistribution,
-      fiftyFifty: 0.5625,
       seed: SEED,
     }
     expect(simulateWarpPlan(input)).toEqual(simulateWarpPlan(input))
@@ -205,12 +238,12 @@ describe('simulateWarpPlan', () => {
   test('a huge budget obtains every must-get step with probability ~1', () => {
     const out = simulateWarpPlan({
       warps: 100_000,
-      pity: 0,
-      guaranteed: false,
+      banners: [
+        { pmf: characterDistribution, fiftyFifty: 0.5625, pity: 0, guaranteed: false },
+        { pmf: empiricalLightConeDistribution, fiftyFifty: 0.78125, pity: 0, guaranteed: false },
+      ],
       steps: [pullStep(), pullStep(), pullStep()],
       runs: 5000,
-      pmf: characterDistribution,
-      fiftyFifty: 0.5625,
       seed: SEED,
     })
     expect(out.allCount / out.runs).toBeGreaterThan(0.999)
@@ -218,8 +251,70 @@ describe('simulateWarpPlan', () => {
   })
 })
 
-describe('empiricalCharacterDistribution', () => {
-  test('is a normalized PMF over pulls 1-90 peaking at pull 77', () => {
+describe('light cone banners', () => {
+  test('light cone steps pull from their own banner distribution', () => {
+    // The LC banner's 5★ always lands on pull 80 (index 79 of an 80-long pmf): a fresh step costs
+    // 80 pulls, not the character banner's 90.
+    const out = simulate({ steps: [pullStep({ banner: LC_BANNER })], lc: { pmf: pmfAt(79, 80) } })
+    expect(out.stepWarpsSum).toEqual([80 * 1000])
+  })
+
+  test('banners have independent pity: character pulls do not advance light cone pity', () => {
+    // Char step at pity 89 costs 1; the LC step still starts fresh (its own pity is untouched by
+    // the character 5★), so it costs the full 80.
+    const out = simulate({
+      pity: 89,
+      steps: [pullStep(), pullStep({ banner: LC_BANNER })],
+      lc: { pmf: pmfAt(79, 80) },
+    })
+    expect(out.stepWarpsSum).toEqual([1 * 1000, 80 * 1000])
+  })
+
+  test('a character 50/50 loss does not skip the next optional light cone step', () => {
+    // The optional char step loses its 50/50 (rate 0) and gains the CHARACTER guarantee. The
+    // following optional LC step must still be attempted — if guarantees leaked across banners it
+    // would be skipped (and never obtained).
+    const out = simulate({
+      pity: 89,
+      fiftyFifty: 0,
+      steps: [pullStep({ required: false }), pullStep({ banner: LC_BANNER, required: false })],
+      lc: { pmf: pmfAt(0, 80), fiftyFifty: ALWAYS_WIN },
+    })
+    expect(out.stepAcquired).toEqual([0, 1000])
+  })
+
+  test('an optional light cone step is skipped while the light cone guarantee is active', () => {
+    // Mirror of the character-banner rule, on the LC banner: the optional step saves the LC
+    // guarantee, and the must-get LC step then obtains with a single pull (pity 79 -> cost 1).
+    const out = simulate({
+      steps: [pullStep({ banner: LC_BANNER, required: false }), pullStep({ banner: LC_BANNER })],
+      lc: { pity: 79, guaranteed: true, pmf: pmfAt(79, 80), fiftyFifty: 0.78125 },
+    })
+    expect(out.stepAcquired).toEqual([0, 1000])
+    expect(out.stepWarpsSum).toEqual([0, 1 * 1000])
+    expect(out.allCount).toBe(0) // The optional step was never obtained.
+    expect(out.requiredCount).toBe(1000)
+  })
+
+  test('each banner rolls its own 50/50 rate', () => {
+    // PMF concentrated on pull 1, so every 5★ costs exactly 1 pull. A must-get run spends 1 (win)
+    // or 2 (loss, then guaranteed win): average = 2 - w. Char w = 0.5625 -> 1.4375; LC w = 0.78125
+    // -> 1.21875.
+    const runs = 20000
+    const charOut = simulate({ pity: 0, fiftyFifty: 0.5625, runs, pmf: pmfAt(0), steps: [pullStep()] })
+    const lcOut = simulate({ runs, steps: [pullStep({ banner: LC_BANNER })], lc: { pmf: pmfAt(0, 80), fiftyFifty: 0.78125 } })
+
+    const charAvg = charOut.stepWarpsSum[0] / runs
+    const lcAvg = lcOut.stepWarpsSum[0] / runs
+    expect(charAvg).toBeGreaterThan(1.4)
+    expect(charAvg).toBeLessThan(1.48)
+    expect(lcAvg).toBeGreaterThan(1.18)
+    expect(lcAvg).toBeLessThan(1.26)
+  })
+})
+
+describe('empirical distributions', () => {
+  test('character PMF is normalized over pulls 1-90 peaking at pull 77', () => {
     expect(empiricalCharacterDistribution).toHaveLength(90)
     const total = empiricalCharacterDistribution.reduce((sum, p) => sum + p, 0)
     expect(total).toBeCloseTo(1, 9)
@@ -228,6 +323,18 @@ describe('empiricalCharacterDistribution', () => {
     for (let i = 1; i < empiricalCharacterDistribution.length; i++) {
       if (empiricalCharacterDistribution[i] > empiricalCharacterDistribution[peak]) peak = i
     }
-    expect(peak).toBe(76) // Pull 77 — the soft-pity peak in the raw PULL_NUM_STATS counts.
+    expect(peak).toBe(76) // Pull 77 — the soft-pity peak in the API-2049 raw counts.
+  })
+
+  test('light cone PMF is normalized over pulls 1-80 peaking at pull 69', () => {
+    expect(empiricalLightConeDistribution).toHaveLength(80)
+    const total = empiricalLightConeDistribution.reduce((sum, p) => sum + p, 0)
+    expect(total).toBeCloseTo(1, 9)
+
+    let peak = 0
+    for (let i = 1; i < empiricalLightConeDistribution.length; i++) {
+      if (empiricalLightConeDistribution[i] > empiricalLightConeDistribution[peak]) peak = i
+    }
+    expect(peak).toBe(68) // Pull 69 — the soft-pity peak in the API-3049 raw counts.
   })
 })

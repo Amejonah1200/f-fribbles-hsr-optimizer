@@ -24,6 +24,7 @@ import {
   type WarpTarget,
   WarpTargetKind,
   type WarpTargetResult,
+  WarpType,
 } from 'lib/tabs/tabWarp/warpCalculatorTypes'
 import {
   createSkinTarget,
@@ -806,11 +807,25 @@ describe('Advanced mode normalization', () => {
       ],
     })
     expect(result.advancedSteps).toEqual([
-      { kind: AdvancedStepKind.PULL, id: 'a', characterId: null, maxPulls: null, required: true },
-      { kind: AdvancedStepKind.PULL, id: 'b', characterId: null, maxPulls: null, required: true },
-      { kind: AdvancedStepKind.PULL, id: 'c', characterId: null, maxPulls: null, required: true },
-      { kind: AdvancedStepKind.PULL, id: 'd', characterId: null, maxPulls: 90, required: false },
-      { kind: AdvancedStepKind.PULL, id: 'e', characterId: null, maxPulls: null, required: true },
+      { kind: AdvancedStepKind.PULL, id: 'a', warpType: WarpType.CHARACTER, characterId: null, lightConeId: null, maxPulls: null, required: true },
+      { kind: AdvancedStepKind.PULL, id: 'b', warpType: WarpType.CHARACTER, characterId: null, lightConeId: null, maxPulls: null, required: true },
+      { kind: AdvancedStepKind.PULL, id: 'c', warpType: WarpType.CHARACTER, characterId: null, lightConeId: null, maxPulls: null, required: true },
+      { kind: AdvancedStepKind.PULL, id: 'd', warpType: WarpType.CHARACTER, characterId: null, lightConeId: null, maxPulls: 90, required: false },
+      { kind: AdvancedStepKind.PULL, id: 'e', warpType: WarpType.CHARACTER, characterId: null, lightConeId: null, maxPulls: null, required: true },
+    ])
+  })
+
+  test('light cone steps keep the light cone target and drop the character one', () => {
+    const result = normalizeWarpRequest({
+      advancedSteps: [
+        { kind: AdvancedStepKind.PULL, id: 'a', warpType: WarpType.LIGHTCONE, characterId: '1308', lightConeId: '21001', maxPulls: 80 },
+        { kind: AdvancedStepKind.PULL, id: 'b', warpType: 'bogus', lightConeId: 42 },
+      ],
+    })
+    expect(result.advancedSteps).toEqual([
+      { kind: AdvancedStepKind.PULL, id: 'a', warpType: WarpType.LIGHTCONE, characterId: null, lightConeId: '21001', maxPulls: 80, required: true },
+      // Unknown warpType falls back to the character banner; its non-string lightConeId is dropped.
+      { kind: AdvancedStepKind.PULL, id: 'b', warpType: WarpType.CHARACTER, characterId: null, lightConeId: null, maxPulls: null, required: true },
     ])
   })
 

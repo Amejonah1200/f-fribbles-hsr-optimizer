@@ -78,31 +78,33 @@ Advanced Mode plans several banner steps in order using Monte Carlo simulation. 
 
 The plan is a flat, ordered list of steps. Drag a step's handle to reorder it.
 
-- **Pull step** — target a character.
+- **Pull step** — target a character **or** a light cone. Use the row's Character / Light Cone
+  toggle to switch (switching clears the chosen target).
   - *Max pulls* (optional): stop trying after this many pulls. Leave empty for no limit.
-  - *Required*: ✓ keeps trying through lost 50/50s until the character is obtained. ✗ (optional) gives up after one loss — warps already spent still count.
+  - *Required*: ✓ keeps trying through lost 50/50s until the target is obtained. ✗ (optional) gives up after one loss — warps already spent still count.
 - **Income step** — adds warps partway through the plan (e.g. income from a future patch). The label is free text; the warp amount is added to your remaining balance when the step is reached.
 
 ### Simulation rules
 
 - Your pity counter and guarantee carry across steps, and reset / get gained after each 5★ as on the real banner.
-- 5★ rate-up chance is 56.25% — the real character banner rate, not a flat 50%.
-- Optional steps are skipped entirely when you already hold a guarantee (the guarantee is kept for later steps).
+- Character and light cone banners are **independent**: each tracks its own pity counter and guarantee (from the settings panel), and pulling one never affects the other.
+- Rate-up chance is 56.25% on the character banner and 78.125% on the light cone banner — the real rates, not a flat 50%.
+- Optional steps are skipped entirely when you already hold a guarantee on that banner (the guarantee is kept for later steps).
 - Running out of warps or hitting a step's max pulls fails that step; the plan continues with the remaining steps (pity is kept).
-- Pull steps without a chosen character are skipped.
+- Pull steps without a chosen target are skipped.
 
 ### Runs & distribution
 
 - *Runs*: how many plans are simulated (default 100,000, max 1,000,000). More runs give smoother results.
-- *Distribution*: the 5★ pull distribution used.
-  - **Empirical** (default): real player pull data.
-  - **Calculated**: theoretical distribution from the pity formula (0.6% base, soft pity from 73, hard pity at 90).
+- *Distribution*: the 5★ pull distributions used.
+  - **Empirical** (default): real player pull data (characters and light cones separately).
+  - **Calculated**: theoretical distributions from the pity formula (character: 0.6% base, soft pity from 73, hard pity at 90; light cone: hard pity at 80).
 
 Results are deterministic: the same plan and settings always produce the same numbers.
 
 ### Advanced results
 
-- One row per pull step: the chance of obtaining that character within the step's rules, and the average warps spent on runs where it was obtained.
+- One row per pull step: the chance of obtaining that target (character or light cone) within the step's rules, and the average warps spent on runs where it was obtained.
 - **All steps obtained**: the chance of obtaining every pull step, and the average total warps spent.
 - **Required steps only**: the chance of obtaining every *required* pull step (optional steps may be skipped or abandoned), and the average total warps spent.
 

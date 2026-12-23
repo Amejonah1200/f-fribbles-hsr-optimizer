@@ -152,10 +152,17 @@ function normalizeAdvancedSteps(raw: unknown): AdvancedStep[] {
     }
 
     if (step.kind === AdvancedStepKind.PULL) {
+      // Saved plans from before light cone support predate warpType; they default to the character banner.
+      const warpType = step.warpType === WarpType.LIGHTCONE ? WarpType.LIGHTCONE : WarpType.CHARACTER
+      const characterId = typeof step.characterId === 'string' ? step.characterId as CharacterId : null
+      const lightConeId = typeof step.lightConeId === 'string' ? step.lightConeId as LightConeId : null
       steps.push({
         kind: AdvancedStepKind.PULL,
         id,
-        characterId: typeof step.characterId === 'string' ? step.characterId as CharacterId : null,
+        warpType,
+        // Exactly one target survives: the one matching the banner type.
+        characterId: warpType === WarpType.CHARACTER ? characterId : null,
+        lightConeId: warpType === WarpType.LIGHTCONE ? lightConeId : null,
         maxPulls: normalizeMaxPulls(step.maxPulls),
         required: typeof step.required === 'boolean' ? step.required : true,
       })

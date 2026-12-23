@@ -1,36 +1,44 @@
 /*
 Monte Carlo core for the Warp Planner's Advanced mode: seeded simulation of an ordered plan of
-income / pull steps against the character banner.
+income / pull steps against the character and light cone banners.
 
 Kept dependency-free on purpose (runs inside the shared worker pool and is unit-testable on the
-main thread): the pull distribution (pmf) and the 50/50 rate are inputs, so light cone banners can
-be added later by passing their own arrays.
+main thread): each banner's pull distribution (pmf) and 50/50 rate are inputs.
 
 Semantics (see docs/dev/warp-planner-advanced-mode.md):
-- Pity / guaranteed carry across steps; pity resets after ANY 5★.
+- The banners are mechanically independent: each tracks its own pity / guaranteed state, and both
+  carry across the steps of that banner (pity resets after ANY 5★ on it).
 - 5★ sampling is conditioned on X > pity; the step spends X - pity pulls (hard pity falls out:
   pity 89 -> next 5★ costs exactly 1).
-- Optional steps are skipped entirely while a guarantee is active (the guarantee is saved);
-  on a lost 50/50 they are abandoned (warps spent, guarantee gained for later steps).
+- Optional steps are skipped entirely while their banner's guarantee is active (the guarantee is
+  saved); on a lost 50/50 they are abandoned (warps spent, guarantee gained for later steps).
 - Must-get steps pull through 50/50 losses until obtained.
 - maxPulls caps the pulls made per step; only the pulls actually made are spent.
 - Balance is clamped at 0 (no debt); broke steps are skipped, never free-obtained.
 */
 
+export type WarpSimBanner = {
+  // Pull distribution of a fresh banner, index 0 = pull 1.
+  pmf: number[],
+  // Probability of winning the 50/50 on this banner (character: 0.5625, light cone: 0.78125).
+  fiftyFifty: number,
+  // Starting pity counter (pulls already made without a 5★ on this banner).
+  pity: number,
+  // Starting guaranteed state on this banner.
+  guaranteed: boolean,
+}
+
+// Pull steps name their banner by index into WarpSimInput.banners (0 = character, 1 = light cone).
 export type WarpSimStep =
   | { kind: 'income', warps: number }
-  | { kind: 'pull', required: boolean, maxPulls: number | null, active: boolean }
+  | { kind: 'pull', banner: number, required: boolean, maxPulls: number | null, active: boolean }
 
 export type WarpSimInput = {
   warps: number,
-  pity: number,
-  guaranteed: boolean,
+  // One entry per banner; the banners are mechanically independent (separate pity / guarantees).
+  banners: WarpSimBanner[],
   steps: WarpSimStep[],
   runs: number,
-  // Pull distribution of a fresh banner, index 0 = pull 1.
-  pmf: number[],
-  // Probability of winning the 50/50 (character banner: 0.5625).
-  fiftyFifty: number,
   seed: number,
 }
 
@@ -95,8 +103,12 @@ function samplePullsToFiveStar(rng: () => number, pmf: number[], cumulative: num
 }
 
 export function simulateWarpPlan(input: WarpSimInput): WarpSimOutput {
-  const { warps, steps, runs, pmf, fiftyFifty, seed } = input
-  const cumulative = buildCumulative(pmf)
+  const { warps, steps, runs, banners, seed } = input
+
+  const cumulatives = banners.map((banner) => buildCumulative(banner.pmf))
+  // Hard cap per banner. During a run pity always stays below the last index (a 5★ must land by
+  // the hard cap, and pity only advances up to a sampled X).
+  const maxPities = banners.map((banner) => Math.max(0, banner.pmf.length - 1))
 
   const stepAcquired: number[] = []
   const stepWarpsSum: number[] = []
@@ -112,20 +124,16 @@ export function simulateWarpPlan(input: WarpSimInput): WarpSimOutput {
   let requiredCount = 0
   let requiredWarpsSum = 0
 
-  // Clamp the starting pity into the distribution; during a run pity always stays below the last
-  // index (a 5★ must land by the hard cap, and pity only advances up to a sampled X).
-  const maxPity = Math.max(0, pmf.length - 1)
-  const startingPity = Math.min(Math.max(0, Math.floor(input.pity)), maxPity)
-
   let streamSeed = seed >>> 0
 
   for (let run = 0; run < runs; run++) {
     streamSeed = (streamSeed + 0x9E3779B9) >>> 0
     const rng = createRng(streamSeed)
 
-    let pity = startingPity
+    // Clamp each banner's starting pity into its distribution.
+    const pities = banners.map((banner, index) => Math.min(Math.max(0, Math.floor(banner.pity)), maxPities[index]))
+    const guarantees = banners.map((banner) => banner.guaranteed)
     let balance = Math.max(0, Math.floor(warps))
-    let guaranteed = input.guaranteed
     let allObtained = true
     let requiredObtained = true
     let runWarps = 0
@@ -139,37 +147,38 @@ export function simulateWarpPlan(input: WarpSimInput): WarpSimOutput {
 
       let obtained = false
 
-      // Skipped: no character chosen, optional step while a guarantee is active (saved for later),
-      // or broke. Skipped steps are never obtained (no free obtains).
-      const canAttempt = step.active && balance > 0 && (step.required || !guaranteed)
+      const banner = banners[step.banner]
+      // Skipped: no target chosen, optional step while this banner's guarantee is active (the
+      // guarantee is saved for later), or broke. Skipped steps are never obtained (no free obtains).
+      const canAttempt = banner != null && step.active && balance > 0 && (step.required || !guarantees[step.banner])
 
-      if (canAttempt) {
+      if (canAttempt && banner) {
         let pullsMade = 0
         let capRemaining = step.maxPulls == null ? Infinity : step.maxPulls
 
         for (;;) {
           if (capRemaining <= 0 || balance <= 0) break
 
-          const cost = samplePullsToFiveStar(rng, pmf, cumulative, pity)
+          const cost = samplePullsToFiveStar(rng, banner.pmf, cumulatives[step.banner], pities[step.banner])
           const spent = Math.min(cost, capRemaining, balance)
           balance -= spent
           pullsMade += spent
-          pity += spent
+          pities[step.banner] += spent
 
           // Cap or balance ran out before the 5★ landed; pity already advanced.
           if (spent < cost) break
 
           // 5★ arrived — pity resets after any 5★, including a lost 50/50.
-          pity = 0
+          pities[step.banner] = 0
 
-          if (guaranteed || rng() < fiftyFifty) {
-            guaranteed = false
+          if (guarantees[step.banner] || rng() < banner.fiftyFifty) {
+            guarantees[step.banner] = false
             obtained = true
             break
           }
 
-          // Lost the 50/50: standard 5★, guarantee gained for later steps.
-          guaranteed = true
+          // Lost the 50/50: standard 5★, guarantee gained for later steps on this banner.
+          guarantees[step.banner] = true
           if (!step.required) break // Optional step: abandon; the warps for the loss are spent.
           // Must-get: loop again — the next 5★ is guaranteed.
         }

@@ -4,10 +4,12 @@ import {
   type AdvancedIncomeStep,
   type AdvancedPullStep,
   type AdvancedStep,
+  WarpType,
   type WarpRequest,
 } from 'lib/tabs/tabWarp/warpCalculatorTypes'
 import { uuid } from 'lib/utils/miscUtils'
 import type { CharacterId } from 'types/character'
+import type { LightConeId } from 'types/lightCone'
 
 // --- Single gateway: every mutation goes through here ---
 
@@ -17,13 +19,18 @@ function setSteps(form: UseFormReturnType<WarpRequest>, steps: AdvancedStep[]) {
 
 // --- Mutations ---
 
-// A new pull step starts required with no cap; the character is chosen before the step is added
-// (null is kept for saved plans whose character selection was lost — the sim skips those steps).
-export function addPullStep(form: UseFormReturnType<WarpRequest>, characterId: CharacterId | null) {
+// A new pull step starts required with no cap; the target is chosen before the step is added
+// (null is kept for saved plans whose target selection was lost — the sim skips those steps).
+// Exactly one target field is set, matching the banner type.
+export function addPullStep(form: UseFormReturnType<WarpRequest>, warpType: WarpType.CHARACTER, characterId: CharacterId | null): void
+export function addPullStep(form: UseFormReturnType<WarpRequest>, warpType: WarpType.LIGHTCONE, lightConeId: LightConeId | null): void
+export function addPullStep(form: UseFormReturnType<WarpRequest>, warpType: WarpType, targetId: string | null) {
   const step: AdvancedPullStep = {
     kind: AdvancedStepKind.PULL,
     id: uuid(),
-    characterId,
+    warpType,
+    characterId: warpType === WarpType.CHARACTER ? targetId as CharacterId | null : null,
+    lightConeId: warpType === WarpType.LIGHTCONE ? targetId as LightConeId | null : null,
     maxPulls: null,
     required: true,
   }
@@ -65,10 +72,25 @@ export function updateIncomeStep(form: UseFormReturnType<WarpRequest>, index: nu
   setSteps(form, steps)
 }
 
-export function updatePullStep(form: UseFormReturnType<WarpRequest>, index: number, patch: Partial<Pick<AdvancedPullStep, 'characterId' | 'maxPulls' | 'required'>>) {
+export function updatePullStep(form: UseFormReturnType<WarpRequest>, index: number, patch: Partial<Pick<AdvancedPullStep, 'characterId' | 'lightConeId' | 'maxPulls' | 'required'>>) {
   const steps = form.getValues().advancedSteps.map((step, stepIndex) => {
     if (stepIndex !== index || step.kind !== AdvancedStepKind.PULL) return step
     return { ...step, ...patch }
   })
   setSteps(form, steps)
+}
+
+// Switches a pull step between banners. The banners are mechanically independent, so the previous
+// target does not carry over: the step ends up with no target chosen until the user picks one.
+export function switchPullStepBanner(form: UseFormReturnType<WarpRequest>, index: number, warpType: WarpType) {
+  const steps = form.getValues().advancedSteps
+  const step = steps[index]
+  // No-op for income steps or steps already on the requested banner — keeping the array identity
+  // stable avoids re-dispatching an unchanged simulation.
+  if (step == null || step.kind !== AdvancedStepKind.PULL || step.warpType === warpType) return
+
+  setSteps(form, steps.map((candidate, stepIndex) => {
+    if (stepIndex !== index || candidate.kind !== AdvancedStepKind.PULL) return candidate
+    return { ...candidate, warpType, characterId: null, lightConeId: null }
+  }))
 }

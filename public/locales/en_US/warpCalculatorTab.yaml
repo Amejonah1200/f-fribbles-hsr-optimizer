@@ -65,7 +65,8 @@ SectionTitles:
   AddLightCone: Add light cone
   AddCharacterAndSignature: Add character and signature
   Advanced: Advanced
-  AddPullStep: Add pull step
+  AddCharacterStep: Add character step
+  AddLightConeStep: Add light cone step
   AddIncomeStep: Add income step
   Runs: Runs
   Distribution: Distribution
@@ -82,7 +83,7 @@ ColumnTitles:
   Goal: Goal
   Chance: "Success chance with {{ticketCount}} <1/>"
   Average: "Average # of <1/> required"
-  AdvancedCharacter: Character
+  AdvancedTarget: Target
   AdvancedChance: Chance
   AdvancedAverage: Average
 TargetLabel: '$t(common:EidolonNShort, {"eidolon": {{eidolon}}}) $t(common:SuperimpositionNShort, {"superimposition": {{superimposition}}})'

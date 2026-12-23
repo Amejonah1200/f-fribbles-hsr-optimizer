@@ -1,4 +1,4 @@
-import type { WarpSimOutput, WarpSimStep } from 'lib/tabs/tabWarp/warpSimulation'
+import type { WarpSimBanner, WarpSimOutput, WarpSimStep } from 'lib/tabs/tabWarp/warpSimulation'
 import {
   type BaseWorkerInput,
   workerPool,
@@ -12,14 +12,10 @@ export const WARP_SIM_SEED = 0xC0FFEE
 
 export type WarpSimWorkerInput = {
   warps: number,
-  pity: number,
-  guaranteed: boolean,
+  // One entry per banner (0 = character, 1 = light cone); pull steps reference them by index.
+  banners: WarpSimBanner[],
   steps: WarpSimStep[],
   runs: number,
-  // Pull distribution of a fresh banner, index 0 = pull 1.
-  pmf: number[],
-  // Probability of winning the 50/50 (character banner: 0.5625).
-  fiftyFifty: number,
   seed: number,
   workerType: WorkerType.WARP_SIMULATION,
 }

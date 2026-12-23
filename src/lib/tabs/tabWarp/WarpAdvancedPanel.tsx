@@ -32,11 +32,19 @@ import {
 } from '@tabler/icons-react'
 import { getCharacterConfig } from 'lib/conditionals/resolver/characterConfigRegistry'
 import { Assets } from 'lib/rendering/assets'
+import {
+  computeLcTransform,
+  DEFAULT_LC_IMAGE_OFFSET,
+} from 'lib/rendering/lcImageTransform'
 import { getGameMetadata } from 'lib/state/gameMetadata'
 import {
   HiddenSelectHost,
   useHiddenSelectTrigger,
 } from 'lib/tabs/tabWarp/HiddenSelectTrigger'
+import {
+  LC_PREVIEW_HEIGHT,
+  LC_PREVIEW_WIDTH,
+} from 'lib/tabs/tabWarp/WarpTargetHeaderCard'
 import {
   ADVANCED_MAX_RUNS,
   AdvancedDistribution,
@@ -45,13 +53,16 @@ import {
   AdvancedStepKind,
   type AdvancedStep,
   isPremiumCharacter,
+  isPremiumLightCone,
   type WarpRequest,
+  WarpType,
 } from 'lib/tabs/tabWarp/warpCalculatorTypes'
 import {
   addIncomeStep,
   addPullStep,
   moveStep,
   removeStep,
+  switchPullStepBanner,
   updateIncomeStep,
   updatePullStep,
 } from 'lib/tabs/tabWarp/warpAdvancedSteps'
@@ -61,7 +72,11 @@ import { WarpAdvancedResults } from 'lib/tabs/tabWarp/WarpAdvancedResults'
 import unifiedClasses from 'lib/tabs/tabWarp/WarpUnifiedTable.module.css'
 import { CharacterSelect } from 'lib/ui/selectors/CharacterSelect'
 import { HeaderText } from 'lib/ui/HeaderText'
-import type { CharacterOptions } from 'lib/ui/selectors/optionGenerator'
+import { LightConeSelect } from 'lib/ui/selectors/LightConeSelect'
+import type {
+  CharacterOptions,
+  LcOptions,
+} from 'lib/ui/selectors/optionGenerator'
 import { showImageOnLoad } from 'lib/utils/frontendUtils'
 import type {
   CSSProperties,
@@ -70,8 +85,10 @@ import type {
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { CharacterId } from 'types/character'
+import type { LightConeId } from 'types/lightCone'
 
 const premiumCharacterFilter = (option: CharacterOptions[CharacterId]) => isPremiumCharacter(option.id)
+const premiumLightConeFilter = (option: LcOptions[LightConeId]) => isPremiumLightCone(option.id)
 
 // Plan editor for Advanced mode: runs/distribution controls, the drag-to-reorder step list, and
 // the simulated results below. The simulation itself is dispatched by useAdvancedWarpSimulation
@@ -83,7 +100,8 @@ export function WarpAdvancedPanel(props: {
   const { form, simulation } = props
   const { t } = useTranslation('warpCalculatorTab', { keyPrefix: 'SectionTitles' })
   const steps = form.getValues().advancedSteps
-  const addPull = useHiddenSelectTrigger()
+  const addCharacterPull = useHiddenSelectTrigger()
+  const addLightConePull = useHiddenSelectTrigger()
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 1 } }),
@@ -142,8 +160,11 @@ export function WarpAdvancedPanel(props: {
       </DndContext>
 
       <Flex gap={8} py={4}>
-        <Button variant='subtle' size='xs' leftSection={<IconPlus size={14} />} onClick={addPull.open}>
-          {t('AddPullStep') /* Add pull step */}
+        <Button variant='subtle' size='xs' leftSection={<IconPlus size={14} />} onClick={addCharacterPull.open}>
+          {t('AddCharacterStep') /* Add character step */}
+        </Button>
+        <Button variant='subtle' size='xs' leftSection={<IconPlus size={14} />} onClick={addLightConePull.open}>
+          {t('AddLightConeStep') /* Add light cone step */}
         </Button>
         <Button variant='subtle' size='xs' leftSection={<IconPlus size={14} />} onClick={() => addIncomeStep(form)}>
           {t('AddIncomeStep') /* Add income step */}
@@ -151,10 +172,18 @@ export function WarpAdvancedPanel(props: {
         <HiddenSelectHost>
           <CharacterSelect
             value={null}
-            onChange={(characterId) => { if (characterId) addPullStep(form, characterId) }}
-            opened={addPull.opened}
-            onOpenChange={addPull.onOpenChange}
+            onChange={(characterId) => { if (characterId) addPullStep(form, WarpType.CHARACTER, characterId) }}
+            opened={addCharacterPull.opened}
+            onOpenChange={addCharacterPull.onOpenChange}
             optionFilter={premiumCharacterFilter}
+          />
+          <LightConeSelect
+            value={null}
+            onChange={(lightConeId) => { if (lightConeId) addPullStep(form, WarpType.LIGHTCONE, lightConeId) }}
+            opened={addLightConePull.opened}
+            onOpenChange={addLightConePull.onOpenChange}
+            optionFilter={premiumLightConeFilter}
+            clearable={false}
           />
         </HiddenSelectHost>
       </Flex>
@@ -213,9 +242,16 @@ function PullStepRow(props: RowProps & { step: AdvancedPullStep }) {
   const { t } = useTranslation('warpCalculatorTab', { keyPrefix: 'SectionTitles' })
   const select = useHiddenSelectTrigger()
 
+  const isChar = step.warpType === WarpType.CHARACTER
   const characterId = step.characterId
-  const name = characterId ? getGameMetadata().characters[characterId]?.name : null
+  const lightConeId = step.lightConeId
+  const name = isChar
+    ? (characterId ? getGameMetadata().characters[characterId]?.name : null)
+    : (lightConeId ? getGameMetadata().lightCones[lightConeId]?.name : null)
   const portraitOffset = characterId ? getCharacterConfig(characterId)?.display.gridPortraitOffset : undefined
+  const lcTransform = lightConeId
+    ? computeLcTransform(getGameMetadata().lightCones[lightConeId]?.imageOffset ?? DEFAULT_LC_IMAGE_OFFSET, LC_PREVIEW_WIDTH, LC_PREVIEW_HEIGHT)
+    : null
 
   return (
     <div className={classes.stepRow}>
@@ -229,13 +265,35 @@ function PullStepRow(props: RowProps & { step: AdvancedPullStep }) {
           style={portraitOffset ? { marginTop: -(portraitOffset * 0.5) } : undefined}
         />
       )}
+      {lightConeId && lcTransform && (
+        <div className={unifiedClasses.previewImageLcWrap} style={{ width: LC_PREVIEW_WIDTH, height: LC_PREVIEW_HEIGHT }}>
+          <img
+            src={Assets.getLightConePortraitById(lightConeId)}
+            className={unifiedClasses.previewImageLc}
+            draggable={false}
+            decoding='async'
+            onLoad={showImageOnLoad}
+            style={{ transform: `translateY(${lcTransform.dy}px) scale(${lcTransform.scale})` }}
+          />
+        </div>
+      )}
 
       <div ref={dragHandleRef} className={unifiedClasses.dragHandle} {...dragHandleProps}>
         <IconGripVertical size={14} />
       </div>
 
-      <div className={classes.characterCell} onClick={select.open}>
-        <span className={classes.characterName}>{name ?? '—'}</span>
+      <SegmentedControl
+        size='xs'
+        data={[
+          { label: t('Character') /* Character */, value: String(WarpType.CHARACTER) },
+          { label: t('LightCone') /* Light Cone */, value: String(WarpType.LIGHTCONE) },
+        ]}
+        value={String(step.warpType)}
+        onChange={(val) => switchPullStepBanner(form, index, Number(val) as WarpType)}
+      />
+
+      <div className={classes.targetCell} onClick={select.open}>
+        <span className={classes.targetName}>{name ?? '—'}</span>
       </div>
 
       <div className={classes.rowControls}>
@@ -269,13 +327,25 @@ function PullStepRow(props: RowProps & { step: AdvancedPullStep }) {
       </div>
 
       <HiddenSelectHost>
-        <CharacterSelect
-          value={characterId}
-          onChange={(selectedId) => updatePullStep(form, index, { characterId: selectedId ?? null })}
-          opened={select.opened}
-          onOpenChange={select.onOpenChange}
-          optionFilter={premiumCharacterFilter}
-        />
+        {isChar
+          ? (
+            <CharacterSelect
+              value={characterId}
+              onChange={(selectedId) => updatePullStep(form, index, { characterId: selectedId ?? null })}
+              opened={select.opened}
+              onOpenChange={select.onOpenChange}
+              optionFilter={premiumCharacterFilter}
+            />
+          )
+          : (
+            <LightConeSelect
+              value={lightConeId}
+              onChange={(selectedId) => updatePullStep(form, index, { lightConeId: selectedId ?? null })}
+              opened={select.opened}
+              onOpenChange={select.onOpenChange}
+              optionFilter={premiumLightConeFilter}
+            />
+          )}
       </HiddenSelectHost>
     </div>
   )
