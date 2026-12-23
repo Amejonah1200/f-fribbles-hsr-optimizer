@@ -341,22 +341,25 @@ test('normalizeWarpRequest fills defaults for missing or empty input', () => {
 
 test('normalizeWarpRequest reads empty counters as account mode and keeps typed ones', () => {
   // Empty — null, undefined, or a cleared NumberInput's "" — means "take the account's value";
-  // a typed number (even 0) is the user's own and survives the round trip
+  // a typed number (even 0) is the user's own and survives the round trip. A saved plan from
+  // before the starlight split has no starlightCount and reads as empty (account mode) too
   const empty = normalizeWarpRequest({
     jades: '',
     passes: '',
+    starlightCount: '',
     pityCharacter: '',
     pityLightCone: undefined,
   })
-  expect(empty).toMatchObject({ jades: null, passes: null, pityCharacter: null, pityLightCone: null })
+  expect(empty).toMatchObject({ jades: null, passes: null, starlightCount: null, pityCharacter: null, pityLightCone: null })
+  expect(normalizeWarpRequest({}).starlightCount).toBeNull()
 
-  const typed = normalizeWarpRequest({ jades: 8000, passes: 12, pityCharacter: 62, pityLightCone: 0 })
-  expect(typed).toMatchObject({ jades: 8000, passes: 12, pityCharacter: 62, pityLightCone: 0 })
+  const typed = normalizeWarpRequest({ jades: 8000, passes: 12, starlightCount: 1200, pityCharacter: 62, pityLightCone: 0 })
+  expect(typed).toMatchObject({ jades: 8000, passes: 12, starlightCount: 1200, pityCharacter: 62, pityLightCone: 0 })
 })
 
 test('normalizeWarpRequest floors fractional counters to whole numbers', () => {
-  const result = normalizeWarpRequest({ jades: 8000.7, passes: 12.9, pityCharacter: 62.5, pityLightCone: -3.2 })
-  expect(result).toMatchObject({ jades: 8000, passes: 12, pityCharacter: 62, pityLightCone: 0 })
+  const result = normalizeWarpRequest({ jades: 8000.7, passes: 12.9, starlightCount: 1200.9, pityCharacter: 62.5, pityLightCone: -3.2 })
+  expect(result).toMatchObject({ jades: 8000, passes: 12, starlightCount: 1200, pityCharacter: 62, pityLightCone: 0 })
 })
 
 test('normalizeWarpRequest keeps known income ids and drops unknown ones', () => {

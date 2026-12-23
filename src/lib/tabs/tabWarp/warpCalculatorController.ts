@@ -123,6 +123,9 @@ export function normalizeWarpRequest(raw: unknown): WarpRequest {
 
   return {
     passes: normalizeCount(source.passes),
+    // A saved plan from before the starlight split has no starlightCount; undefined reads as
+    // empty (account mode) like any other missing counter
+    starlightCount: normalizeCount(source.starlightCount),
     jades: normalizeCount(source.jades),
     income,
     targets,
@@ -389,6 +392,9 @@ export function enrichWarpRequest(originalRequest: WarpRequest): EnrichedWarpReq
     ...originalRequest,
     jades: Math.max(0, Number(originalRequest.jades) || 0),
     passes: Number(originalRequest.passes) || 0,
+    // The plan's pass budget already carries the starlight conversion (resolveAccountValues
+    // combines tickets + floor(starlight / 20)); this is the resolved raw starlight itself
+    starlightCount: Math.max(0, Number(originalRequest.starlightCount) || 0),
     pityCharacter: Math.max(0, Number(originalRequest.pityCharacter) || 0),
     pityLightCone: Math.max(0, Number(originalRequest.pityLightCone) || 0),
   } satisfies WarpRequest

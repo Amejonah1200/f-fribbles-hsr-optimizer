@@ -1,7 +1,7 @@
 # Warp Planner — account sync (design spec)
 
-Status: **implemented** (pity + guarantee + jades + passes) — all design decisions confirmed with
-the requester (2026-12-23).
+Status: **implemented** (pity + guarantee + jades + passes + starlight) — all design decisions
+confirmed with the requester (2026-12-23).
 
 ---
 
@@ -20,7 +20,9 @@ it. This applies to:
 - `pityCharacter` / `pityLightCone` — pulls since the account's last 5★ on each banner
 - `guaranteedCharacter` / `guaranteedLightCone` — the 50/50 state behind each pity counter
 - `jades` — Stellar Jade + Oneiric Shards
-- `passes` — Pass tickets + Undying Starlight converted at 20 per pass
+- `passes` — Pass tickets on hand
+- `starlightCount` — raw Undying Starlight on hand; the plan converts it to passes at 20:1 and adds
+  it to the pass budget
 
 Everything is gated behind the existing **Import tab → "warp resources" toggle**
 (`ingestWarpResources`); turning it off clears the account snapshot (placeholders fall back to `0`
@@ -40,6 +42,10 @@ and the Guaranteed controls become editable again).
 | 6 | Disconnect behavior | The snapshot **persists** across a scanner disconnect (the store resets, the planner keeps the last known values); only the toggle clears it |
 | 7 | Failure mode | Best-effort: a failed/unreachable summary read is silent and keeps the last snapshot (or empty state) |
 | 8 | Form writes | The sync hook **never writes into the form** — resolution happens at plan time (`resolveAccountValues`), so typed numbers are untouchable |
+| 9 | Passes / starlight split | The budget input is two boxes: **Passes** (tickets) and **Starlight** (raw Undying Starlight). The plan converts starlight at 20:1 (`STARLIGHT_PER_PASS`) when it resolves the budget — the engine only ever sees one combined `passes` number, so the summary equation, the skin path, and the advanced sim need no changes |
+| 10 | Label clash | The refund-rate dropdown (None/Low/Avg/High) is labelled **Starlight refund**; the numeric box takes the clean **Starlight** label |
+| 11 | Settings grid | Five resource fields in a two-column grid: **Additional resources** spans both columns so the grid has no empty cell |
+| 12 | Results separator | Shows the budget the way the inputs do: jades + **Pass tickets** + **raw starlight** (+ additional income) (+ refund starlight) = warps. The ticket portion comes from `passBudgetTickets`, the inverse of the resolver's composition; the starlight term hides at 0, like additional income |
 
 ---
 
@@ -57,15 +63,15 @@ left `null` rather than guessed. `uid` = `lastScanData?.metadata?.uid ?? selecte
 - `ResetPity { amount, set_guarantee }` — the counter the batch's 5★ left it at, plus the
   guarantee state that 5★ set
 
-### Jades & passes (scanner store)
+### Jades, passes & starlight (scanner store)
 
 Read live from `useScannerState` (set by the initial scan, kept current by the scanner's
 `UpdateGachaFunds` / `UpdateMaterials` events):
 
 - `jades = gachaFunds.stellar_jade + gachaFunds.oneric_shards`
-- `passes = materials['102'].count + floor(materials['252'].count / 20)` — Pass tickets plus
-  Undying Starlight at 20 starlight per pass, the same conversion the archiver's
-  `warps_in_hand` uses (material ids 102 / 252 are the scanner's bag keys).
+- `passes = materials['102'].count` — the Pass tickets on hand (`accountWarpPasses`)
+- `starlightCount = materials['252'].count` — raw Undying Starlight (`accountStarlight`); material
+  ids 102 / 252 are the scanner's bag keys
 
 Funds arrive with — or after — the initial scan that fills the material bag, so funds being present
 means the bag is too.
@@ -76,15 +82,19 @@ means the bag is too.
 
 - `resolveAccountValues(values, account)` (in `warpAccountPity.ts`) merges the form values with the
   account snapshot at plan time: every `null` field takes the account's, everything else passes
-  through. The result is spread over the form values **before** `calculateWarps` /
-  `enrichWarpRequest`, so the engine only ever sees concrete numbers.
+  through. Each budget field resolves on its own — typed tickets with empty starlight still take
+  the account's starlight. The returned `passes` is the combined budget: resolved tickets plus
+  `floor(resolved starlight / STARLIGHT_PER_PASS)`. The result is spread over the form values
+  **before** `calculateWarps` / `enrichWarpRequest`, so the engine only ever sees concrete numbers.
 - `normalizeWarpRequest` (save/load) reads a saved counter with `normalizeCount`: `null`, garbage,
   and `""` all read as **empty** (account mode survives a round trip instead of degrading to a
-  typed zero); a finite number is floored and clamped at 0.
+  typed zero); a finite number is floored and clamped at 0. A saved plan from before the
+  starlight split has no `starlightCount` and reads as empty (account mode). Its old combined
+  `passes` number loads as tickets — retype it once if the plan should match the old total.
 
 ### Whole numbers only
 
-Jades, passes, and both pity counters are integer resources. The number fields set
+Jades, passes, starlight, and both pity counters are integer resources. The number fields set
 `allowDecimal={false}` so a decimal can't be typed, and both normalization paths (`emptyToNull` on
 change and `normalizeCount` on load) floor a fractional value as a backstop — a stray `1.5` (e.g.
 from an old save) loads as `1` rather than carrying a decimal into the plan.
@@ -102,11 +112,11 @@ this, an empty box showed the correct placeholder while the plan used 0.
 ## 5. File map
 
 - `src/lib/tabs/tabWarp/warpAccountPity.ts` — pure helpers: `parseAccountSummary`,
-  `applyGachaResultPity`, `accountWarpPasses`, `resolveAccountValues`; the `AccountWarpSnapshot`
-  type.
+  `applyGachaResultPity`, `accountWarpPasses`, `accountStarlight`, `resolveAccountValues`,
+  `STARLIGHT_PER_PASS`; the `AccountWarpSnapshot` type.
 - `src/lib/tabs/tabWarp/useWarpScannerSync.ts` — the sync hook: summary fetch + debounced refetch,
-  `GachaResult` / `PullsConfirmed` handling, scanner-store subscription for jades/passes; returns
-  the `AccountWarpSnapshot`.
+  `GachaResult` / `PullsConfirmed` handling, scanner-store subscription for jades/passes/starlight;
+  returns the `AccountWarpSnapshot`.
 - `src/lib/tabs/tabWarp/WarpCalculatorTab.tsx` — spreads `resolveAccountValues(values, account)`
   over the form values before calculating.
 - `src/lib/tabs/tabWarp/WarpSettingsPanel.tsx` — account-value placeholders, Guaranteed locking,

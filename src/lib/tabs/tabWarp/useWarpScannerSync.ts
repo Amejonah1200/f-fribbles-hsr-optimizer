@@ -3,6 +3,7 @@ import {
   useScannerState,
 } from 'lib/tabs/tabImport/ScannerWebsocketClient'
 import {
+  accountStarlight,
   accountWarpPasses,
   type AccountWarpPity,
   type AccountWarpSnapshot,
@@ -46,15 +47,16 @@ function accountTarget(): { baseUrl: string, uid: number } | null {
 }
 
 // Mirrors live scanner state into the account snapshot the warp planner falls back to: the pity from
-// the archiver's summary (plus live GachaResult events), and the jades/passes from the scanner's live
-// funds and materials. The returned snapshot is what empty boxes resolve against — none of it is ever
-// written into the form, so a number the user typed is never overwritten.
+// the archiver's summary (plus live GachaResult events), and the jades, passes, and starlight from
+// the scanner's live funds and materials. The returned snapshot is what empty boxes resolve against
+// — none of it is ever written into the form, so a number the user typed is never overwritten.
 export function useWarpScannerSync(): AccountWarpSnapshot {
   const [accountPity, setAccountPity] = useState(EMPTY_ACCOUNT_WARP_PITY)
   // The account's currency, held so it survives a disconnect (like pity) and clears only when warp
   // resource importing is turned off; the scanner store itself resets on disconnect.
   const [accountJades, setAccountJades] = useState<number | null>(null)
   const [accountPasses, setAccountPasses] = useState<number | null>(null)
+  const [accountStarlightCount, setAccountStarlightCount] = useState<number | null>(null)
 
   const connected = useScannerState((s) => s.connected)
   const ingest = useScannerState((s) => s.ingest)
@@ -79,19 +81,21 @@ export function useWarpScannerSync(): AccountWarpSnapshot {
     }
   }, [baseUrl, uid])
 
-  // Snapshot the account's jades and passes from the scanner's live funds and materials. The funds
-  // arrive with — or after — the initial scan that fills the material bag, so funds being present
-  // means the bag is too; with no funds read yet, or after a disconnect resets the store, the last
-  // snapshot stays put.
+  // Snapshot the account's jades, passes, and starlight from the scanner's live funds and materials.
+  // The funds arrive with — or after — the initial scan that fills the material bag, so funds being
+  // present means the bag is too; with no funds read yet, or after a disconnect resets the store,
+  // the last snapshot stays put.
   useEffect(() => {
     if (!ingestWarpResources) {
       setAccountJades(null)
       setAccountPasses(null)
+      setAccountStarlightCount(null)
       return
     }
     if (gachaFunds == null) return
     setAccountJades(gachaFunds.stellar_jade + gachaFunds.oneric_shards)
     setAccountPasses(accountWarpPasses(materials))
+    setAccountStarlightCount(accountStarlight(materials))
   }, [ingestWarpResources, gachaFunds, materials])
 
   // Turning warp resource importing off also turns the account fallback off
@@ -127,5 +131,5 @@ export function useWarpScannerSync(): AccountWarpSnapshot {
     }
   }, [refetchAfterPulls])
 
-  return { ...accountPity, jades: accountJades, passes: accountPasses }
+  return { ...accountPity, jades: accountJades, passes: accountPasses, starlightCount: accountStarlightCount }
 }

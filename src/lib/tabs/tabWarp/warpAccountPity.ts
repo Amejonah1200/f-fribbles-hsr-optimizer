@@ -2,9 +2,10 @@ import type { V4ParserMaterial } from 'lib/importer/kelzFormatParser'
 import type { WarpRequest } from 'lib/tabs/tabWarp/warpCalculatorTypes'
 
 // The account's warp standing the planner falls back to: the pity each banner type stands at (as the
-// archiver's GET /accounts/{uid}/summary reports it) plus the account's jades and passes (read live
-// from the scanner's funds and materials). The planner uses it whenever a box is left empty — a
-// typed number is always the user's own. See docs/dev/warp-planner-account-pity.md.
+// archiver's GET /accounts/{uid}/summary reports it) plus the account's jades, Pass tickets, and
+// Undying Starlight (read live from the scanner's funds and materials). The planner uses it whenever
+// a box is left empty — a typed number is always the user's own. See
+// docs/dev/warp-planner-account-pity.md.
 
 /** One banner type's pity, as the archiver's summary reports it */
 export type AccountBannerPity = {
@@ -20,11 +21,14 @@ export type AccountWarpPity = {
 }
 
 /** What the planner resolves empty boxes against: the account's banner pity plus its warp currency.
- * Pity comes from the archiver's summary and live GachaResult events; jades and passes come from the
- * scanner's live funds and materials. */
+ * Pity comes from the archiver's summary and live GachaResult events; jades, Pass tickets, and
+ * Undying Starlight come from the scanner's live funds and materials. */
 export type AccountWarpSnapshot = AccountWarpPity & {
   jades: number | null,
+  /** Pass tickets on hand (material 102) */
   passes: number | null,
+  /** Raw Undying Starlight on hand (material 252), converted to passes at STARLIGHT_PER_PASS */
+  starlightCount: number | null,
 }
 
 /** No account read yet — or none connected */
@@ -82,27 +86,44 @@ export function applyGachaResultPity(
   return { ...snapshot, [slot]: next }
 }
 
-/** The account's warp passes: the Pass tickets on hand plus the Undying Starlight converted at 20
- * starlight per pass — the same conversion the archiver's warps_in_hand uses. Material ids 102 (Pass)
- * and 252 (Undying Starlight) are the scanner's material bag keys. */
+/** How much Undying Starlight makes one Pass — the exchange rate the archiver's warps_in_hand uses */
+export const STARLIGHT_PER_PASS = 20
+
+/** The account's Pass tickets on hand (material 102 — the scanner's material bag key) */
 export function accountWarpPasses(materials: Record<string, V4ParserMaterial>): number {
-  const specialPasses = materials['102']?.count ?? 0
-  const undyingStarlight = materials['252']?.count ?? 0
-  return specialPasses + Math.floor(undyingStarlight / 20)
+  return materials['102']?.count ?? 0
+}
+
+/** The account's raw Undying Starlight on hand (material 252), unconverted */
+export function accountStarlight(materials: Record<string, V4ParserMaterial>): number {
+  return materials['252']?.count ?? 0
 }
 
 /** The values the planner actually starts from: every empty (null) field takes the account's state,
  * and a typed number is the user's own and wins. Each banner resolves on its own — the guarantee
- * follows its banner's pity box, so an empty box means the account decides both */
+ * follows its banner's pity box, so an empty box means the account decides both. The returned
+ * `passes` is the plan's whole pass budget: the resolved tickets plus the resolved starlight
+ * converted at 20:1 — the engine only ever sees one combined number */
 export function resolveAccountValues(
-  values: Pick<WarpRequest, 'pityCharacter' | 'guaranteedCharacter' | 'pityLightCone' | 'guaranteedLightCone' | 'jades' | 'passes'>,
+  values: Pick<WarpRequest, 'pityCharacter' | 'guaranteedCharacter' | 'pityLightCone' | 'guaranteedLightCone' | 'jades' | 'passes' | 'starlightCount'>,
   account: AccountWarpSnapshot,
-): { jades: number, passes: number, pityCharacter: number, guaranteedCharacter: boolean, pityLightCone: number, guaranteedLightCone: boolean } {
+): {
+  jades: number,
+  passes: number,
+  starlightCount: number,
+  pityCharacter: number,
+  guaranteedCharacter: boolean,
+  pityLightCone: number,
+  guaranteedLightCone: boolean,
+} {
   const characterPity = values.pityCharacter
   const lightConePity = values.pityLightCone
+  const passes = values.passes ?? account.passes ?? 0
+  const starlightCount = values.starlightCount ?? account.starlightCount ?? 0
   return {
     jades: values.jades ?? account.jades ?? 0,
-    passes: values.passes ?? account.passes ?? 0,
+    passes: passes + Math.floor(starlightCount / STARLIGHT_PER_PASS),
+    starlightCount,
     pityCharacter: characterPity ?? account.character?.pity ?? 0,
     guaranteedCharacter: characterPity == null
       ? (account.character?.guaranteed ?? values.guaranteedCharacter)
@@ -112,4 +133,12 @@ export function resolveAccountValues(
       ? (account.lightCone?.guaranteed ?? values.guaranteedLightCone)
       : values.guaranteedLightCone,
   }
+}
+
+/** The inverse of resolveAccountValues' pass budget: the engine's combined passes split back into
+ * their ticket portion. The resolver always composes passes as tickets + floor(starlight /
+ * STARLIGHT_PER_PASS), so this recovers the tickets exactly; the max(0, …) guard only matters for a
+ * request that never went through the resolver */
+export function passBudgetTickets(passes: number, starlightCount: number): number {
+  return Math.max(0, passes - Math.floor(starlightCount / STARLIGHT_PER_PASS))
 }

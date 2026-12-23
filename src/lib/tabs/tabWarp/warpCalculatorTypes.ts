@@ -116,10 +116,13 @@ export const StarlightMultiplier: Record<StarlightRefund, number> = {
 }
 
 export type WarpRequest = {
-  // An empty (null) budget means "start from the account's jades/passes", read live from the
-  // scanner's funds and materials; a typed number is the user's own and the scanner never
-  // overwrites it. Same account-mode contract as the pity counters below.
+  // An empty (null) budget means "start from the account's jades/passes/starlight", read live from
+  // the scanner's funds and materials; a typed number is the user's own and the scanner never
+  // overwrites it. Same account-mode contract as the pity counters below. `passes` holds the Pass
+  // tickets on hand; `starlightCount` holds the raw Undying Starlight, which the planner converts
+  // to passes at 20:1 when it resolves the plan's starting budget.
   passes: number | null,
+  starlightCount: number | null,
   jades: number | null,
   income: string[],
   targets: PlannerTarget[],
@@ -193,9 +196,10 @@ export type EnrichedWarpRequest = {
   totalJade: number,
   // Enrichment runs on the planner's resolved values: empty (account-mode) budgets and pity have
   // already been resolved into concrete numbers by then, so the enriched request always carries
-  // numbers here.
+  // numbers here. `passes` is the resolved Pass tickets plus the starlight converted at 20:1.
   jades: number,
   passes: number,
+  starlightCount: number,
   pityCharacter: number,
   guaranteedCharacter: boolean,
   pityLightCone: number,
@@ -223,6 +227,7 @@ export const DEFAULT_WARP_TARGET: WarpTarget = {
 
 export const DEFAULT_WARP_REQUEST: WarpRequest = {
   passes: null,
+  starlightCount: null,
   jades: null,
   income: [],
   targets: [],

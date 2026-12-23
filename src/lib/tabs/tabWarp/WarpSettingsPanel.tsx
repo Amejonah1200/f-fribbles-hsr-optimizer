@@ -55,9 +55,16 @@ export function WarpSettingsPanel({ form, account }: { form: UseFormReturnType<W
         <div className={classes.settingsGrid}>
           <ResourceNumberField label={t('Jades') /* Jades */} icon={Assets.getJade()} field='jades' accountValue={account.jades} form={form} />
           <ResourceNumberField label={t('Passes') /* Passes */} icon={Assets.getPass()} field='passes' accountValue={account.passes} form={form} />
+          <ResourceNumberField
+            label={t('Starlight') /* Starlight */}
+            icon={Assets.getStarlight()}
+            field='starlightCount'
+            accountValue={account.starlightCount}
+            form={form}
+          />
 
           <Flex direction='column' gap={HEADER_LABEL_GAP}>
-            <HeaderText>{t('Starlight') /* Starlight */}</HeaderText>
+            <HeaderText>{t('StarlightRefund') /* Starlight refund */}</HeaderText>
             <Select
               leftSection={resourceIcon(Assets.getStarlight())}
               leftSectionWidth={34}
@@ -72,7 +79,7 @@ export function WarpSettingsPanel({ form, account }: { form: UseFormReturnType<W
             />
           </Flex>
 
-          <Flex direction='column' gap={HEADER_LABEL_GAP} style={{ overflow: 'hidden' }}>
+          <Flex direction='column' gap={HEADER_LABEL_GAP} style={{ overflow: 'hidden', gridColumn: 'span 2' }}>
             <HeaderText>{t('AdditionalResources') /* Additional resources */}</HeaderText>
             <MultiSelectPills
               placeholder={tCommon('None')}
@@ -154,7 +161,7 @@ function emptyToNull(value: number | string): number | null {
 function ResourceNumberField(props: {
   label: string,
   icon: string,
-  field: 'jades' | 'passes',
+  field: 'jades' | 'passes' | 'starlightCount',
   accountValue: number | null,
   form: UseFormReturnType<WarpRequest>,
 }) {

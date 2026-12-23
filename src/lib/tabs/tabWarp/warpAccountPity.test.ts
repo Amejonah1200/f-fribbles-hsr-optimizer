@@ -1,10 +1,12 @@
 import {
+  accountStarlight,
   accountWarpPasses,
   type AccountWarpPity,
   type AccountWarpSnapshot,
   applyGachaResultPity,
   EMPTY_ACCOUNT_WARP_PITY,
   parseAccountSummary,
+  passBudgetTickets,
   resolveAccountValues,
 } from 'lib/tabs/tabWarp/warpAccountPity'
 import {
@@ -13,9 +15,9 @@ import {
   test,
 } from 'vitest'
 
-/** A snapshot with the given banner pity; jades/passes default to unread (null) */
+/** A snapshot with the given banner pity; jades/passes/starlight default to unread (null) */
 function accountSnapshot(overrides: Partial<AccountWarpSnapshot> = {}): AccountWarpSnapshot {
-  return { ...EMPTY_ACCOUNT_WARP_PITY, jades: null, passes: null, ...overrides }
+  return { ...EMPTY_ACCOUNT_WARP_PITY, jades: null, passes: null, starlightCount: null, ...overrides }
 }
 
 /** A planner request with every field the resolver looks at filled in with typed values */
@@ -26,6 +28,7 @@ function typedValues(): {
   guaranteedLightCone: boolean,
   jades: number | null,
   passes: number | null,
+  starlightCount: number | null,
 } {
   return {
     pityCharacter: 0,
@@ -34,6 +37,7 @@ function typedValues(): {
     guaranteedLightCone: false,
     jades: 0,
     passes: 0,
+    starlightCount: 0,
   }
 }
 
@@ -161,16 +165,18 @@ describe('applyGachaResultPity', () => {
 })
 
 describe('resolveAccountValues', () => {
+  // The account holds 7 Pass tickets and 41 Undying Starlight — worth 7 + floor(41/20) = 9 passes
   const account: AccountWarpSnapshot = {
     character: { pity: 8, guaranteed: true },
     lightCone: null,
     jades: 12345,
     passes: 7,
+    starlightCount: 41,
   }
 
   test('an empty pity box takes the account state, guarantee included', () => {
     expect(resolveAccountValues(
-      { pityCharacter: null, guaranteedCharacter: false, pityLightCone: null, guaranteedLightCone: false, jades: null, passes: null },
+      { pityCharacter: null, guaranteedCharacter: false, pityLightCone: null, guaranteedLightCone: false, jades: null, passes: null, starlightCount: null },
       account,
     )).toEqual({
       pityCharacter: 8,
@@ -178,13 +184,14 @@ describe('resolveAccountValues', () => {
       pityLightCone: 0,
       guaranteedLightCone: false,
       jades: 12345,
-      passes: 7,
+      passes: 9,
+      starlightCount: 41,
     })
   })
 
   test('with no account, an empty box falls back to the field’s own guarantee and zero pity', () => {
     expect(resolveAccountValues(
-      { pityCharacter: null, guaranteedCharacter: true, pityLightCone: null, guaranteedLightCone: false, jades: null, passes: null },
+      { pityCharacter: null, guaranteedCharacter: true, pityLightCone: null, guaranteedLightCone: false, jades: null, passes: null, starlightCount: null },
       accountSnapshot(),
     )).toEqual({
       pityCharacter: 0,
@@ -193,12 +200,13 @@ describe('resolveAccountValues', () => {
       guaranteedLightCone: false,
       jades: 0,
       passes: 0,
+      starlightCount: 0,
     })
   })
 
   test('a typed number wins over the account, on its own banner', () => {
     expect(resolveAccountValues(
-      { pityCharacter: 50, guaranteedCharacter: false, pityLightCone: null, guaranteedLightCone: false, jades: null, passes: null },
+      { pityCharacter: 50, guaranteedCharacter: false, pityLightCone: null, guaranteedLightCone: false, jades: null, passes: null, starlightCount: null },
       account,
     )).toEqual({
       pityCharacter: 50,
@@ -206,14 +214,15 @@ describe('resolveAccountValues', () => {
       pityLightCone: 0,
       guaranteedLightCone: false,
       jades: 12345,
-      passes: 7,
+      passes: 9,
+      starlightCount: 41,
     })
   })
 
   test('each banner resolves independently', () => {
     // Character typed, light cone empty with no account data for it
     expect(resolveAccountValues(
-      { pityCharacter: 12, guaranteedCharacter: true, pityLightCone: null, guaranteedLightCone: true, jades: null, passes: null },
+      { pityCharacter: 12, guaranteedCharacter: true, pityLightCone: null, guaranteedLightCone: true, jades: null, passes: null, starlightCount: null },
       account,
     )).toEqual({
       pityCharacter: 12,
@@ -221,45 +230,77 @@ describe('resolveAccountValues', () => {
       pityLightCone: 0,
       guaranteedLightCone: true,
       jades: 12345,
-      passes: 7,
+      passes: 9,
+      starlightCount: 41,
     })
   })
 
-  test('an empty budget takes the account’s jades and passes', () => {
+  test('an empty budget takes the account’s jades, passes, and starlight', () => {
     expect(resolveAccountValues(
-      { ...typedValues(), jades: null, passes: null },
+      { ...typedValues(), jades: null, passes: null, starlightCount: null },
       account,
-    )).toMatchObject({ jades: 12345, passes: 7 })
+    )).toMatchObject({ jades: 12345, passes: 9, starlightCount: 41 })
   })
 
   test('a typed budget wins over the account', () => {
     expect(resolveAccountValues(
-      { ...typedValues(), jades: 500, passes: 3 },
+      { ...typedValues(), jades: 500, passes: 3, starlightCount: 0 },
       account,
-    )).toMatchObject({ jades: 500, passes: 3 })
+    )).toMatchObject({ jades: 500, passes: 3, starlightCount: 0 })
+  })
+
+  test('the pass budget is the tickets plus the starlight converted at 20 per pass', () => {
+    expect(resolveAccountValues(
+      { ...typedValues(), passes: 3, starlightCount: 39 },
+      account,
+    )).toMatchObject({ passes: 4, starlightCount: 39 })
+  })
+
+  test('an empty starlight box takes the account’s starlight even with typed tickets', () => {
+    expect(resolveAccountValues(
+      { ...typedValues(), passes: 3, starlightCount: null },
+      account,
+    )).toMatchObject({ passes: 5, starlightCount: 41 })
   })
 
   test('with no account, an empty budget falls back to zero', () => {
     expect(resolveAccountValues(
-      { ...typedValues(), jades: null, passes: null },
+      { ...typedValues(), jades: null, passes: null, starlightCount: null },
       accountSnapshot(),
-    )).toMatchObject({ jades: 0, passes: 0 })
+    )).toMatchObject({ jades: 0, passes: 0, starlightCount: 0 })
   })
 })
 
-describe('accountWarpPasses', () => {
+describe('passBudgetTickets', () => {
+  test('splits the engine’s combined budget back into its ticket portion', () => {
+    // resolveAccountValues composes 7 tickets + floor(41/20) starlight into 9 passes
+    expect(passBudgetTickets(9, 41)).toBe(7)
+    expect(passBudgetTickets(4, 39)).toBe(3)
+    expect(passBudgetTickets(0, 0)).toBe(0)
+  })
+
+  test('a request that never went through the resolver never goes negative', () => {
+    expect(passBudgetTickets(0, 100)).toBe(0)
+  })
+})
+
+describe('accountWarpPasses and accountStarlight', () => {
   function material(id: string, count: number) {
     return { id, name: id, count }
   }
 
-  test('Pass tickets count as passes; Undying Starlight converts at 20 per pass', () => {
-    expect(accountWarpPasses({
-      '102': material('102', 5),
-      '252': material('252', 41),
-    })).toBe(5 + Math.floor(41 / 20))
+  const materials = { '102': material('102', 5), '252': material('252', 41) }
+
+  test('accountWarpPasses reads the Pass tickets only', () => {
+    expect(accountWarpPasses(materials)).toBe(5)
+  })
+
+  test('accountStarlight reads the raw Undying Starlight, unconverted', () => {
+    expect(accountStarlight(materials)).toBe(41)
   })
 
   test('missing materials count as none', () => {
     expect(accountWarpPasses({})).toBe(0)
+    expect(accountStarlight({})).toBe(0)
   })
 })

@@ -40,7 +40,7 @@ import classes from 'lib/tabs/tabWarp/WarpCalculatorTab.module.css'
 import { NewFeatureKey } from 'lib/constants/newFeatures'
 import { markFeatureSeen, useIsNewFeature } from 'lib/stores/newFeatureStore'
 import { useWarpScannerSync } from 'lib/tabs/tabWarp/useWarpScannerSync'
-import { resolveAccountValues } from 'lib/tabs/tabWarp/warpAccountPity'
+import { passBudgetTickets, resolveAccountValues } from 'lib/tabs/tabWarp/warpAccountPity'
 import { WarpSettingsPanel } from 'lib/tabs/tabWarp/WarpSettingsPanel'
 import { WarpUnifiedTable } from 'lib/tabs/tabWarp/WarpUnifiedTable'
 import { PassIcon, SkinDrawRows, WarpMilestoneRows, WarpTableHeader } from 'lib/tabs/tabWarp/WarpMilestoneTable'
@@ -361,6 +361,9 @@ function QuickResultsTable(props: {
 
 function WarpSummary(props: { enriched: EnrichedWarpRequest }) {
   const { enriched } = props
+  // The engine's pass budget is tickets plus starlight converted at 20:1; the separator shows the
+  // two inputs the way the settings do — the tickets, then the raw starlight behind the rest
+  const ticketPasses = passBudgetTickets(enriched.passes, enriched.starlightCount)
 
   return (
     <Divider
@@ -370,8 +373,15 @@ function WarpSummary(props: { enriched: EnrichedWarpRequest }) {
           {localeNumberComma(enriched.totalJade)}
           <img style={{ height: 16 }} src={Assets.getJade()}/>
           <span>+</span>
-          {localeNumberComma(enriched.passes)}
+          {localeNumberComma(ticketPasses)}
           <PassIcon/>
+          {enriched.starlightCount > 0 && (
+            <>
+              <span>+</span>
+              {localeNumberComma(enriched.starlightCount)}
+              <img style={{ height: 16 }} src={Assets.getStarlight()}/>
+            </>
+          )}
           {enriched.additionalPasses > 0 && (
             <>
               <span>+</span>
