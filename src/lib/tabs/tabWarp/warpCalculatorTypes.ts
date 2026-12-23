@@ -116,17 +116,23 @@ export const StarlightMultiplier: Record<StarlightRefund, number> = {
 }
 
 export type WarpRequest = {
-  passes: number,
-  jades: number,
+  // An empty (null) budget means "start from the account's jades/passes", read live from the
+  // scanner's funds and materials; a typed number is the user's own and the scanner never
+  // overwrites it. Same account-mode contract as the pity counters below.
+  passes: number | null,
+  jades: number | null,
   income: string[],
   targets: PlannerTarget[],
   simpleSkinGoal: SkinGoal | null,
   plannerMode: PlannerMode,
   strategy: WarpStrategy,
   starlight: StarlightRefund,
-  pityCharacter: number,
+  // An empty (null) pity counter means "start from the account's pity", read from the archiver's
+  // summary; a typed number is the user's own and the scanner never overwrites it. The guarantee
+  // only takes effect on its own while the pity box holds a number, or when no account is connected.
+  pityCharacter: number | null,
   guaranteedCharacter: boolean,
-  pityLightCone: number,
+  pityLightCone: number | null,
   guaranteedLightCone: boolean,
   // Advanced mode keeps its own plan, independent from Multi's targets.
   advancedSteps: AdvancedStep[],
@@ -185,6 +191,15 @@ export type EnrichedWarpRequest = {
   totalPasses: number,
   additionalPasses: number,
   totalJade: number,
+  // Enrichment runs on the planner's resolved values: empty (account-mode) budgets and pity have
+  // already been resolved into concrete numbers by then, so the enriched request always carries
+  // numbers here.
+  jades: number,
+  passes: number,
+  pityCharacter: number,
+  guaranteedCharacter: boolean,
+  pityLightCone: number,
+  guaranteedLightCone: boolean,
 } & WarpRequest
 
 export type WarpIncomeDefinition = {
@@ -207,17 +222,17 @@ export const DEFAULT_WARP_TARGET: WarpTarget = {
 }
 
 export const DEFAULT_WARP_REQUEST: WarpRequest = {
-  passes: 0,
-  jades: 0,
+  passes: null,
+  jades: null,
   income: [],
   targets: [],
   simpleSkinGoal: null,
   plannerMode: PlannerMode.SIMPLE,
   strategy: WarpStrategy.E0,
   starlight: StarlightRefund.REFUND_AVG,
-  pityCharacter: 0,
+  pityCharacter: null,
   guaranteedCharacter: false,
-  pityLightCone: 0,
+  pityLightCone: null,
   guaranteedLightCone: false,
   advancedSteps: [],
   advancedRuns: ADVANCED_DEFAULT_RUNS,

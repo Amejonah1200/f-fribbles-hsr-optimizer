@@ -41,22 +41,9 @@ import {
   HiddenSelectHost,
   useHiddenSelectTrigger,
 } from 'lib/tabs/tabWarp/HiddenSelectTrigger'
-import {
-  LC_PREVIEW_HEIGHT,
-  LC_PREVIEW_WIDTH,
-} from 'lib/tabs/tabWarp/WarpTargetHeaderCard'
-import {
-  ADVANCED_MAX_RUNS,
-  AdvancedDistribution,
-  type AdvancedIncomeStep,
-  type AdvancedPullStep,
-  AdvancedStepKind,
-  type AdvancedStep,
-  isPremiumCharacter,
-  isPremiumLightCone,
-  type WarpRequest,
-  WarpType,
-} from 'lib/tabs/tabWarp/warpCalculatorTypes'
+import classes from 'lib/tabs/tabWarp/WarpAdvancedPanel.module.css'
+import type { AdvancedSimulation } from 'lib/tabs/tabWarp/WarpAdvancedResults'
+import { WarpAdvancedResults } from 'lib/tabs/tabWarp/WarpAdvancedResults'
 import {
   addIncomeStep,
   addPullStep,
@@ -66,12 +53,25 @@ import {
   updateIncomeStep,
   updatePullStep,
 } from 'lib/tabs/tabWarp/warpAdvancedSteps'
-import classes from 'lib/tabs/tabWarp/WarpAdvancedPanel.module.css'
-import type { AdvancedSimulation } from 'lib/tabs/tabWarp/WarpAdvancedResults'
-import { WarpAdvancedResults } from 'lib/tabs/tabWarp/WarpAdvancedResults'
+import {
+  ADVANCED_MAX_RUNS,
+  AdvancedDistribution,
+  type AdvancedIncomeStep,
+  type AdvancedPullStep,
+  type AdvancedStep,
+  AdvancedStepKind,
+  isPremiumCharacter,
+  isPremiumLightCone,
+  type WarpRequest,
+  WarpType,
+} from 'lib/tabs/tabWarp/warpCalculatorTypes'
+import {
+  LC_PREVIEW_HEIGHT,
+  LC_PREVIEW_WIDTH,
+} from 'lib/tabs/tabWarp/WarpTargetHeaderCard'
 import unifiedClasses from 'lib/tabs/tabWarp/WarpUnifiedTable.module.css'
-import { CharacterSelect } from 'lib/ui/selectors/CharacterSelect'
 import { HeaderText } from 'lib/ui/HeaderText'
+import { CharacterSelect } from 'lib/ui/selectors/CharacterSelect'
 import { LightConeSelect } from 'lib/ui/selectors/LightConeSelect'
 import type {
   CharacterOptions,
@@ -137,7 +137,9 @@ export function WarpAdvancedPanel(props: {
               { value: AdvancedDistribution.CALCULATED, label: t('DistributionCalculated') /* Calculated */ },
             ]}
             value={form.getValues().advancedDistribution}
-            onChange={(val) => { if (val) form.setFieldValue('advancedDistribution', val as AdvancedDistribution) }}
+            onChange={(val) => {
+              if (val) form.setFieldValue('advancedDistribution', val as AdvancedDistribution)
+            }}
             comboboxProps={{ keepMounted: false, width: 'target' }}
             allowDeselect={false}
           />
@@ -152,9 +154,7 @@ export function WarpAdvancedPanel(props: {
       >
         <SortableContext items={steps.map((step) => step.id)} strategy={verticalListSortingStrategy}>
           <div className={classes.stepList}>
-            {steps.map((step, index) => (
-              <SortableStepRow key={step.id} form={form} step={step} index={index} />
-            ))}
+            {steps.map((step, index) => <SortableStepRow key={step.id} form={form} step={step} index={index} />)}
           </div>
         </SortableContext>
       </DndContext>
@@ -172,14 +172,18 @@ export function WarpAdvancedPanel(props: {
         <HiddenSelectHost>
           <CharacterSelect
             value={null}
-            onChange={(characterId) => { if (characterId) addPullStep(form, WarpType.CHARACTER, characterId) }}
+            onChange={(characterId) => {
+              if (characterId) addPullStep(form, WarpType.CHARACTER, characterId)
+            }}
             opened={addCharacterPull.opened}
             onOpenChange={addCharacterPull.onOpenChange}
             optionFilter={premiumCharacterFilter}
           />
           <LightConeSelect
             value={null}
-            onChange={(lightConeId) => { if (lightConeId) addPullStep(form, WarpType.LIGHTCONE, lightConeId) }}
+            onChange={(lightConeId) => {
+              if (lightConeId) addPullStep(form, WarpType.LIGHTCONE, lightConeId)
+            }}
             opened={addLightConePull.opened}
             onOpenChange={addLightConePull.onOpenChange}
             optionFilter={premiumLightConeFilter}
@@ -262,7 +266,15 @@ function PullStepRow(props: RowProps & { step: AdvancedPullStep }) {
           draggable={false}
           decoding='async'
           onLoad={showImageOnLoad}
-          style={portraitOffset ? { marginTop: -(portraitOffset * 0.5) } : undefined}
+          // The preview class's translateY(-31%) lift is tuned for the 64px-tall Multi target
+          // table cells, where an absolutely positioned image statically sits at the cell's top.
+          // In this flex row an abspos image would instead be statically centered (as the sole
+          // flex item) and the lift would land the artwork's bottom in view — top: 0 anchors it
+          // to the row's top edge so the framing matches the table cells.
+          style={{
+            top: 0,
+            ...(portraitOffset != null ? { marginTop: -(portraitOffset * 0.5) } : undefined),
+          }}
         />
       )}
       {lightConeId && lcTransform && (
@@ -285,8 +297,8 @@ function PullStepRow(props: RowProps & { step: AdvancedPullStep }) {
       <SegmentedControl
         size='xs'
         data={[
-          { label: t('Character') /* Character */, value: String(WarpType.CHARACTER) },
-          { label: t('LightCone') /* Light Cone */, value: String(WarpType.LIGHTCONE) },
+          { label: t('Character'), /* Character */ value: String(WarpType.CHARACTER) },
+          { label: t('LightCone'), /* Light Cone */ value: String(WarpType.LIGHTCONE) },
         ]}
         value={String(step.warpType)}
         onChange={(val) => switchPullStepBanner(form, index, Number(val) as WarpType)}

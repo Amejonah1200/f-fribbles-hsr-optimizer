@@ -339,6 +339,26 @@ test('normalizeWarpRequest fills defaults for missing or empty input', () => {
   expect(normalizeWarpRequest({})).toEqual(DEFAULT_WARP_REQUEST)
 })
 
+test('normalizeWarpRequest reads empty counters as account mode and keeps typed ones', () => {
+  // Empty — null, undefined, or a cleared NumberInput's "" — means "take the account's value";
+  // a typed number (even 0) is the user's own and survives the round trip
+  const empty = normalizeWarpRequest({
+    jades: '',
+    passes: '',
+    pityCharacter: '',
+    pityLightCone: undefined,
+  })
+  expect(empty).toMatchObject({ jades: null, passes: null, pityCharacter: null, pityLightCone: null })
+
+  const typed = normalizeWarpRequest({ jades: 8000, passes: 12, pityCharacter: 62, pityLightCone: 0 })
+  expect(typed).toMatchObject({ jades: 8000, passes: 12, pityCharacter: 62, pityLightCone: 0 })
+})
+
+test('normalizeWarpRequest floors fractional counters to whole numbers', () => {
+  const result = normalizeWarpRequest({ jades: 8000.7, passes: 12.9, pityCharacter: 62.5, pityLightCone: -3.2 })
+  expect(result).toMatchObject({ jades: 8000, passes: 12, pityCharacter: 62, pityLightCone: 0 })
+})
+
 test('normalizeWarpRequest keeps known income ids and drops unknown ones', () => {
   const validId = WarpIncomeOptions[0].id
   const result = normalizeWarpRequest({ income: [validId, 'bogus-income-id'] })

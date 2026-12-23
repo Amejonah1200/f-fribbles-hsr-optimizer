@@ -3,8 +3,8 @@ import {
   ADVANCED_MAX_RUNS,
   ADVANCED_MIN_RUNS,
   AdvancedDistribution,
-  AdvancedStepKind,
   type AdvancedStep,
+  AdvancedStepKind,
   DEFAULT_WARP_REQUEST,
   DEFAULT_WARP_TARGET,
   EidolonLevel,
@@ -85,6 +85,19 @@ interface SavedWarpTarget {
   skin?: Partial<SkinGoal> | null
 }
 
+// A saved counter (pity, jades, passes) is either a number — the user's own — or empty (null),
+// meaning "take the account's value". Garbage reads as empty rather than as a wrong number, so
+// account mode survives a save/load round trip instead of degrading to a typed zero. A cleared
+// NumberInput persists as "", which reads as empty too. Counters are whole numbers, so a
+// fractional value floors instead of carrying a decimal into the plan.
+function normalizeCount(raw: unknown): number | null {
+  if (raw == null) return null
+  if (typeof raw === 'string' && raw.trim() === '') return null
+  const parsed = Number(raw)
+  if (!Number.isFinite(parsed)) return null
+  return Math.max(0, Math.floor(parsed))
+}
+
 export function normalizeWarpRequest(raw: unknown): WarpRequest {
   const source = (raw ?? {}) as SavedWarpRequest
 
@@ -109,17 +122,17 @@ export function normalizeWarpRequest(raw: unknown): WarpRequest {
   }
 
   return {
-    passes: Math.max(0, Number(source.passes) || 0),
-    jades: Math.max(0, Number(source.jades) || 0),
+    passes: normalizeCount(source.passes),
+    jades: normalizeCount(source.jades),
     income,
     targets,
     simpleSkinGoal: normalizeSkinGoal(source.simpleSkinGoal === undefined ? source.simpleSkin : source.simpleSkinGoal),
     plannerMode: source.plannerMode ?? DEFAULT_WARP_REQUEST.plannerMode,
     strategy: source.strategy ?? DEFAULT_WARP_REQUEST.strategy,
     starlight: source.starlight ?? DEFAULT_WARP_REQUEST.starlight,
-    pityCharacter: Math.max(0, Number(source.pityCharacter) || 0),
+    pityCharacter: normalizeCount(source.pityCharacter),
     guaranteedCharacter: source.guaranteedCharacter ?? false,
-    pityLightCone: Math.max(0, Number(source.pityLightCone) || 0),
+    pityLightCone: normalizeCount(source.pityLightCone),
     guaranteedLightCone: source.guaranteedLightCone ?? false,
     advancedSteps: normalizeAdvancedSteps(source.advancedSteps),
     advancedRuns: normalizeAdvancedRuns(source.advancedRuns),
@@ -369,14 +382,16 @@ function calculateSkinMilestones(target: SkinTarget, banner: SkinBanner, request
 }
 
 export function enrichWarpRequest(originalRequest: WarpRequest): EnrichedWarpRequest {
-  const request: WarpRequest = {
+  // The sanitized request carries concrete numbers — an empty (account-mode) pity has been resolved
+  // into one by the planner before it gets here, and a stray null still reads as zero
+  const request = {
     ...DEFAULT_WARP_REQUEST,
     ...originalRequest,
     jades: Math.max(0, Number(originalRequest.jades) || 0),
     passes: Number(originalRequest.passes) || 0,
     pityCharacter: Math.max(0, Number(originalRequest.pityCharacter) || 0),
     pityLightCone: Math.max(0, Number(originalRequest.pityLightCone) || 0),
-  }
+  } satisfies WarpRequest
 
   const selectedIncome = request.income.map(
     (incomeId) => WarpIncomeOptions.find((option) => option.id === incomeId) ?? NONE_WARP_INCOME_OPTION,

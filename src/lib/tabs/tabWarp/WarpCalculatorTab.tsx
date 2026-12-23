@@ -40,6 +40,7 @@ import classes from 'lib/tabs/tabWarp/WarpCalculatorTab.module.css'
 import { NewFeatureKey } from 'lib/constants/newFeatures'
 import { markFeatureSeen, useIsNewFeature } from 'lib/stores/newFeatureStore'
 import { useWarpScannerSync } from 'lib/tabs/tabWarp/useWarpScannerSync'
+import { resolveAccountValues } from 'lib/tabs/tabWarp/warpAccountPity'
 import { WarpSettingsPanel } from 'lib/tabs/tabWarp/WarpSettingsPanel'
 import { WarpUnifiedTable } from 'lib/tabs/tabWarp/WarpUnifiedTable'
 import { PassIcon, SkinDrawRows, WarpMilestoneRows, WarpTableHeader } from 'lib/tabs/tabWarp/WarpMilestoneTable'
@@ -72,7 +73,7 @@ function WarpPlanner() {
     },
   })
 
-  useWarpScannerSync(form)
+  const account = useWarpScannerSync()
 
   const isMultiTargetNew = useIsNewFeature(NewFeatureKey.WARP_MULTI_TARGET)
   const isAdvancedNew = useIsNewFeature(NewFeatureKey.WARP_ADVANCED)
@@ -90,15 +91,19 @@ function WarpPlanner() {
   const isAdvanced = plannerMode === PlannerMode.ADVANCED
   const values = form.getValues()
 
+  // An empty box (jades, passes, or a pity counter) starts the plan from the account's standing; a
+  // typed number is the user's own and passes through untouched.
+  const effectiveValues = { ...values, ...resolveAccountValues(values, account) }
+
   // Advanced mode bypasses the PMF engine: the Monte Carlo worker produces its own results.
   const warpResult = isAdvanced
     ? null
     : calculateWarps(
       plannerMode === PlannerMode.SIMPLE
-        ? createSimpleWarpRequest(values)
-        : values,
+        ? createSimpleWarpRequest(effectiveValues)
+        : effectiveValues,
     )
-  const enriched = warpResult?.request ?? enrichWarpRequest(values)
+  const enriched = warpResult?.request ?? enrichWarpRequest(effectiveValues)
 
   const simulation = useAdvancedWarpSimulation({
     enabled: isAdvanced,
@@ -115,7 +120,7 @@ function WarpPlanner() {
   return (
     <div className={classes.plannerShell}>
       <Paper style={{ width: '100%', padding: 16 }} withBorder>
-        <WarpSettingsPanel form={form}/>
+        <WarpSettingsPanel form={form} account={account}/>
 
         <SegmentedControl
           fullWidth
