@@ -1,4 +1,10 @@
 import {
+  ADVANCED_DEFAULT_RUNS,
+  ADVANCED_MAX_RUNS,
+  ADVANCED_MIN_RUNS,
+  AdvancedDistribution,
+  AdvancedStepKind,
+  type AdvancedStep,
   DEFAULT_WARP_REQUEST,
   DEFAULT_WARP_TARGET,
   EidolonLevel,
@@ -115,7 +121,62 @@ export function normalizeWarpRequest(raw: unknown): WarpRequest {
     guaranteedCharacter: source.guaranteedCharacter ?? false,
     pityLightCone: Math.max(0, Number(source.pityLightCone) || 0),
     guaranteedLightCone: source.guaranteedLightCone ?? false,
+    advancedSteps: normalizeAdvancedSteps(source.advancedSteps),
+    advancedRuns: normalizeAdvancedRuns(source.advancedRuns),
+    advancedDistribution: source.advancedDistribution === AdvancedDistribution.CALCULATED
+      ? AdvancedDistribution.CALCULATED
+      : AdvancedDistribution.EMPIRICAL,
   }
+}
+
+// Advanced mode steps are flat and independent, so normalization only sanitizes each row; steps
+// with an unknown kind are dropped.
+function normalizeAdvancedSteps(raw: unknown): AdvancedStep[] {
+  if (!Array.isArray(raw)) return []
+
+  const steps: AdvancedStep[] = []
+  for (const [index, rawStep] of raw.entries()) {
+    if (rawStep == null || typeof rawStep !== 'object') continue
+
+    const step = rawStep as Record<string, unknown>
+    const id = typeof step.id === 'string' && step.id !== '' ? step.id : `advanced-step-${index + 1}`
+
+    if (step.kind === AdvancedStepKind.INCOME) {
+      steps.push({
+        kind: AdvancedStepKind.INCOME,
+        id,
+        label: typeof step.label === 'string' ? step.label : '',
+        warps: Math.max(0, Math.floor(Number(step.warps) || 0)),
+      })
+      continue
+    }
+
+    if (step.kind === AdvancedStepKind.PULL) {
+      steps.push({
+        kind: AdvancedStepKind.PULL,
+        id,
+        characterId: typeof step.characterId === 'string' ? step.characterId as CharacterId : null,
+        maxPulls: normalizeMaxPulls(step.maxPulls),
+        required: typeof step.required === 'boolean' ? step.required : true,
+      })
+    }
+  }
+
+  return steps
+}
+
+// A pull cap is a positive integer, or null for no cap. Anything else falls back to no cap.
+function normalizeMaxPulls(raw: unknown): number | null {
+  if (raw == null || raw === '') return null
+  const value = Number(raw)
+  if (!Number.isInteger(value) || value < 1) return null
+  return value
+}
+
+function normalizeAdvancedRuns(raw: unknown): number {
+  const value = Math.floor(Number(raw))
+  if (!Number.isFinite(value)) return ADVANCED_DEFAULT_RUNS
+  return Math.min(ADVANCED_MAX_RUNS, Math.max(ADVANCED_MIN_RUNS, value))
 }
 
 // Legacy mixed targets keep their warp goals. Unknown skin banners are dropped.

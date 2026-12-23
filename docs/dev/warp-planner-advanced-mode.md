@@ -245,14 +245,27 @@ Follow the existing `estTbp` worker pattern:
 // in
 { workerType: WorkerType.WARP_SIMULATION,
   warps: number, pity: number, guaranteed: boolean,
-  steps: Array<{ kind: 'income', warps: number } | { kind: 'pull', required: boolean, maxPulls: number | null }>,
-  runs: number, pmf: number[], seed: number }
+  steps: Array<
+    | { kind: 'income', warps: number }
+    | { kind: 'pull', required: boolean, maxPulls: number | null, active: boolean }
+  >,
+  runs: number, pmf: number[], fiftyFifty: number, seed: number }
 
 // out
-{ stepAcquired: number[], stepWarpsSum: number[],   // per pull step (in order)
+{ runs: number,
+  stepAcquired: number[], stepWarpsSum: number[],   // per pull step (in order)
   allCount: number, allWarpsSum: number,
   requiredCount: number, requiredWarpsSum: number }
 ```
+
+Notes (added during implementation):
+
+- `active: false` marks a pull step whose character was never chosen — the sim skips it (not
+  obtained), mirroring §4's null-character rule. The runner derives it from `characterId != null`.
+- `fiftyFifty` is passed in (character banner: `character5050` = 0.5625) so the worker stays pure
+  and a future LC banner can pass its own rate.
+- Per-run seeding: the base seed advances once per run before creating that run's RNG stream, so
+  N-run aggregates are a prefix-stable extension of M > N runs with the same inputs.
 
 **Staleness/perf rules:**
 

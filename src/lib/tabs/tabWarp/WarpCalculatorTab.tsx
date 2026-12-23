@@ -7,13 +7,32 @@ import { SaveState } from 'lib/state/saveState'
 import { SkinBannerButton } from 'lib/tabs/tabWarp/SkinBannerButton'
 import { SkinJadeWarning } from 'lib/tabs/tabWarp/SkinJadeWarning'
 import { useWarpCalculatorStore } from 'lib/tabs/tabWarp/useWarpCalculatorStore'
-import { calculateWarps, createSimpleWarpRequest } from 'lib/tabs/tabWarp/warpCalculatorController'
-import { type EnrichedWarpRequest, PlannerMode, type WarpRequest, WarpStrategy, WarpTargetKind, type WarpTargetResult } from 'lib/tabs/tabWarp/warpCalculatorTypes'
+import { calculateWarps, createSimpleWarpRequest, enrichWarpRequest } from 'lib/tabs/tabWarp/warpCalculatorController'
+import {
+  ADVANCED_DEFAULT_RUNS,
+  ADVANCED_MAX_RUNS,
+  ADVANCED_MIN_RUNS,
+  AdvancedDistribution,
+  AdvancedStepKind,
+  type AdvancedStep,
+  character5050,
+  type EnrichedWarpRequest,
+  PlannerMode,
+  type WarpRequest,
+  WarpStrategy,
+  WarpTargetKind,
+  type WarpTargetResult,
+} from 'lib/tabs/tabWarp/warpCalculatorTypes'
+import { characterDistribution, empiricalCharacterDistribution } from 'lib/tabs/tabWarp/warpRates'
+import type { WarpSimOutput } from 'lib/tabs/tabWarp/warpSimulation'
 import { clampSkinGoal, getSkinBanner, SKIN_BANNERS } from 'lib/tabs/tabWarp/warpSkinBanners'
 import { SkinHeaderRow } from 'lib/tabs/tabWarp/WarpTargetHeaderCard'
+import { WarpAdvancedPanel } from 'lib/tabs/tabWarp/WarpAdvancedPanel'
+import type { AdvancedSimulation } from 'lib/tabs/tabWarp/WarpAdvancedResults'
+import { runWarpSimulation, WARP_SIM_SEED } from 'lib/worker/warpSimWorkerRunner'
 import { ColorizedTitleWithInfo } from 'lib/ui/ColorizedLink'
 import { localeNumberComma } from 'lib/utils/i18nUtils'
-import { useEffect } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import classes from 'lib/tabs/tabWarp/WarpCalculatorTab.module.css'
 import { NewFeatureKey } from 'lib/constants/newFeatures'
@@ -54,19 +73,40 @@ function WarpPlanner() {
   useWarpScannerSync(form)
 
   const isMultiTargetNew = useIsNewFeature(NewFeatureKey.WARP_MULTI_TARGET)
+  const isAdvancedNew = useIsNewFeature(NewFeatureKey.WARP_ADVANCED)
   const plannerMode = form.getValues().plannerMode ?? PlannerMode.MULTI
 
   useEffect(() => {
     if (plannerMode === PlannerMode.MULTI) {
       markFeatureSeen(NewFeatureKey.WARP_MULTI_TARGET)
     }
+    if (plannerMode === PlannerMode.ADVANCED) {
+      markFeatureSeen(NewFeatureKey.WARP_ADVANCED)
+    }
   }, [plannerMode])
 
-  const warpResult = calculateWarps(
-    plannerMode === PlannerMode.SIMPLE
-      ? createSimpleWarpRequest(form.getValues())
-      : form.getValues(),
-  )
+  const isAdvanced = plannerMode === PlannerMode.ADVANCED
+  const values = form.getValues()
+
+  // Advanced mode bypasses the PMF engine: the Monte Carlo worker produces its own results.
+  const warpResult = isAdvanced
+    ? null
+    : calculateWarps(
+      plannerMode === PlannerMode.SIMPLE
+        ? createSimpleWarpRequest(values)
+        : values,
+    )
+  const enriched = warpResult?.request ?? enrichWarpRequest(values)
+
+  const simulation = useAdvancedWarpSimulation({
+    enabled: isAdvanced,
+    warps: enriched.warps,
+    pity: enriched.pityCharacter,
+    guaranteed: enriched.guaranteedCharacter,
+    steps: values.advancedSteps,
+    runs: values.advancedRuns,
+    distribution: values.advancedDistribution,
+  })
 
   return (
     <div className={classes.plannerShell}>
@@ -87,12 +127,24 @@ function WarpPlanner() {
                 </Flex>
               ),
             },
+            {
+              value: PlannerMode.ADVANCED,
+              label: (
+                <Flex align="center" justify="center" gap={6}>
+                  {t('Advanced')/* Advanced */}
+                  {isAdvancedNew && <Badge size="xs" color="blue" variant="filled">{tCommon('New')}</Badge>}
+                </Flex>
+              ),
+            },
           ]}
           value={plannerMode}
           onChange={(val) => {
             form.setFieldValue('plannerMode', val as PlannerMode)
             if (val === PlannerMode.MULTI) {
               markFeatureSeen(NewFeatureKey.WARP_MULTI_TARGET)
+            }
+            if (val === PlannerMode.ADVANCED) {
+              markFeatureSeen(NewFeatureKey.WARP_ADVANCED)
             }
           }}
         />
@@ -115,21 +167,90 @@ function WarpPlanner() {
           </Flex>
         )}
 
-        <WarpSummary enriched={warpResult.request}/>
+        <WarpSummary enriched={enriched}/>
 
-        {plannerMode === PlannerMode.SIMPLE && (
+        {plannerMode === PlannerMode.SIMPLE && warpResult && (
           <>
             <SimpleSkinButton form={form}/>
             <SkinJadeWarning targetResults={warpResult.targetResults} request={warpResult.request} plannerMode={PlannerMode.SIMPLE} mt={12}/>
             <QuickResultsTable form={form} targetResults={warpResult.targetResults} request={warpResult.request}/>
           </>
         )}
-        {plannerMode === PlannerMode.MULTI && (
+        {plannerMode === PlannerMode.MULTI && warpResult && (
           <WarpUnifiedTable form={form} targetResults={warpResult.targetResults} request={warpResult.request}/>
+        )}
+        {plannerMode === PlannerMode.ADVANCED && (
+          <WarpAdvancedPanel form={form} simulation={simulation}/>
         )}
       </Paper>
     </div>
   )
+}
+
+const SIM_DEBOUNCE_MS = 275
+
+// Watches the enriched budget + advanced plan and dispatches one simulation task to the shared
+// worker pool. Debounced; latest request wins (stale resolutions are ignored via the sequence
+// counter). The pool is shared with optimizer tasks, so it is never cancelled from here.
+// See docs/dev/warp-planner-advanced-mode.md.
+function useAdvancedWarpSimulation(params: {
+  enabled: boolean,
+  warps: number,
+  pity: number,
+  guaranteed: boolean,
+  steps: AdvancedStep[],
+  runs: number,
+  distribution: AdvancedDistribution,
+}): AdvancedSimulation {
+  const { enabled, warps, pity, guaranteed, steps, runs, distribution } = params
+  const [result, setResult] = useState<WarpSimOutput | null>(null)
+  const [computing, setComputing] = useState(false)
+  const sequenceRef = useRef(0)
+
+  const input = useMemo(() => {
+    if (!enabled) return null
+    return {
+      warps,
+      pity,
+      guaranteed,
+      steps: steps.map((step) => step.kind === AdvancedStepKind.INCOME
+        ? { kind: 'income' as const, warps: step.warps }
+        : { kind: 'pull' as const, required: step.required, maxPulls: step.maxPulls, active: step.characterId != null }),
+      runs: clampSimRuns(runs),
+      pmf: distribution === AdvancedDistribution.CALCULATED ? characterDistribution : empiricalCharacterDistribution,
+      fiftyFifty: character5050,
+      seed: WARP_SIM_SEED,
+    }
+  }, [enabled, warps, pity, guaranteed, steps, runs, distribution])
+
+  useEffect(() => {
+    if (!input) return
+    const sequence = ++sequenceRef.current
+    const timer = setTimeout(() => {
+      setComputing(true)
+      runWarpSimulation(input)
+        .then((output) => {
+          if (sequenceRef.current !== sequence) return
+          setResult(output)
+          setComputing(false)
+        })
+        .catch((error) => {
+          console.warn('Warp simulation failed:', error)
+          if (sequenceRef.current === sequence) setComputing(false)
+        })
+    }, SIM_DEBOUNCE_MS)
+    return () => clearTimeout(timer)
+  }, [input])
+
+  return { result, computing }
+}
+
+// Defensive clamp: the form field is already normalized/clamped, but a stale or hand-edited save
+// must never hand the worker a nonsense run count.
+function clampSimRuns(runs: number): number {
+  const value = Math.floor(Number(runs))
+  if (!Number.isFinite(value)) return ADVANCED_DEFAULT_RUNS
+  return Math.min(ADVANCED_MAX_RUNS, Math.max(ADVANCED_MIN_RUNS, value))
 }
 
 function SimpleSkinButton({ form }: { form: UseFormReturnType<WarpRequest> }) {

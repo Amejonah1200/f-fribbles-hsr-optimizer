@@ -1,0 +1,57 @@
+.stepList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* One plan step. The drag handle and the character portrait are absolutely positioned inside;
+   the left padding keeps the inline content clear of the handle. */
+.stepRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  position: relative;
+  overflow: hidden;
+  min-height: 56px;
+  padding: 6px 12px 6px 40px;
+  background-color: var(--layer-2);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+}
+
+/* Income steps read as resources, not banner targets. */
+.incomeRow {
+  background-color: rgba(80, 130, 220, 0.10);
+}
+
+.characterCell {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.characterName {
+  font-size: 15px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.characterCell:hover .characterName {
+  text-decoration: underline;
+}
+
+.rowControls {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+}

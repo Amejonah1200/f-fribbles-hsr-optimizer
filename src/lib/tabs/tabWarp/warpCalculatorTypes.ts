@@ -27,7 +27,41 @@ export enum WarpIncomeType {
 export enum PlannerMode {
   SIMPLE = 'simple',
   MULTI = 'multi',
+  ADVANCED = 'advanced',
 }
+
+export enum AdvancedStepKind {
+  INCOME = 'income',
+  PULL = 'pull',
+}
+
+// Advanced mode plan steps, evaluated in order by the Monte Carlo simulation. Income steps add
+// warps to the balance; pull steps attempt to obtain exactly one 5★ (see warpSimulation.ts).
+export type AdvancedIncomeStep = {
+  kind: AdvancedStepKind.INCOME,
+  id: string,
+  label: string, // optional free-text, may be ''
+  warps: number, // >= 0
+}
+
+export type AdvancedPullStep = {
+  kind: AdvancedStepKind.PULL,
+  id: string,
+  characterId: CharacterId | null, // null until chosen — the sim skips the step
+  maxPulls: number | null, // per-step attempt budget; null = no cap (default)
+  required: boolean, // true = must-get (pull through 50/50 losses); false = optional (abandon on a loss)
+}
+
+export type AdvancedStep = AdvancedIncomeStep | AdvancedPullStep
+
+export enum AdvancedDistribution {
+  EMPIRICAL = 'empirical', // observed PULL_NUM_STATS counts (default)
+  CALCULATED = 'calculated', // soft-pity model used by the PMF engine
+}
+
+export const ADVANCED_MIN_RUNS = 1
+export const ADVANCED_DEFAULT_RUNS = 100_000
+export const ADVANCED_MAX_RUNS = 1_000_000
 
 export enum WarpStrategy {
   E0 = 0, // E0 -> S1 -> E6 -> S5
@@ -92,6 +126,10 @@ export type WarpRequest = {
   guaranteedCharacter: boolean,
   pityLightCone: number,
   guaranteedLightCone: boolean,
+  // Advanced mode keeps its own plan, independent from Multi's targets.
+  advancedSteps: AdvancedStep[],
+  advancedRuns: number,
+  advancedDistribution: AdvancedDistribution,
 }
 
 export enum WarpTargetKind {
@@ -179,6 +217,9 @@ export const DEFAULT_WARP_REQUEST: WarpRequest = {
   guaranteedCharacter: false,
   pityLightCone: 0,
   guaranteedLightCone: false,
+  advancedSteps: [],
+  advancedRuns: ADVANCED_DEFAULT_RUNS,
+  advancedDistribution: AdvancedDistribution.EMPIRICAL,
 }
 
 function generateOption(version: string, phase: number, type: WarpIncomeType, passes: number): WarpIncomeDefinition {

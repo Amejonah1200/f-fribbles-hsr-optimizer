@@ -64,8 +64,25 @@ SectionTitles:
   AddCharacter: Add character
   AddLightCone: Add light cone
   AddCharacterAndSignature: Add character and signature
+  Advanced: Advanced
+  AddPullStep: Add pull step
+  AddIncomeStep: Add income step
+  Runs: Runs
+  Distribution: Distribution
+  DistributionEmpirical: Empirical
+  DistributionCalculated: Calculated
+  MaxPulls: Max pulls
+  Required: Required
+  Warps: Warps
+  StepLabel: Label
+  AllSteps: All steps obtained
+  RequiredSteps: Required steps only
+  NoPullSteps: No pull steps yet
 ColumnTitles:
   Goal: Goal
   Chance: "Success chance with {{ticketCount}} <1/>"
   Average: "Average # of <1/> required"
+  AdvancedCharacter: Character
+  AdvancedChance: Chance
+  AdvancedAverage: Average
 TargetLabel: '$t(common:EidolonNShort, {"eidolon": {{eidolon}}}) $t(common:SuperimpositionNShort, {"superimposition": {{superimposition}}})'

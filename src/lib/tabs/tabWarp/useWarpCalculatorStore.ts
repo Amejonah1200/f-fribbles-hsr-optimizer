@@ -11,6 +11,7 @@ function createDefaultWarpRequest(): WarpRequest {
   return {
     ...DEFAULT_WARP_REQUEST,
     targets: DEFAULT_WARP_REQUEST.targets.map((target) => ({ ...target })),
+    advancedSteps: DEFAULT_WARP_REQUEST.advancedSteps.map((step) => ({ ...step })),
   }
 }
 

@@ -23,7 +23,7 @@ const ALWAYS_WIN = 1
 // A PMF with all mass on a single pull number: the 5★ position X is deterministic (X = index + 1),
 // so only the 50/50 draws vary. Index 89 (X = 90) is the hard pity.
 function pmfAt(index: number, length: number = 90): number[] {
-  const pmf = new Array<number>(length).fill(0)
+  const pmf = Array.from({ length }, () => 0)
   pmf[index] = 1
   return pmf
 }
