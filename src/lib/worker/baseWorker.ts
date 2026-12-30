@@ -3,6 +3,7 @@ import type { EstTbpWorkerInput } from 'lib/worker/estTbpWorkerRunner'
 import type { OptimizerWorkerInput } from 'lib/worker/optimizerWorker'
 import type { BaseWorkerInput } from 'lib/worker/workerPool'
 import { WorkerType } from 'lib/worker/workerUtils'
+import type { WarpSimWorkerInput } from 'lib/worker/warpSimWorkerRunner'
 
 // Signal to the pool that this worker has loaded and is ready to accept tasks.
 // Only the lightweight WorkerType enum is statically imported — heavy worker
@@ -34,6 +35,11 @@ async function handleMessage(e: MessageEvent<BaseWorkerInput>) {
     case WorkerType.COMPUTE_OPTIMAL_SIMULATION: {
       const { computeOptimalSimulationWorker } = await import('lib/worker/computeOptimalSimulationWorker')
       computeOptimalSimulationWorker(e as MessageEvent<ComputeOptimalSimulationWorkerInput>)
+      break
+    }
+    case WorkerType.WARP_SIMULATION: {
+      const { warpSimWorker } = await import('lib/worker/warpSimWorker')
+      warpSimWorker(e as MessageEvent<WarpSimWorkerInput>)
       break
     }
     default:

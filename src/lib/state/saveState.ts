@@ -102,6 +102,7 @@ export const SaveState = {
         ingestWarpResources: scannerState.ingestWarpResources,
         websocketUrl: scannerState.websocketUrl,
         customUrl: scannerState.websocketUrl !== DEFAULT_WEBSOCKET_URL,
+        selectedUid: scannerState.selectedUid,
       },
       completedMigrations: globalState.completedMigrations,
       seenFeatures: Array.from(useNewFeatureStore.getState().seenFeatures),

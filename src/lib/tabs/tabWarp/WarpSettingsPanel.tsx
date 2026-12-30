@@ -12,6 +12,10 @@ import {
 } from '@tabler/icons-react'
 import i18next from 'i18next'
 import { Assets } from 'lib/rendering/assets'
+import {
+  type AccountBannerPity,
+  type AccountWarpSnapshot,
+} from 'lib/tabs/tabWarp/warpAccountPity'
 import { WarpIncomeOptions } from 'lib/tabs/tabWarp/warpCalculatorController'
 import classes from 'lib/tabs/tabWarp/WarpCalculatorTab.module.css'
 import {
@@ -33,7 +37,7 @@ import { useTranslation } from 'react-i18next'
 
 const HEADER_LABEL_GAP = 4
 
-export function WarpSettingsPanel({ form }: { form: UseFormReturnType<WarpRequest> }) {
+export function WarpSettingsPanel({ form, account }: { form: UseFormReturnType<WarpRequest>, account: AccountWarpSnapshot }) {
   const { t } = useTranslation('warpCalculatorTab', { keyPrefix: 'SectionTitles' })
   const { t: tPity } = useTranslation('warpCalculatorTab', { keyPrefix: 'PityCounter' })
   const { t: tCommon } = useTranslation('common')
@@ -48,11 +52,18 @@ export function WarpSettingsPanel({ form }: { form: UseFormReturnType<WarpReques
         </Title>
 
         <div className={classes.settingsGrid}>
-          <ResourceNumberField label={t(($) => $.Jades)} icon={Assets.getJade()} field='jades' form={form} />
-          <ResourceNumberField label={t(($) => $.Passes)} icon={Assets.getPass()} field='passes' form={form} />
+          <ResourceNumberField label={t(($) => $.Jades)} icon={Assets.getJade()} field='jades' accountValue={account.jades} form={form} />
+          <ResourceNumberField label={t(($) => $.Passes)} icon={Assets.getPass()} field='passes' accountValue={account.passes} form={form} />
+          <ResourceNumberField
+            label={t(($) => $.Starlight)}
+            icon={Assets.getStarlight()}
+            field='starlightCount'
+            accountValue={account.starlightCount}
+            form={form}
+          />
 
           <Flex className={classes.wideResource} direction='column' gap={HEADER_LABEL_GAP}>
-            <HeaderText>{t(($) => $.Starlight)}</HeaderText>
+            <HeaderText>{t(($) => $.StarlightRefund)}</HeaderText>
             <Select
               leftSection={resourceIcon(Assets.getStarlight())}
               leftSectionWidth={34}
@@ -67,7 +78,7 @@ export function WarpSettingsPanel({ form }: { form: UseFormReturnType<WarpReques
             />
           </Flex>
 
-          <Flex className={classes.wideResource} direction='column' gap={HEADER_LABEL_GAP} style={{ overflow: 'hidden' }}>
+          <Flex className={classes.wideResource} direction='column' gap={HEADER_LABEL_GAP} style={{ overflow: 'hidden', gridColumn: 'span 2' }}>
             <HeaderText>{t(($) => $.AdditionalResources)}</HeaderText>
             <MultiSelectPills
               placeholder={tCommon(($) => $.None)}
@@ -98,10 +109,22 @@ export function WarpSettingsPanel({ form }: { form: UseFormReturnType<WarpReques
         </Flex>
 
         <div className={classes.settingsGrid}>
-          <PityField label={tPity(($) => $.PityCounter)} field='pityCharacter' max={89} form={form} />
-          <PityField label={tPity(($) => $.PityCounter)} field='pityLightCone' max={79} form={form} />
-          <GuaranteedField label={tPity(($) => $.Guaranteed)} field='guaranteedCharacter' form={form} />
-          <GuaranteedField label={tPity(($) => $.Guaranteed)} field='guaranteedLightCone' form={form} />
+          <PityField label={tPity(($) => $.PityCounter)} field='pityCharacter' max={89} accountPity={account.character} form={form} />
+          <PityField label={tPity(($) => $.PityCounter)} field='pityLightCone' max={79} accountPity={account.lightCone} form={form} />
+          <GuaranteedField
+            label={tPity(($) => $.Guaranteed)}
+            field='guaranteedCharacter'
+            pityField='pityCharacter'
+            accountPity={account.character}
+            form={form}
+          />
+          <GuaranteedField
+            label={tPity(($) => $.Guaranteed)}
+            field='guaranteedLightCone'
+            pityField='pityLightCone'
+            accountPity={account.lightCone}
+            form={form}
+          />
         </div>
       </Flex>
     </div>
@@ -124,20 +147,34 @@ function resourceIcon(src: string) {
   )
 }
 
+/** Mantine's NumberInput reports a cleared box as "" rather than null. An empty box means "take the
+ * account's value", so the form stores null — both the planner's account fallback and a saved plan
+ * rely on null to mean account mode. These are whole-number counters, so a fractional value floors
+ * to an integer (the fields also block decimals at the input, this is the backstop) */
+function emptyToNull(value: number | string): number | null {
+  if (value === '') return null
+  const parsed = Number(value)
+  return Number.isFinite(parsed) ? Math.floor(parsed) : null
+}
+
 function ResourceNumberField(props: {
   label: string,
   icon: string,
-  field: 'jades' | 'passes',
+  field: 'jades' | 'passes' | 'starlightCount',
+  accountValue: number | null,
   form: UseFormReturnType<WarpRequest>,
 }) {
-  const { label, icon, field, form } = props
+  const { label, icon, field, accountValue, form } = props
   return (
     <Flex direction='column' gap={HEADER_LABEL_GAP}>
       <HeaderText>{label}</HeaderText>
       <NumberInput
-        placeholder='0'
+        // An empty box falls back to the account's value — the placeholder shows what the plan
+        // will start from until a number is typed over it
+        placeholder={accountValue != null ? String(accountValue) : '0'}
         min={0}
         allowNegative={false}
+        allowDecimal={false}
         style={{ width: '100%' }}
         hideControls
         leftSection={resourceIcon(icon)}
@@ -145,39 +182,64 @@ function ResourceNumberField(props: {
         leftSectionPointerEvents='none'
         styles={{ input: { paddingLeft: 42 } }}
         {...form.getInputProps(field)}
+        onChange={(value) => form.setFieldValue(field, emptyToNull(value))}
       />
     </Flex>
   )
 }
 
-function PityField(props: { label: string, field: keyof WarpRequest, max: number, form: UseFormReturnType<WarpRequest> }) {
+function PityField(
+  props: { label: string, field: 'pityCharacter' | 'pityLightCone', max: number, accountPity: AccountBannerPity | null, form: UseFormReturnType<WarpRequest> },
+) {
   return (
     <Flex direction='column' gap={HEADER_LABEL_GAP}>
       <HeaderText>{props.label}</HeaderText>
       <NumberInput
-        placeholder='0'
+        // An empty box falls back to the account's pity — the placeholder shows what the plan
+        // will start from until a number is typed over it
+        placeholder={props.accountPity != null ? String(props.accountPity.pity) : '0'}
         min={0}
         max={props.max}
+        allowDecimal={false}
         style={{ width: '100%' }}
         hideControls
         {...props.form.getInputProps(props.field)}
+        onChange={(value) => props.form.setFieldValue(props.field, emptyToNull(value))}
       />
     </Flex>
   )
 }
 
-function GuaranteedField(props: { label: string, field: 'guaranteedCharacter' | 'guaranteedLightCone', form: UseFormReturnType<WarpRequest> }) {
+function GuaranteedField(props: {
+  label: string,
+  field: 'guaranteedCharacter' | 'guaranteedLightCone',
+  pityField: 'pityCharacter' | 'pityLightCone',
+  accountPity: AccountBannerPity | null,
+  form: UseFormReturnType<WarpRequest>,
+}) {
+  const { form, pityField, accountPity } = props
+  // While the pity box is empty and the account is known, the account owns the banner's standing:
+  // the control shows the account's guarantee, locked. A typed pity — or no account at all — hands
+  // the control back to the user.
+  const locked = form.getValues()[pityField] == null && accountPity != null
+  const value = locked
+    ? (accountPity?.guaranteed ?? false)
+    : (form.getValues()[props.field] ?? false)
+
   return (
     <Flex direction='column' gap={HEADER_LABEL_GAP}>
       <HeaderText>{props.label}</HeaderText>
       <SegmentedControl
         fullWidth
+        disabled={locked}
         data={[
           { label: <IconX size={18} />, value: 'false' },
           { label: <IconCheck size={18} />, value: 'true' },
         ]}
-        value={String(props.form.getValues()[props.field] ?? false)}
-        onChange={(val) => props.form.setFieldValue(props.field, val === 'true')}
+        value={String(value)}
+        onChange={(val) => {
+          if (!locked) form.setFieldValue(props.field, val === 'true')
+        }}
       />
     </Flex>
   )

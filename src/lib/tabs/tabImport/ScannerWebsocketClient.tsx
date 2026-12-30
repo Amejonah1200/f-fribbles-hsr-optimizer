@@ -1,14 +1,9 @@
-import { Parts } from 'lib/constants/constants'
-import { type V4ParserRelic } from 'lib/importer/kelzFormatParser'
-import { RelicReconModal } from 'lib/overlays/modals/RelicReconModal'
-import { RelicRerollModal } from 'lib/overlays/modals/RelicRerollModal'
 import { SaveState } from 'lib/state/saveState'
 import { useGlobalStore } from 'lib/stores/app/appStore'
 import { gridStore } from 'lib/stores/gridStore'
 import { useRelicStore } from 'lib/stores/relic/relicStore'
 import { AppPages } from 'lib/tabs/navigation/constants'
 import {
-  type BoxRelic,
   handleDeleteLightCone,
   handleDeleteRelic,
   handleUpdateCharacter,
@@ -27,50 +22,13 @@ import useWebSocket from 'partysocket/use-ws'
 import {
   useEffect,
   useRef,
-  useState,
 } from 'react'
 
 // Re-export public API for backward compatibility
 export { DEFAULT_WEBSOCKET_URL, scannerChannel, useScannerState } from 'lib/tabs/tabImport/scannerStore'
 
-// Add a state for the reroll modal
-type RerollModalState = {
-  isOpen: boolean,
-  relic: V4ParserRelic | null,
-}
-
 export function ScannerWebsocket() {
   const relicSelectionBuffer = useRef<string[]>([])
-  // Add state for the reroll modal
-  const [rerollModal, setRerollModal] = useState<RerollModalState>({
-    isOpen: false,
-    relic: null,
-  })
-
-  const [reconModal, setReconModal] = useState<{ isOpen: boolean, relic: BoxRelic | null }>({ isOpen: false, relic: null })
-
-  // Function to handle displaying the reroll modal
-  const showRerollModal = (relic: V4ParserRelic) => {
-    setRerollModal({
-      isOpen: true,
-      relic,
-    })
-  }
-
-  // Function to close the reroll modal
-  const closeRerollModal = () => {
-    setRerollModal({
-      isOpen: false,
-      relic: null,
-    })
-  }
-
-  const showReconModal = (relic: BoxRelic) => {
-    setReconModal({ isOpen: true, relic })
-  }
-  const closeReconModal = () => {
-    setReconModal({ isOpen: false, relic: null })
-  }
 
   const websocketUrl = usePrivateScannerState((s) => s.websocketUrl)
 
@@ -109,6 +67,9 @@ export function ScannerWebsocket() {
             // We don't store any state for gacha results
             // Since they are only relative currently
             break
+          case 'PullsConfirmed':
+            // The warp history tab handles this via the scanner channel; nothing to do here
+            break
           case 'UpdateGachaFunds':
             state.updateGachaFunds(event.data)
             break
@@ -120,8 +81,13 @@ export function ScannerWebsocket() {
             const firstRerollRelic = event.data.find(
               (relic) => relic.reroll_substats && relic.reroll_substats.length > 0,
             )
+            const { rerollRelic } = state
             if (firstRerollRelic) {
-              showRerollModal(firstRerollRelic)
+              state.setRerollRelic(firstRerollRelic)
+            } else if (rerollRelic && event.data.some((relic) => relic._uid === rerollRelic._uid)) {
+              // The relic with a pending reroll was synced back without one, so the reroll
+              // was confirmed or cancelled in game and the preview is no longer pending
+              state.setRerollRelic(null)
             }
             break
           }
@@ -140,11 +106,16 @@ export function ScannerWebsocket() {
               handleUpdateCharacter(state, character)
             })
             break
-          case 'DeleteRelics':
+          case 'DeleteRelics': {
+            const { rerollRelic } = state
             event.data.forEach((relicId) => {
               handleDeleteRelic(state, relicId)
             })
+            if (rerollRelic && event.data.includes(rerollRelic._uid)) {
+              state.setRerollRelic(null)
+            }
             break
+          }
           case 'DeleteLightCones':
             event.data.forEach((lightConeId) => {
               handleDeleteLightCone(state, lightConeId)
@@ -153,14 +124,14 @@ export function ScannerWebsocket() {
           case 'RelicBox':
             switch (event.data.kind) {
               case 'Confirmed':
-                closeReconModal()
+                useScannerState.getState().setReconBoxRelic(null)
                 break
               case 'Add':
                 useScannerState.getState().addReconRelic(event.data.relic_id)
                 useRelicStore.getState().registerReconRelic(event.data.relic_id)
                 break
               case 'Open':
-                showReconModal(event.data.relic)
+                useScannerState.getState().setReconBoxRelic(event.data.relic)
             }
             break
           default:
@@ -204,11 +175,5 @@ export function ScannerWebsocket() {
     },
   })
 
-  return (
-    <>
-      {/* Render the reroll modal */}
-      <RelicRerollModal open={rerollModal.isOpen} relic={rerollModal.relic} onClose={closeRerollModal} />
-      <RelicReconModal open={reconModal.isOpen} relic={reconModal.relic} onClose={closeReconModal} />
-    </>
-  )
+  return null
 }

@@ -7,15 +7,21 @@ on:
 
 jobs:
   build:
+    if: github.repository == 'fribbels/hsr-optimizer'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - name: Fetch leaderboard data
         run: |
-          git fetch origin leaderboard-data --depth=1
+          if git fetch origin leaderboard-data --depth=1; then
+            REMOTE="origin"
+          else
+            git fetch upstream leaderboard-data --depth=1
+            REMOTE="upstream"
+          fi
           mkdir -p public/leaderboard
-          git show origin/leaderboard-data:beta/leaderboard.json > public/leaderboard/leaderboard.json
-          git show origin/leaderboard-data:beta/leaderboard-timeline.json > public/leaderboard/leaderboard-timeline.json
+          git show $REMOTE/leaderboard-data:beta/leaderboard.json > public/leaderboard/leaderboard.json
+          git show $REMOTE/leaderboard-data:beta/leaderboard-timeline.json > public/leaderboard/leaderboard-timeline.json
       - name: Find and Replace homepage
         uses: jacobtomlinson/gha-find-replace@v3
         with:

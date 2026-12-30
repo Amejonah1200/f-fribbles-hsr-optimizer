@@ -3,6 +3,7 @@ import {
   IconCalculator,
   IconChartRadar,
   IconDiamond,
+  IconHistory,
   IconHome,
   IconLayoutGrid,
   IconLink,
@@ -54,6 +55,7 @@ export function navigationGroups(t: TFunction<'sidebar'>): NavGroup[] {
         pageMenuItem(AppPages.BENCHMARKS, t(($) => $.Tools.Benchmarks), <IconLayoutGrid size={16} />),
         pageMenuItem(AppPages.CALCULATORS, t(($) => $.Tools.Calculators), <IconCalculator size={16} />),
         pageMenuItem(AppPages.WARP, t(($) => $.Tools.WarpPlanner), <IconDiamond size={16} />),
+        pageMenuItem(AppPages.WARP_HISTORY, t(($) => $.Tools.WarpHistory), <IconHistory size={16} />),
       ],
     },
     {

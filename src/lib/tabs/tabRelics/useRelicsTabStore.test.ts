@@ -38,6 +38,7 @@ const emptyFilters: RelicTabFilters = {
   set: [],
   mainStat: [],
   subStat: [],
+  state: [],
 }
 
 // ---- Helpers ----

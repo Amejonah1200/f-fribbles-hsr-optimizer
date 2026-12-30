@@ -16,6 +16,7 @@ concurrency:
 
 jobs:
   build-and-deploy:
+    if: github.repository == 'fribbels/hsr-optimizer'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -26,10 +27,15 @@ jobs:
 
       - name: Fetch leaderboard data
         run: |
-          git fetch origin leaderboard-data --depth=1
+          if git fetch origin leaderboard-data --depth=1; then
+            REMOTE="origin"
+          else
+            git fetch upstream leaderboard-data --depth=1
+            REMOTE="upstream"
+          fi
           mkdir -p public/leaderboard
-          git show origin/leaderboard-data:main/leaderboard.json > public/leaderboard/leaderboard.json
-          git show origin/leaderboard-data:main/leaderboard-timeline.json > public/leaderboard/leaderboard-timeline.json
+          git show $REMOTE/leaderboard-data:main/leaderboard.json > public/leaderboard/leaderboard.json
+          git show $REMOTE/leaderboard-data:main/leaderboard-timeline.json > public/leaderboard/leaderboard-timeline.json
 
       - name: Setup Node.js
         uses: actions/setup-node@v7

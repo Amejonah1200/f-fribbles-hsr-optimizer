@@ -1,0 +1,51 @@
+Title: Warp History
+Placeholder:
+  IngestOff: Enable Live Import on the Import tab to see your warp history here.
+  Disconnected: Connect to the Reliquary Archiver to see your warp history here.
+  WaitingForScan: Waiting for the scanner to send the account's data...
+Empty: No warps recorded yet.
+Error: 'Could not load warp history: {{message}}'
+ShowingLatest: Showing the {{shown}} newest of {{total}}
+EmptyFiltered: No pulls match the current filters.
+Collapsed: '{{times}}× 3★'
+CurrentBanners:
+  Title: Current banners
+FiveStarStrip:
+  Title: '5★ · {{total}}'
+PulledBanners:
+  Title: Pulled banners
+Pulls:
+  Title: Pulls
+Stats:
+  Title: Stats
+  TotalWarps: Total Warps
+  FiveStarWarps: '5★ Warps'
+  FourStarWarps: '4★ Warps'
+  CurrentFiveStarPity: Current 5★ Pity
+  AvgFiveStarPity: AVG 5★ Pity
+  AvgFourStarPity: AVG 4★ Pity
+  WinRate: 50/50 Win Rate
+Filters:
+  Rarity: Rarity
+  Banner: Banner
+  Clear: Clear filters
+  Refresh: Refresh
+  BannerOption: 'Banner {{id}}'
+Columns:
+  Time: Time
+  Pity: Pity
+  Item: Item
+  Rarity: Rarity
+  Result: Result
+Pools:
+  Character: Character
+  LightCone: Light Cone
+  Standard: Stellar Warp
+  CollabCharacter: Collab Character
+  CollabLightCone: Collab Light Cone
+  Departure: Departure Warp
+  Other: Other Warps
+Results:
+  Won: Won
+  Lost: Lost
+  Guaranteed: Guaranteed

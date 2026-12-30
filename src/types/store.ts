@@ -116,6 +116,7 @@ export type HsrOptimizerSaveFormat = {
     ingestWarpResources: boolean,
     websocketUrl: string,
     customUrl: boolean,
+    selectedUid?: number | null,
   },
   completedMigrations?: Record<string, number>,
   seenFeatures?: string[],

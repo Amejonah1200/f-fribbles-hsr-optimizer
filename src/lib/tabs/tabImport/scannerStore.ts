@@ -49,6 +49,14 @@ type ScannerState = {
   // Whether to auto-import warp resources (jades, passes, pity)
   ingestWarpResources: boolean,
 
+  // Whether debug mode is enabled (for testing during maintenance, etc.)
+  debugMode: boolean,
+
+  // The archiver account the optimizer loads, by uid — picked on the Import tab, defaulted to
+  // the archiver's first account when nothing is picked. Not scan-derived, so it survives the
+  // connection resetting the scan state
+  selectedUid: number | null,
+
   // Gacha funds parsed from the scanner websocket
   gachaFunds: V4ParserGachaFunds | null,
 
@@ -76,6 +84,12 @@ type ScannerState = {
 
   // Array of relic IDs for any ongoing relic recon, these IDs are stable throughout the event
   reconRelics: Array<Relic['id']>,
+
+  // The relic currently displayed in the relic box during an ongoing relic recon, if any
+  reconBoxRelic: BoxRelic | null,
+
+  // The relic with a pending substat reroll (reforge) detected by the scanner, if any
+  rerollRelic: V4ParserRelic | null,
 }
 
 type ScannerActions = {
@@ -93,6 +107,12 @@ type ScannerActions = {
 
   // Turn on/off auto-import of warp resources
   setIngestWarpResources: (ingest: boolean) => void,
+
+  // Turn on/off debug mode
+  setDebugMode: (debugMode: boolean) => void,
+
+  // Set the archiver account the optimizer loads, by uid
+  setSelectedUid: (selectedUid: number | null) => void,
 
   // Fetch the full scan data, refreshed with the latest data
   buildFullScanData: () => ScannerParserJson | null,
@@ -136,6 +156,12 @@ type PrivateScannerActions = {
 
   // Add a relic id to the relicRecon id list
   addReconRelic: (id: Relic['id']) => void,
+
+  // Set the relic box relic for an ongoing relic recon, or null once the recon is finished
+  setReconBoxRelic: (relic: BoxRelic | null) => void,
+
+  // Set the relic with a pending reroll, or null once the reroll is resolved in game
+  setRerollRelic: (relic: V4ParserRelic | null) => void,
 }
 
 export type ScannerStore =
@@ -154,6 +180,9 @@ export const usePrivateScannerState = createTabAwareStore<ScannerStore>((set, ge
   ingestCharacters: false,
   ingestOnlyExistingCharacters: false,
   ingestWarpResources: false,
+  debugMode: false,
+
+  selectedUid: null,
 
   lastScanData: null,
 
@@ -169,6 +198,10 @@ export const usePrivateScannerState = createTabAwareStore<ScannerStore>((set, ge
   activatedBuffs: {},
 
   reconRelics: [],
+
+  reconBoxRelic: null,
+
+  rerollRelic: null,
 
   setWebsocketUrl: (websocketUrl: string) => {
     set({ websocketUrl })
@@ -242,6 +275,17 @@ export const usePrivateScannerState = createTabAwareStore<ScannerStore>((set, ge
     SaveState.delayedSave()
   },
 
+  setDebugMode: (debugMode: boolean) => {
+    set({ debugMode })
+    SaveState.delayedSave()
+  },
+
+  setSelectedUid: (selectedUid: number | null) => {
+    set({ selectedUid })
+
+    SaveState.delayedSave()
+  },
+
   setConnected: (connected: boolean) =>
     set({
       connected,
@@ -256,6 +300,8 @@ export const usePrivateScannerState = createTabAwareStore<ScannerStore>((set, ge
       gachaFunds: null,
       activatedBuffs: {},
       lastScanData: null,
+      reconBoxRelic: null,
+      rerollRelic: null,
     }),
 
   updateInitialScan: (data: ScannerParserJson) =>
@@ -402,6 +448,12 @@ export const usePrivateScannerState = createTabAwareStore<ScannerStore>((set, ge
   addReconRelic: (id) => {
     set({ reconRelics: [...get().reconRelics, id] })
   },
+  setReconBoxRelic: (relic) => {
+    set({ reconBoxRelic: relic })
+  },
+  setRerollRelic: (relic) => {
+    set({ rerollRelic: relic })
+  },
 }))
 
 export const useScannerState = usePrivateScannerState
@@ -449,6 +501,30 @@ export type BoxRelic = {
   substats: Array<V4ParserSubstat>,
 }
 
+/** A confirmed pull record as the archiver's PullsConfirmed event carries it — the same JSON
+ * shape as GET /accounts/{uid}/gacha/pulls serves, one record per entry */
+export type PullsConfirmedRecord = {
+  /** The pull's game id, null while the game's history hasn't confirmed it */
+  id: string | null,
+  uid: number,
+  gacha_type: number,
+  gacha_id: number,
+  item_id: number,
+  /** RFC 3339 in UTC */
+  time: string,
+  /** The account's warp request counter for a pull seen live; null where there's none */
+  request_no: number | null,
+  /** Where the pull came in its request, 0 for a single pull */
+  batch_index: number,
+  /** The pity counter the pull was made at — the 4★ counter for a 4★, the 5★ counter otherwise */
+  pity: number | null,
+  /** The pull's database rowid, what corrections are pinned to; null for one not kept yet */
+  row: number | null,
+  result: 'won' | 'lost' | 'guaranteed' | null,
+  /** A correction is pinned to this pull, so its pity and result are the user's */
+  corrected: boolean,
+}
+
 export type ScannerEvent =
   | { event: 'InitialScan', data: ScannerParserJson }
   | { event: 'GachaResult', data: GachaResult }
@@ -460,6 +536,7 @@ export type ScannerEvent =
   | { event: 'DeleteRelics', data: string[] } // data: unique ids
   | { event: 'DeleteLightCones', data: string[] } // data: unique ids
   | { event: 'RelicBox', data: RelicBoxEvent }
+  | { event: 'PullsConfirmed', uid: number, pulls: PullsConfirmedRecord[] }
 
 type IngestFullScanOptions = {
   updateCharacters: boolean,

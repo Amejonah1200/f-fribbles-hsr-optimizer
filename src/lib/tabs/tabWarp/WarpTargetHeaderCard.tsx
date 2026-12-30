@@ -88,8 +88,9 @@ const SUPERIMPOSITION_FROM_DATA = [
   ...SUPERIMPOSITION_TO_DATA,
 ]
 
-const LC_PREVIEW_WIDTH = 230
-const LC_PREVIEW_HEIGHT = 64
+// LC portrait box shared by the Multi target card and the Advanced pull-step row.
+export const LC_PREVIEW_WIDTH = 230
+export const LC_PREVIEW_HEIGHT = 64
 
 function TargetPreviewImage({ target, isChar, lcId }: { target: WarpTarget, isChar: boolean, lcId: LightConeId | null }) {
   if (isChar) {

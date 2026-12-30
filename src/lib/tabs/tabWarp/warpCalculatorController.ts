@@ -1,4 +1,10 @@
 import {
+  ADVANCED_DEFAULT_RUNS,
+  ADVANCED_MAX_RUNS,
+  ADVANCED_MIN_RUNS,
+  AdvancedDistribution,
+  type AdvancedStep,
+  AdvancedStepKind,
   DEFAULT_WARP_REQUEST,
   DEFAULT_WARP_TARGET,
   EidolonLevel,
@@ -80,6 +86,19 @@ interface SavedWarpTarget {
   skin?: Partial<SkinGoal> | null
 }
 
+// A saved counter (pity, jades, passes) is either a number — the user's own — or empty (null),
+// meaning "take the account's value". Garbage reads as empty rather than as a wrong number, so
+// account mode survives a save/load round trip instead of degrading to a typed zero. A cleared
+// NumberInput persists as "", which reads as empty too. Counters are whole numbers, so a
+// fractional value floors instead of carrying a decimal into the plan.
+function normalizeCount(raw: unknown): number | null {
+  if (raw == null) return null
+  if (typeof raw === 'string' && raw.trim() === '') return null
+  const parsed = Number(raw)
+  if (!Number.isFinite(parsed)) return null
+  return Math.max(0, Math.floor(parsed))
+}
+
 export function normalizeWarpRequest(raw: unknown): WarpRequest {
   const source = (raw ?? {}) as SavedWarpRequest
 
@@ -104,19 +123,84 @@ export function normalizeWarpRequest(raw: unknown): WarpRequest {
   }
 
   return {
-    passes: Math.max(0, Number(source.passes) || 0),
-    jades: Math.max(0, Number(source.jades) || 0),
+    passes: normalizeCount(source.passes),
+    // A saved plan from before the starlight split has no starlightCount; undefined reads as
+    // empty (account mode) like any other missing counter
+    starlightCount: normalizeCount(source.starlightCount),
+    jades: normalizeCount(source.jades),
     income,
     targets,
     simpleSkinGoal: normalizeSkinGoal(source.simpleSkinGoal === undefined ? source.simpleSkin : source.simpleSkinGoal),
     plannerMode: source.plannerMode ?? DEFAULT_WARP_REQUEST.plannerMode,
     strategy: source.strategy ?? DEFAULT_WARP_REQUEST.strategy,
     starlight: source.starlight ?? DEFAULT_WARP_REQUEST.starlight,
-    pityCharacter: Math.max(0, Number(source.pityCharacter) || 0),
+    pityCharacter: normalizeCount(source.pityCharacter),
     guaranteedCharacter: source.guaranteedCharacter ?? false,
-    pityLightCone: Math.max(0, Number(source.pityLightCone) || 0),
+    pityLightCone: normalizeCount(source.pityLightCone),
     guaranteedLightCone: source.guaranteedLightCone ?? false,
+    advancedSteps: normalizeAdvancedSteps(source.advancedSteps),
+    advancedRuns: normalizeAdvancedRuns(source.advancedRuns),
+    advancedDistribution: source.advancedDistribution === AdvancedDistribution.CALCULATED
+      ? AdvancedDistribution.CALCULATED
+      : AdvancedDistribution.EMPIRICAL,
   }
+}
+
+// Advanced mode steps are flat and independent, so normalization only sanitizes each row; steps
+// with an unknown kind are dropped.
+function normalizeAdvancedSteps(raw: unknown): AdvancedStep[] {
+  if (!Array.isArray(raw)) return []
+
+  const steps: AdvancedStep[] = []
+  for (const [index, rawStep] of raw.entries()) {
+    if (rawStep == null || typeof rawStep !== 'object') continue
+
+    const step = rawStep as Record<string, unknown>
+    const id = typeof step.id === 'string' && step.id !== '' ? step.id : `advanced-step-${index + 1}`
+
+    if (step.kind === AdvancedStepKind.INCOME) {
+      steps.push({
+        kind: AdvancedStepKind.INCOME,
+        id,
+        label: typeof step.label === 'string' ? step.label : '',
+        warps: Math.max(0, Math.floor(Number(step.warps) || 0)),
+      })
+      continue
+    }
+
+    if (step.kind === AdvancedStepKind.PULL) {
+      // Saved plans from before light cone support predate warpType; they default to the character banner.
+      const warpType = step.warpType === WarpType.LIGHTCONE ? WarpType.LIGHTCONE : WarpType.CHARACTER
+      const characterId = typeof step.characterId === 'string' ? step.characterId as CharacterId : null
+      const lightConeId = typeof step.lightConeId === 'string' ? step.lightConeId as LightConeId : null
+      steps.push({
+        kind: AdvancedStepKind.PULL,
+        id,
+        warpType,
+        // Exactly one target survives: the one matching the banner type.
+        characterId: warpType === WarpType.CHARACTER ? characterId : null,
+        lightConeId: warpType === WarpType.LIGHTCONE ? lightConeId : null,
+        maxPulls: normalizeMaxPulls(step.maxPulls),
+        required: typeof step.required === 'boolean' ? step.required : true,
+      })
+    }
+  }
+
+  return steps
+}
+
+// A pull cap is a positive integer, or null for no cap. Anything else falls back to no cap.
+function normalizeMaxPulls(raw: unknown): number | null {
+  if (raw == null || raw === '') return null
+  const value = Number(raw)
+  if (!Number.isInteger(value) || value < 1) return null
+  return value
+}
+
+function normalizeAdvancedRuns(raw: unknown): number {
+  const value = Math.floor(Number(raw))
+  if (!Number.isFinite(value)) return ADVANCED_DEFAULT_RUNS
+  return Math.min(ADVANCED_MAX_RUNS, Math.max(ADVANCED_MIN_RUNS, value))
 }
 
 // Legacy mixed targets keep their warp goals. Unknown skin banners are dropped.
@@ -302,14 +386,19 @@ function calculateSkinMilestones(target: SkinTarget, banner: SkinBanner, request
 }
 
 export function enrichWarpRequest(originalRequest: WarpRequest): EnrichedWarpRequest {
-  const request: WarpRequest = {
+  // The sanitized request carries concrete numbers — an empty (account-mode) pity has been resolved
+  // into one by the planner before it gets here, and a stray null still reads as zero
+  const request = {
     ...DEFAULT_WARP_REQUEST,
     ...originalRequest,
     jades: Math.max(0, Number(originalRequest.jades) || 0),
     passes: Number(originalRequest.passes) || 0,
+    // The plan's pass budget already carries the starlight conversion (resolveAccountValues
+    // combines tickets + floor(starlight / 20)); this is the resolved raw starlight itself
+    starlightCount: Math.max(0, Number(originalRequest.starlightCount) || 0),
     pityCharacter: Math.max(0, Number(originalRequest.pityCharacter) || 0),
     pityLightCone: Math.max(0, Number(originalRequest.pityLightCone) || 0),
-  }
+  } satisfies WarpRequest
 
   const selectedIncome = request.income.map(
     (incomeId) => WarpIncomeOptions.find((option) => option.id === incomeId) ?? NONE_WARP_INCOME_OPTION,

@@ -1,0 +1,67 @@
+name: Deploy fork to pages branch
+
+# Publishes this fork to a `pages` branch. Upstream keeps using maindeploy.yml.
+# After the first run, set Settings → Pages → Source to "Deploy from a branch",
+# branch `pages`, folder `/ (root)`.
+
+on:
+  push:
+    branches: [fork]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fork-pages
+  cancel-in-progress: true
+
+jobs:
+  build-and-deploy:
+    if: github.repository != 'fribbels/hsr-optimizer'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Fetch leaderboard data
+        run: |
+          git remote add upstream https://github.com/fribbels/hsr-optimizer.git || true
+          if git fetch origin leaderboard-data --depth=1; then
+            REMOTE="origin"
+          else
+            git fetch upstream leaderboard-data --depth=1
+            REMOTE="upstream"
+          fi
+          mkdir -p public/leaderboard
+          git show $REMOTE/leaderboard-data:main/leaderboard.json > public/leaderboard/leaderboard.json
+          git show $REMOTE/leaderboard-data:main/leaderboard-timeline.json > public/leaderboard/leaderboard-timeline.json
+
+      - name: Point the app at this repo
+        run: |
+          REPO="${GITHUB_REPOSITORY#*/}"
+          SITE="https://${GITHUB_REPOSITORY_OWNER}.github.io/${REPO}"
+          sed -i "s|base: '/hsr-optimizer'|base: '/${REPO}'|" vite.config.ts
+          sed -i "s|export const BASE_PATH: BasePath = BasePath.MAIN|export const BASE_PATH = '/${REPO}'|" src/lib/tabs/navigation/constants.ts
+          sed -i "s|https://fribbels.github.io/hsr-optimizer|${SITE}|g" package.json index.html
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      - name: Publish dist to pages
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          npx gh-pages -d dist -b pages --silent -m "Deploy ${GITHUB_SHA}" \
+            --repo "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
