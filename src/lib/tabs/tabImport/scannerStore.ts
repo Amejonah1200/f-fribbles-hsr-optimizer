@@ -502,20 +502,27 @@ export type BoxRelic = {
 }
 
 /** A confirmed pull record as the archiver's PullsConfirmed event carries it — the same JSON
- * shape as GET /accounts/{uid}/pulls, one record per entry */
+ * shape as GET /accounts/{uid}/gacha/pulls serves, one record per entry */
 export type PullsConfirmedRecord = {
-  id: string,
+  /** The pull's game id, null while the game's history hasn't confirmed it */
+  id: string | null,
   uid: number,
   gacha_type: number,
-  pool: string,
   gacha_id: number,
   item_id: number,
-  name: string,
-  rarity: number,
+  /** RFC 3339 in UTC */
   time: string,
-  request_no: number,
+  /** The account's warp request counter for a pull seen live; null where there's none */
+  request_no: number | null,
+  /** Where the pull came in its request, 0 for a single pull */
   batch_index: number,
+  /** The pity counter the pull was made at — the 4★ counter for a 4★, the 5★ counter otherwise */
+  pity: number | null,
+  /** The pull's database rowid, what corrections are pinned to; null for one not kept yet */
+  row: number | null,
   result: 'won' | 'lost' | 'guaranteed' | null,
+  /** A correction is pinned to this pull, so its pity and result are the user's */
+  corrected: boolean,
 }
 
 export type ScannerEvent =

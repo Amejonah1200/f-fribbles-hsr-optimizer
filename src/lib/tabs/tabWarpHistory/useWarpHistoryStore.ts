@@ -1,33 +1,40 @@
 import gameData from 'data/game_data.json' with { type: 'json' }
 import { createTabAwareStore } from 'lib/stores/infrastructure/createTabAwareStore'
-import { debounceEffect } from 'lib/utils/frontendUtils'
 
 export type WarpPullResult = 'won' | 'lost' | 'guaranteed'
 
 export type WarpHistoryPull = {
-  /** React key: the pull's game id once the history has it, a placeholder key until then */
+  /** React key: stable across fetches and confirmations — the rowid holds when the history
+   * gives a live pull its id, so a row doesn't remount, and its entrance animation doesn't
+   * restart, when the record is rewritten */
   key: string,
-  /** The game's id for the pull, null while the game's history hasn't caught up */
+  /** The game's id for the pull, null while the game's history hasn't confirmed it */
   id: string | null,
   /** The warp type the archiver numbers pools with: 1, 2, 11, 12, 21, 22 */
   gachaType: number,
   /** The banner the pull was made on */
   gachaId: number,
   itemId: number,
+  /** Resolved from the bundled game data — the wire carries bare item ids */
   name: string,
-  /** Star rating, 0 while unknown, as with a pull appended from a live event */
+  /** Resolved from the bundled game data; 0 for an item the data doesn't know */
   rarity: number,
   /** When the pull was made, epoch ms */
   time: number,
-  /** The account's warp request counter for a pull seen live, null otherwise — one of the two
-   * keys the archiver orders pulls the game hasn't confirmed by */
+  /** The account's warp request counter for a pull seen live, null where there's none */
   requestNo: number | null,
-  /** Where the pull came in its request, 0 for a single pull — the archiver's finer key */
+  /** Where the pull came in its request, 0 for a single pull */
   batchIndex: number,
+  /** The pity counter the pull was made at — the 4★ counter for a 4★, the 5★ counter otherwise —
+   * as the archiver computes it; null when it hasn't */
+  pity: number | null,
+  /** The pull's database rowid, what corrections are pinned to; null for one not kept yet */
+  row: number | null,
   /** How a 4 or 5 star on a rate-up banner turned out, when known */
   result: WarpPullResult | null,
-  /** Appended from a GachaResult event, waiting for the archiver's own record of it */
-  optimistic: boolean,
+  /** A correction is pinned to this pull, at or after its row, so its pity and result are the
+   * user's */
+  corrected: boolean,
 }
 
 /** What a GachaResult event carries, as the scanner's websocket sends it */
@@ -57,41 +64,59 @@ export function isLightConeBanner(gachaId: number): boolean {
   return pool === 12 || pool === 22
 }
 
-/** The warp type a GachaResult event's banner kind stands for, for ids that say nothing */
-const BANNER_TYPE_GACHA_TYPES: Record<string, number> = {
-  Character: 11,
-  LightCone: 12,
-  Standard: 1,
+// ---- Game data ----
+
+/** What the optimizer's game data knows of a warp item. The wire carries bare ids — the pool, the
+ * item's name and rarity are the client's to resolve, from the game data it bundles */
+function knownItem(itemId: number): { name: string, rarity: number } | null {
+  const id = String(itemId)
+  const characters = gameData.characters as Record<string, { name: string, rarity: number }>
+  if (characters[id]) return { name: characters[id].name, rarity: characters[id].rarity }
+  const lightCones = gameData.lightCones as Record<string, { name: string, rarity: number }>
+  if (lightCones[id]) return { name: lightCones[id].name, rarity: lightCones[id].rarity }
+  return null
 }
 
-// ---- JSON ----
+/** Whether the optimizer's game data knows this warp item as a light cone */
+export function isLightCone(itemId: number): boolean {
+  const lightCones = gameData.lightCones as Record<string, unknown>
+  return lightCones[String(itemId)] != null
+}
 
-/** One record of GET /accounts/{uid}/pulls — the CSV export's columns, as JSON */
+// ---- The pull record ----
+
+/** One record of GET /accounts/{uid}/gacha/pulls — pure ids plus the facts only the server can
+ * compute; the pool, the item's name and rarity are resolved client-side */
 type WarpPullRecord = {
-  /** The pull's game id, null while the game hasn't confirmed the pull */
+  /** The pull's game id, null while the game's history hasn't confirmed it */
   id: string | null,
+  uid: number,
   gacha_type: number,
   gacha_id: number,
   item_id: number,
-  /** The item's English name, empty when the archiver's data doesn't know the item */
-  name: string,
-  rarity: number | null,
-  /** RFC 3339 in UTC, as the CSV writes it */
+  /** RFC 3339 in UTC */
   time: string,
-  /** The account's warp request counter, for pulls seen live; null where the CSV had none */
+  /** The account's warp request counter for a pull seen live; null where there's none */
   request_no: number | null,
   /** Where the pull came in its request, 0 for a single pull */
   batch_index: number,
+  /** The pity counter the pull was made at — the 4★ counter for a 4★, the 5★ counter otherwise */
+  pity: number | null,
+  /** The pull's database rowid, what corrections are pinned to; null for one not kept yet */
+  row: number | null,
   result: WarpPullResult | null,
+  /** A correction is pinned to this pull, so its pity and result are the user's */
+  corrected: boolean,
 }
 
-/** The pulls in the archiver's JSON history, which arrives oldest first */
+/** The pulls in the archiver's JSON history. The archiver serves them newest first, in its own
+ * canonical order — the order the tab reads them in, so the client never sorts */
 export function parsePullsJson(body: unknown): WarpHistoryPull[] {
   if (!Array.isArray(body)) {
     throw new Error('the archiver\'s history is not a list of pulls')
   }
   const pulls: WarpHistoryPull[] = []
-  body.forEach((entry, i) => {
+  for (const entry of body) {
     const record = entry as Partial<WarpPullRecord> | null | undefined
     const gachaType = record?.gacha_type
     const gachaId = record?.gacha_id
@@ -101,38 +126,149 @@ export function parsePullsJson(body: unknown): WarpHistoryPull[] {
       && typeof gachaId === 'number'
       && typeof itemId === 'number'
       && !Number.isNaN(time)
-    if (!readable) return // An unreadable record, skipped as the CSV reader skipped unreadable rows
+    if (!readable) continue // An unreadable record, skipped as the CSV reader skips unreadable rows
 
     const id = typeof record?.id === 'string' && record.id !== '' ? record.id : null
-    const rarity = record?.rarity
     const requestNo = typeof record?.request_no === 'number' ? record.request_no : null
     const batchIndex = typeof record?.batch_index === 'number' ? record.batch_index : 0
+    const pity = typeof record?.pity === 'number' ? record.pity : null
+    const row = typeof record?.row === 'number' ? record.row : null
     const result = record?.result
+    const known = knownItem(itemId)
     pulls.push({
-      // Keys stay put across fetches, so a row doesn't remount — and its entrance animation
-      // restart — when the history is re-read: an id'd pull keys on its id, an unconfirmed one
-      // on what the archiver's confirmation never rewrites (its counter and position within it,
-      // or the time when it carries no counter yet)
-      key: id != null
+      // Keys stay put across fetches and confirmations, so a row doesn't remount — and its
+      // entrance animation doesn't restart — when the record is rewritten: the rowid holds when
+      // the history gives a live pull its id, and a pull not kept yet falls back to what the
+      // archiver's confirmation never rewrites
+      key: row != null
+        ? `row-${row}`
+        : id != null
         ? `id-${id}`
-        : requestNo != null
-          ? `unconfirmed-${gachaId}-${itemId}-${requestNo}-${batchIndex}`
-          : `unconfirmed-${gachaId}-${itemId}-${time}-${i}`,
+        : `pull-${gachaId}-${itemId}-${requestNo ?? 'x'}-${batchIndex}-${time}`,
       id,
       gachaType,
       gachaId,
       itemId,
-      name: record?.name ? record.name : `#${itemId}`,
-      rarity: rarity != null && rarity > 0 ? rarity : 0,
+      name: known?.name ?? `#${itemId}`,
+      rarity: known?.rarity ?? 0,
       time,
       requestNo,
       batchIndex,
+      pity,
+      row,
       result: result === 'won' || result === 'lost' || result === 'guaranteed' ? result : null,
-      optimistic: false,
+      corrected: record?.corrected === true,
     })
-  })
+  }
   return pulls
 }
+
+// ---- The account's warp standing ----
+
+/** One pool of the standing GET /accounts/{uid}/gacha reports, as its JSON sends it */
+type GachaPoolRecord = {
+  gacha_type: number,
+  pity5: number,
+  pity4: number,
+  guarantee5: boolean | null,
+  guarantee4: boolean | null,
+  total: number,
+  count5: number,
+  count4: number,
+  avg_pity5: number | null,
+  avg_pity4: number | null,
+  won5: number,
+  lost5: number,
+  won4: number,
+  lost4: number,
+}
+
+/** How one warp type's warps stand, as the archiver's standing reports it — of the pool, not the
+ * banner: banners of the type running at once share one pity counter */
+export type WarpPoolStats = {
+  /** Pulls since the pool's last 5★ */
+  pity5: number,
+  /** Pulls since the pool's last 4★ */
+  pity4: number,
+  /** Whether the next 5★ is known to be featured; null when it isn't known either way */
+  guarantee5: boolean | null,
+  /** Whether the next 4★ is known to be featured; null when it isn't known either way */
+  guarantee4: boolean | null,
+  /** The pool's pull count */
+  total: number,
+  /** Every 5★ pulled */
+  count5: number,
+  /** Every 4★ pulled */
+  count4: number,
+  /** The pity the pool's 5★s came at, averaged; null when it holds no 5★ */
+  avgPity5: number | null,
+  /** The pity the pool's 4★s came at, averaged; null when it holds no 4★ */
+  avgPity4: number | null,
+  /** The 50/50 record for the 5★s — won and lost, guaranteed ones and unknowns left out */
+  won5: number,
+  lost5: number,
+  /** The same for a banner's rate-up 4★s */
+  won4: number,
+  lost4: number,
+}
+
+/** The account's warp standing, as GET /accounts/{uid}/gacha answers it */
+export type WarpGacha = {
+  /** How each warp type's warps stand, by warp type */
+  pools: Record<number, WarpPoolStats>,
+  /** Live pulls waiting for the history to confirm */
+  unconfirmed: number,
+  /** The account's warp request counter as of the latest pull seen live */
+  requestCounter: number | null,
+}
+
+function nonNegativeCount(value: unknown): number {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : 0
+}
+
+function triState(value: unknown): boolean | null {
+  return value === true ? true : value === false ? false : null
+}
+
+function average(value: unknown): number | null {
+  return typeof value === 'number' && Number.isFinite(value) ? value : null
+}
+
+/** Reads the account's warp standing. The route never 404s — an account with no warps on record
+ * stands at nothing, which is an answer */
+export function parseGacha(body: unknown): WarpGacha {
+  const record = body as { pools?: unknown, unconfirmed?: unknown, request_counter?: unknown } | null | undefined
+  if (record == null || typeof record !== 'object' || !Array.isArray(record.pools)) {
+    throw new Error('the archiver\'s gacha answer is not a standing')
+  }
+  const pools: Record<number, WarpPoolStats> = {}
+  for (const entry of record.pools) {
+    const pool = entry as Partial<GachaPoolRecord> | null | undefined
+    if (typeof pool?.gacha_type !== 'number') continue
+    pools[pool.gacha_type] = {
+      pity5: nonNegativeCount(pool.pity5),
+      pity4: nonNegativeCount(pool.pity4),
+      guarantee5: triState(pool.guarantee5),
+      guarantee4: triState(pool.guarantee4),
+      total: nonNegativeCount(pool.total),
+      count5: nonNegativeCount(pool.count5),
+      count4: nonNegativeCount(pool.count4),
+      avgPity5: average(pool.avg_pity5),
+      avgPity4: average(pool.avg_pity4),
+      won5: nonNegativeCount(pool.won5),
+      lost5: nonNegativeCount(pool.lost5),
+      won4: nonNegativeCount(pool.won4),
+      lost4: nonNegativeCount(pool.lost4),
+    }
+  }
+  return {
+    pools,
+    unconfirmed: nonNegativeCount(record.unconfirmed),
+    requestCounter: typeof record.request_counter === 'number' ? record.request_counter : null,
+  }
+}
+
+// ---- Banners ----
 
 /** What the warp history filter reads of each banner the archiver's database knows */
 export type WarpBanner = {
@@ -171,7 +307,7 @@ export function parseBanners(body: unknown): Record<number, WarpBanner> {
 
 /** One layer of a banner's art, as the art manifest sends it */
 export type BannerArtLayer = {
-  /** The route serving the layer's bytes, relative to the archiver's base url */
+  /** The layer's file at the art's source — an absolute url, as the manifest links it */
   url: string,
   /** Which layer of the scene it is: backdrop, avatar, front, tab or tab_selected */
   layer: string,
@@ -181,14 +317,17 @@ export type BannerArtLayer = {
 
 /** A banner's art manifest, as GET /info/banners/{id}/art sends it */
 export type BannerArt = {
-  /** The scene's layers, in the manifest's order — backdrop first, front last */
+  /** The scene's composited layers, in the manifest's order — backdrop first, front last */
   layers: BannerArtLayer[],
+  /** The tab layer's url — the banner's ticket on the warp screen's tabs, whole rather than a
+   * piece of the canvas; null when the manifest has none */
+  tab: string | null,
   /** The gradient behind the layers, each end an [r, g, b, a] in 0..1; null when there is none */
   surface: { start: number[], end: number[] } | null,
 }
 
 /** The layers a card composites into the scene. The warp screen's tab emblems (tab,
- * tab_selected) have no place on a history card */
+ * tab_selected) have no place on a history card — the tab is kept apart, for the rows' backdrop */
 const COMPOSITED_BANNER_LAYERS = ['backdrop', 'avatar', 'front']
 
 /** Four numbers, as the manifest's rects and gradient ends arrive */
@@ -204,10 +343,17 @@ export function parseBannerArt(body: unknown): BannerArt {
     throw new Error('the archiver\'s banner art is not a manifest')
   }
   const layers: BannerArtLayer[] = []
+  let tab: string | null = null
   if (Array.isArray(manifest.layers)) {
     for (const entry of manifest.layers) {
       const layer = entry as { url?: unknown, layer?: unknown, rect?: unknown } | null | undefined
       if (typeof layer?.url !== 'string' || typeof layer.layer !== 'string') continue
+      // The tab layer is the banner's whole ticket, not a piece of the canvas — kept apart from
+      // the composited scene, for the pull rows' Result column backdrop
+      if (layer.layer === 'tab') {
+        if (tab == null) tab = layer.url
+        continue
+      }
       if (!COMPOSITED_BANNER_LAYERS.includes(layer.layer) || !isNumberQuad(layer.rect)) continue
       layers.push({ url: layer.url, layer: layer.layer, rect: layer.rect as [number, number, number, number] })
     }
@@ -217,121 +363,72 @@ export function parseBannerArt(body: unknown): BannerArt {
   const surface = fill != null && isNumberQuad(fill.start) && isNumberQuad(fill.end)
     ? { start: fill.start, end: fill.end }
     : null
-  return { layers, surface }
+  return { layers, tab, surface }
 }
 
-// ---- Reconciling placeholders with the archiver's record ----
+// ---- The reveal walk ----
 
-// A placeholder stands in for a pull the archiver hasn't recorded yet. A server pull of the same
-// item on the same banner within a few minutes is that pull, so the placeholder gives way to it.
-const OPTIMISTIC_MATCH_WINDOW_MS = 5 * 60 * 1000
-const OPTIMISTIC_MAX_AGE_MS = 10 * 60 * 1000
+/** Entrance animation timings for pulls a GachaResult event just announced: the batch reveals one
+ * row at a time, oldest first, this many milliseconds apart; when the reveal reaches a 5★ the
+ * batch pauses this long before the 5★ shows itself, and the pulls after it wait out the pause
+ * too — so a 5★ anywhere in the batch reveals in the middle of the sequence, not tacked on last */
+const REVEAL_STEP_MS = 100
+const FIVE_STAR_REVEAL_MS = 2000
 
-/** Orders the history newest first, the way the archiver orders it oldest first by
- * (time, id, request counter, batch position) and the game's ids climb within the second — this
- * reverses all of it. The ids outgrow Number's exact range, so longer reads first, then
- * lexicographic. Pulls the game hasn't confirmed carry no id and no request counter of their own:
- * the archiver stands their absence at the end of their peers' stretch, as the largest of each,
- * so reversed they lead it — an unconfirmed batch reads last pull first, then by request counter
- * and its position within, newest before older */
-function comparePullsNewestFirst(a: WarpHistoryPull, b: WarpHistoryPull): number {
-  if (a.time !== b.time) return b.time - a.time
-  if (a.id != null || b.id != null) {
-    if (a.id == null) return -1
-    if (b.id == null) return 1
-    if (a.id.length !== b.id.length) return b.id.length - a.id.length
-    if (a.id !== b.id) return a.id > b.id ? -1 : 1
-  }
-  if (a.requestNo != null || b.requestNo != null) {
-    if (a.requestNo == null) return -1
-    if (b.requestNo == null) return 1
-    if (a.requestNo !== b.requestNo) return b.requestNo - a.requestNo
-  }
-  return b.batchIndex - a.batchIndex
+/** How long after a GachaResult event its pulls can still be recognized in a fetch — the capture
+ * and the event share a clock, to within the seconds a confirmation's rewrite may shift them */
+const REVEAL_MATCH_WINDOW_MS = 2 * 60 * 1000
+
+/** How many recent GachaResult events' signatures are kept */
+const REVEAL_MAX_BATCHES = 10
+
+/** A GachaResult event's signature, kept briefly so the pulls it announced can be recognized in
+ * the fetch that follows — purely presentational, never shown as pulls of their own */
+export type RecentBatch = {
+  gachaId: number,
+  itemIds: Set<number>,
+  seenAt: number,
 }
 
-/** The server's pulls as truth, keeping placeholders no server pull has confirmed yet */
-export function mergePulls(server: WarpHistoryPull[], previous: WarpHistoryPull[]): WarpHistoryPull[] {
-  const now = Date.now()
-  const unconfirmed = previous.filter((pull) => {
-    if (!pull.optimistic || now - pull.time > OPTIMISTIC_MAX_AGE_MS) return false
-    return !server.some((s) =>
-      s.gachaId === pull.gachaId
-      && s.itemId === pull.itemId
-      && Math.abs(s.time - pull.time) <= OPTIMISTIC_MATCH_WINDOW_MS
+/** The keys of the pulls that just arrived — server pulls the previous fetch didn't hold, matching
+ * a recent GachaResult event — mapped to their stagger within the batch's reveal walk. The walk
+ * reveals a batch oldest first, by the position within the request the pulls arrived in, and
+ * pauses at the batch's 5★ so it reveals mid-sequence rather than last. A pull two events could
+ * claim goes to the more recent one */
+export function matchReveals(
+  server: WarpHistoryPull[],
+  previousKeys: Set<string>,
+  batches: RecentBatch[],
+  now: number,
+): Record<string, number> {
+  const delays: Record<string, number> = {}
+  const claimed = new Set<string>()
+  // The events are kept newest first, and the newest one's claim on a pull wins
+  for (let i = 0; i < batches.length; i++) {
+    const batch = batches[i]
+    if (now - batch.seenAt > REVEAL_MATCH_WINDOW_MS) continue
+    const matched = server.filter((pull) =>
+      !previousKeys.has(pull.key)
+      && !claimed.has(pull.key)
+      && pull.gachaId === batch.gachaId
+      && batch.itemIds.has(pull.itemId)
+      && Math.abs(pull.time - batch.seenAt) <= REVEAL_MATCH_WINDOW_MS
     )
-  })
-  const merged = [...unconfirmed, ...server]
-  merged.sort(comparePullsNewestFirst)
-  return merged
+    if (matched.length === 0) continue
+    // The walk reveals the batch oldest first — by the position within the request, which the
+    // server's newest-first order has reversed
+    const ordered = [...matched].sort((a, b) => a.batchIndex - b.batchIndex)
+    const fiveStarAt = ordered.findIndex((pull) => pull.rarity === 5)
+    ordered.forEach((pull, position) => {
+      claimed.add(pull.key)
+      const pause = fiveStarAt >= 0 && position >= fiveStarAt ? FIVE_STAR_REVEAL_MS : 0
+      delays[pull.key] = position * REVEAL_STEP_MS + pause
+    })
+  }
+  return delays
 }
 
-/** Folds an incremental slice — the pulls the archiver has seen since the last fetch — into the
- * history. The slice's records replace the history's by game id, so the boundary record an
- * inclusive `since` sends back doesn't pile up, and a record the archiver updates (a 50/50
- * outcome worked out after the fact) shows its newer version. Placeholders follow the full
- * fetch's rule: they give way once a record confirms them, and expire after a while */
-export function mergeIncremental(history: WarpHistoryPull[], slice: WarpHistoryPull[]): WarpHistoryPull[] {
-  const now = Date.now()
-  const unconfirmed = history.filter((pull) => {
-    if (!pull.optimistic || now - pull.time > OPTIMISTIC_MAX_AGE_MS) return false
-    return !slice.some((s) =>
-      s.gachaId === pull.gachaId
-      && s.itemId === pull.itemId
-      && Math.abs(s.time - pull.time) <= OPTIMISTIC_MATCH_WINDOW_MS
-    )
-  })
-
-  // Records by game id: the slice's win, being the archiver's newest word on each pull
-  const byId = new Map<string, WarpHistoryPull>()
-  for (const pull of history) {
-    if (pull.id != null) byId.set(pull.id, pull)
-  }
-  for (const pull of slice) {
-    if (pull.id != null) byId.set(pull.id, pull)
-  }
-
-  // Records the game hasn't confirmed carry no id, so they match on what stays put across the
-  // archiver's confirmation: the banner, the item, and — for a pull the capture kept a request
-  // counter for — the counter and the position within it, which the archiver never rewrites. The
-  // time can't be trusted for this: the archiver replaces it with the game's own when it confirms
-  // the pull, and a copy confirmed under a shifted time must still find its record. Without a
-  // counter the time is the only identity left; two pulls of one batch can share banner, item and
-  // time, so this counts rather than keys, and never drops a history record for a twin's sake
-  const unkeyedOf = (pull: WarpHistoryPull) =>
-    pull.requestNo != null
-      ? `${pull.gachaId}|${pull.itemId}|${pull.requestNo}|${pull.batchIndex}`
-      : `${pull.gachaId}|${pull.itemId}|${pull.time}`
-  const keptUnkeyed = history.filter((pull) =>
-    pull.id == null && !pull.optimistic
-    && !slice.some((s) => s.id != null && unkeyedOf(s) === unkeyedOf(pull))
-  )
-  const addedUnkeyed = slice.filter((pull) =>
-    pull.id == null
-    && !history.some((h) => h.id == null && !h.optimistic && unkeyedOf(h) === unkeyedOf(pull))
-  )
-
-  const merged = [...unconfirmed, ...keptUnkeyed, ...addedUnkeyed, ...byId.values()]
-  merged.sort(comparePullsNewestFirst)
-  return merged
-}
-
-/** The newest time the archiver's own records carry, in whole seconds — where an incremental
- * fetch resumes from, the archiver's `since` taking Unix seconds. Null while the history holds a
- * pull the game hasn't confirmed — placeholders included: the capture's clocks put those ahead
- * of the archiver's records of the same pulls, and the archiver rewrites an unconfirmed pull
- * when the history catches up, giving it its id and its own time, which the capture's clock may
- * put after it — so a watermark at or past an unconfirmed pull would skip the very record that
- * corrects it. Until every record is confirmed, the whole history is the safe read */
-export function sinceSeconds(pulls: WarpHistoryPull[]): number | null {
-  let newest: number | null = null
-  for (const pull of pulls) {
-    if (pull.optimistic) continue
-    if (pull.id == null) return null
-    if (newest == null || pull.time > newest) newest = pull.time
-  }
-  return newest == null ? null : Math.floor(newest / 1000)
-}
+// ---- Views over the record ----
 
 /** Banners the history has under the given pool. A null pool means every pool */
 export function availableBanners(pulls: WarpHistoryPull[], pool: number | null): number[] {
@@ -375,41 +472,6 @@ export function currentBannerIds(banners: Record<number, WarpBanner> | null): nu
     .sort((a, b) => a - b)
 }
 
-/** A pull carrying its pool's pity counters: how many pulls of its pool have gone since that
- * pool's last 5★ and since its last 4★ or better, this one counted in each — the counters a 5★
- * and a 4★ land on, the progress a lower star has made toward the next */
-export type PullWithPity = WarpHistoryPull & {
-  pity: number,
-  /** The pulls since the pool's last 4★ or better, this one counted; the game guarantees a 4★
-   * within ten pulls, so it never passes ten */
-  fourStarPity: number,
-}
-
-/** Counts every pull's pity: walking the history oldest first, per pool, a pull's counter is the
- * pulls since its pool's last 5★ plus itself, and any 5★ of the pool resets it; the 4★ counter
- * climbs the same way but any 4★ or better resets it, so it never passes the game's ten-pull
- * guarantee. Banners running concurrently share their pool's counters — two character events side
- * by side climb one pity — while character, light cone, collab and standing warps keep theirs
- * apart. The history arrives newest first and canonically ordered — by time, then game id, then
- * the request counter and position within an unconfirmed batch — so walking it backwards counts
- * each 10-pull's shared-timestamp pulls in the order they happened. It comes back out in the
- * order it went in */
-export function withPity(pulls: WarpHistoryPull[]): PullWithPity[] {
-  const counted: PullWithPity[] = pulls.map((pull) => ({ ...pull, pity: 0, fourStarPity: 0 }))
-  const sinceLastFiveStar = new Map<number, number>()
-  const sinceLastFourStar = new Map<number, number>()
-  for (let i = counted.length - 1; i >= 0; i--) {
-    const pull = counted[i]
-    const before = sinceLastFiveStar.get(pull.gachaType) ?? 0
-    pull.pity = before + 1
-    sinceLastFiveStar.set(pull.gachaType, pull.rarity === 5 ? 0 : before + 1)
-    const beforeFourStar = sinceLastFourStar.get(pull.gachaType) ?? 0
-    pull.fourStarPity = beforeFourStar + 1
-    sinceLastFourStar.set(pull.gachaType, pull.rarity >= 4 ? 0 : beforeFourStar + 1)
-  }
-  return counted
-}
-
 /** What a set of pulls adds up to: how many there are by rarity, the pity each rarity landed
  * on, and how the rate-up 50/50s went */
 export type WarpStats = {
@@ -417,36 +479,45 @@ export type WarpStats = {
   total: number,
   fiveStars: number,
   fourStars: number,
-  /** The pity the set's 5★s landed on, averaged; null when the set holds no 5★ */
+  /** The pity the set's 5★s landed on, averaged — each a 5★ pull's own counter; null when the
+   * set decides nothing for it */
   avgFiveStarPity: number | null,
-  /** The pity the set's 4★s landed on, averaged — each counted from the pool's last 4★ or
-   * better, so none passes ten; null when the set holds no 4★ */
+  /** The pity the set's 4★s landed on, averaged — each a 4★ pull's own counter, climbed from the
+   * pool's last 4★ or better, so none passes ten; null when the set decides nothing for it */
   avgFourStarPity: number | null,
   /** The share of decided 50/50s won — wins over wins plus losses, the guaranteed 5★s, not
    * coin flips, left out; null when the set decides no 50/50 */
   fiftyFiftyWinRate: number | null,
 }
 
-/** Adds a set of pulls up into its stats — the active pool's, narrowed by the banner pick */
-export function warpStats(pulls: PullWithPity[]): WarpStats {
+/** Adds a set of pulls up into its stats — the active pool's, narrowed by the banner pick. The
+ * pity each rarity reads is the pull's own, as the archiver computed it: a 5★ pull's counter is
+ * the 5★ counter it landed on, a 4★ pull's is its 4★ counter */
+export function warpStats(pulls: WarpHistoryPull[]): WarpStats {
   let fiveStars = 0
   let fourStars = 0
   let fiveStarPity = 0
+  let fiveStarsCounted = 0
   let fourStarPity = 0
+  let fourStarsCounted = 0
   let won = 0
   let lost = 0
   for (const pull of pulls) {
     if (pull.rarity === 5) {
       fiveStars += 1
-      fiveStarPity += pull.pity
+      if (pull.pity != null) {
+        fiveStarPity += pull.pity
+        fiveStarsCounted += 1
+      }
       // The 50/50 only exists on a 5★, so only 5★ outcomes decide the win rate
       if (pull.result === 'won') won += 1
       else if (pull.result === 'lost') lost += 1
     } else if (pull.rarity === 4) {
       fourStars += 1
-      // The 4★ pity climbs from the last 4★ or better, not the last 5★ — the 5★ counter would
-      // carry past the game's ten-pull guarantee
-      fourStarPity += pull.fourStarPity
+      if (pull.pity != null) {
+        fourStarPity += pull.pity
+        fourStarsCounted += 1
+      }
     }
   }
   const decided = won + lost
@@ -454,18 +525,10 @@ export function warpStats(pulls: PullWithPity[]): WarpStats {
     total: pulls.length,
     fiveStars,
     fourStars,
-    avgFiveStarPity: fiveStars > 0 ? fiveStarPity / fiveStars : null,
-    avgFourStarPity: fourStars > 0 ? fourStarPity / fourStars : null,
+    avgFiveStarPity: fiveStarsCounted > 0 ? fiveStarPity / fiveStarsCounted : null,
+    avgFourStarPity: fourStarsCounted > 0 ? fourStarPity / fourStarsCounted : null,
     fiftyFiftyWinRate: decided > 0 ? won / decided : null,
   }
-}
-
-/** The pity a pool stands at right now: how far the pool's newest pull — the pulls arrive
- * newest first — has climbed past the pool's last 5★, the counter back to zero straight after
- * a 5★. Null when the history holds no pull of the pool */
-export function currentFiveStarPityOf(pulls: PullWithPity[], pool: number | null): number | null {
-  const newest = pulls.find((pull) => pull.gachaType === pool)
-  return newest == null ? null : newest.rarity === 5 ? 0 : newest.pity
 }
 
 // 3★ items make up most of a history, so only the newest ones stay as rows; each older stretch of
@@ -478,14 +541,14 @@ export type ThreeStarRun = {
   time: number,
   count: number,
   /** The pity of the run's newest pull — the marker stands in for the stretch up to it */
-  pity: number,
+  pity: number | null,
 }
 
 /** One row of a pool's table: a pull, or a run of folded 3★ pulls */
-export type PullLine = { kind: 'pull', pull: PullWithPity } | { kind: 'run', run: ThreeStarRun }
+export type PullLine = { kind: 'pull', pull: WarpHistoryPull } | { kind: 'run', run: ThreeStarRun }
 
 /** Lays out a pool's newest-first pulls: the newest 20 3★ stay as rows, older runs fold into markers */
-export function collapseThreeStar(pulls: PullWithPity[]): PullLine[] {
+export function collapseThreeStar(pulls: WarpHistoryPull[]): PullLine[] {
   const lines: PullLine[] = []
   let keptThreeStar = 0
   let run: ThreeStarRun | null = null
@@ -515,27 +578,34 @@ export function collapseThreeStar(pulls: PullWithPity[]): PullLine[] {
   return lines
 }
 
-/** What the optimizer's game data knows of a warp item, for placeholders appended from events */
-function knownItem(itemId: number): { name: string, rarity: number } | null {
-  const id = String(itemId)
-  const characters = gameData.characters as Record<string, { name: string, rarity: number }>
-  if (characters[id]) return { name: characters[id].name, rarity: characters[id].rarity }
-  const lightCones = gameData.lightCones as Record<string, { name: string, rarity: number }>
-  if (lightCones[id]) return { name: lightCones[id].name, rarity: lightCones[id].rarity }
-  return null
-}
+// ---- The store ----
 
-/** Whether the optimizer's game data knows this warp item as a light cone */
-export function isLightCone(itemId: number): boolean {
-  const lightCones = gameData.lightCones as Record<string, unknown>
-  return lightCones[String(itemId)] != null
+/** The archiver's error answer — a status code and a JSON body saying why — as a message */
+async function archiverError(response: Response): Promise<string> {
+  const detail = (await response.text()).trim()
+  if (detail === '') return `the archiver answered ${response.status}`
+  try {
+    const parsed: unknown = JSON.parse(detail)
+    if (parsed != null && typeof parsed === 'object') {
+      const message = (parsed as { error?: unknown }).error
+      if (typeof message === 'string' && message !== '') return `the archiver answered ${response.status}: ${message}`
+    }
+  } catch {
+    // Not the JSON error body — the raw detail stands in
+  }
+  return `the archiver answered ${response.status}: ${detail}`
 }
 
 type WarpHistoryState = {
-  /** The account's pulls, newest first */
+  /** The account's pulls, newest first, exactly as the archiver serves them */
   pulls: WarpHistoryPull[],
+  /** The account's warp standing — the pools' pity and the record's counts; null until read */
+  gacha: WarpGacha | null,
   loading: boolean,
   error: string | null,
+  /** The keys of the pulls that just arrived, mapped to their stagger within the reveal walk —
+   * presentational, set when a fetch lands pulls a recent GachaResult announced */
+  revealingKeys: Record<string, number>,
   /** What the archiver's database knows of each banner, by banner id; null until fetched */
   banners: Record<number, WarpBanner> | null,
   /** The pool the tab shows, as null until the history arrives or a pool is picked */
@@ -547,20 +617,13 @@ type WarpHistoryState = {
 }
 
 type WarpHistoryActions = {
-  /** Reads the archiver's warp history for the account */
-  fetchPulls: (baseUrl: string, uid: number) => Promise<void>,
-  /** Force a full refresh, clearing existing pulls first (debug mode) */
-  forceFullRefresh: (baseUrl: string, uid: number) => Promise<void>,
-  /** Reads only the pulls the game hasn't confirmed yet, reconciling them with local state */
-  fetchUnconfirmed: (baseUrl: string, uid: number) => Promise<void>,
-  /** Reads confirmed pulls since the newest time we already have */
-  fetchConfirmedSince: (baseUrl: string, uid: number) => Promise<void>,
-  /** Applies corrected pull records pushed by the archiver's PullsConfirmed websocket event */
-  mergeConfirmed: (uid: number, pulls: unknown) => void,
+  /** Reads the archiver's warp record and the account's warp standing, newest first */
+  fetchHistory: (baseUrl: string, uid: number) => Promise<void>,
+  /** Keeps the signature of a GachaResult event, so the fetch that follows can recognize the
+   * pulls it announced as they arrive and let them animate in */
+  noteGachaResult: (data: GachaResultData) => void,
   /** Reads what the archiver's database knows of each banner, for naming them in the filter */
   loadBanners: (baseUrl: string) => Promise<void>,
-  /** Shows a pull the capture just saw, before the archiver's own record of it */
-  appendGachaResult: (data: GachaResultData) => void,
   /** Drops everything, as when the scanner goes away */
   clear: () => void,
   /** Switches to the given pool, dropping the banner pick if it no longer fits */
@@ -573,173 +636,68 @@ type WarpHistoryActions = {
   clearFilters: () => void,
 }
 
-let fetching = false
+/** Guards against two reads of the record landing out of order: only the newest read's answer
+ * is applied, and clearing drops any read in flight */
+let fetchToken = 0
 let loadingBanners = false
-let placeholderCount = 0
+
+/** The recent GachaResult events' signatures, newest first — kept so the fetch that follows can
+ * recognize the pulls they announced as they arrive */
+let recentBatches: RecentBatch[] = []
 
 export const useWarpHistoryStore = createTabAwareStore<WarpHistoryState & WarpHistoryActions>((set, get) => ({
   pulls: [],
+  gacha: null,
   loading: false,
   error: null,
+  revealingKeys: {},
   banners: null,
   activePool: null,
   bannerFilter: null,
   rarityFilter: [],
 
-  fetchPulls: async (baseUrl, uid) => {
-    if (fetching) return
-    fetching = true
-    // No entries yet — full fetch to populate
+  fetchHistory: async (baseUrl, uid) => {
+    const token = ++fetchToken
     set({ loading: get().pulls.length === 0, error: null })
     try {
-      const response = await fetch(`${baseUrl}/accounts/${uid}/pulls`)
-      if (!response.ok) {
-        const detail = (await response.text()).trim()
-        throw new Error(
-          detail
-            ? `the archiver answered ${response.status}: ${detail}`
-            : `the archiver answered ${response.status}`,
-        )
+      const pullsResponse = await fetch(`${baseUrl}/accounts/${uid}/gacha/pulls?direction=desc`)
+      if (!pullsResponse.ok) throw new Error(await archiverError(pullsResponse))
+      const server = parsePullsJson(await pullsResponse.json())
+      // The standing is a nicety beside the record — a failed read keeps the last one
+      let gacha = get().gacha
+      try {
+        const gachaResponse = await fetch(`${baseUrl}/accounts/${uid}/gacha`)
+        if (gachaResponse.ok) gacha = parseGacha(await gachaResponse.json())
+      } catch {
+        // Keep the last standing
       }
-      const server = parsePullsJson(await response.json())
+      if (token !== fetchToken) return // A newer read superseded this one
+      const previousKeys = new Set(get().pulls.map((pull) => pull.key))
       set({
-        pulls: mergePulls(server, get().pulls),
+        pulls: server,
+        gacha,
+        revealingKeys: matchReveals(server, previousKeys, recentBatches, Date.now()),
         loading: false,
       })
       if (get().banners == null) {
         void get().loadBanners(baseUrl)
       }
     } catch (e) {
+      if (token !== fetchToken) return
       set({ loading: false, error: e instanceof Error ? e.message : String(e) })
-    } finally {
-      fetching = false
     }
   },
 
-  forceFullRefresh: async (baseUrl, uid) => {
-    // Force a full refresh by clearing existing pulls first, then fetching
-    set({ pulls: [], loading: true, error: null })
-    fetching = false // Reset the fetching flag to allow the fetch to proceed
-    
-    try {
-      const response = await fetch(`${baseUrl}/accounts/${uid}/pulls`)
-      if (!response.ok) {
-        const detail = (await response.text()).trim()
-        throw new Error(
-          detail
-            ? `the archiver answered ${response.status}: ${detail}`
-            : `the archiver answered ${response.status}`,
-        )
-      }
-      const server = parsePullsJson(await response.json())
-      // Sort newest first, same as mergePulls does
-      const sorted = [...server].sort(comparePullsNewestFirst)
-      set({
-        pulls: sorted,
-        loading: false,
-      })
-      if (get().banners == null) {
-        void get().loadBanners(baseUrl)
-      }
-    } catch (e) {
-      set({ loading: false, error: e instanceof Error ? e.message : String(e) })
-    } finally {
-      fetching = false
-    }
-  },
-
-  fetchUnconfirmed: async (baseUrl, uid) => {
-    if (fetching) return
-    fetching = true
-    try {
-      const response = await fetch(`${baseUrl}/accounts/${uid}/pulls?only=unconfirmed`)
-      if (!response.ok) return // best-effort reconciliation
-      const server = parsePullsJson(await response.json())
-      if (server.length === 0) {
-        fetching = false
-        return
-      }
-      // Merge the unconfirmed set into local state — these may be newly-arrived unconfirmed
-      // records, or corrections to records we already hold as unconfirmed
-      set({
-        pulls: mergeIncremental(get().pulls, server),
-      })
-    } catch {
-      // Best-effort: a failed reconciliation shouldn't surface as an error
-    } finally {
-      fetching = false
-    }
-  },
-
-  fetchConfirmedSince: async (baseUrl, uid) => {
-    if (fetching) return
-    const since = sinceSeconds(get().pulls)
-    if (since == null) {
-      // Can't do a time-based fetch while any pull is unconfirmed or history is empty —
-      // fall back to a full fetch
-      void get().fetchPulls(baseUrl, uid)
-      return
-    }
-    fetching = true
-    try {
-      const response = await fetch(`${baseUrl}/accounts/${uid}/pulls?since=${since}&only=confirmed`)
-      if (!response.ok) return
-      const server = parsePullsJson(await response.json())
-      if (server.length === 0) {
-        fetching = false
-        return
-      }
-      set({
-        pulls: mergeIncremental(get().pulls, server),
-      })
-    } catch {
-      // Best-effort
-    } finally {
-      fetching = false
-    }
-  },
-
-  mergeConfirmed: (uid, pullsJson) => {
-    // PullsConfirmed event: the archiver pushed corrected records for pulls it has confirmed.
-    // These carry the game's own id, time, rarity and sources — replace our local records.
-    const confirmed = parsePullsJson(pullsJson)
-    if (confirmed.length === 0) return
-
-    // Merge by id: confirmed records replace any local record with the same game id
-    const byId = new Map<string, WarpHistoryPull>()
-    for (const pull of get().pulls) {
-      if (pull.id != null) byId.set(pull.id, pull)
-    }
-    for (const pull of confirmed) {
-      if (pull.id != null) byId.set(pull.id, pull)
-    }
-
-    // Also match unconfirmed local records by request_no + batch_index (the keys that stay
-    // put across confirmation), so an unconfirmed record gives way to its confirmed copy
-    const unkeyedOf = (pull: WarpHistoryPull) =>
-      pull.requestNo != null
-        ? `${pull.gachaId}|${pull.itemId}|${pull.requestNo}|${pull.batchIndex}`
-        : `${pull.gachaId}|${pull.itemId}|${pull.time}`
-
-    const confirmedKeys = new Set(confirmed.map(unkeyedOf))
-    const keptUnkeyed = get().pulls.filter((pull) =>
-      pull.id == null && !pull.optimistic && !confirmedKeys.has(unkeyedOf(pull)),
-    )
-
-    // Keep optimistic placeholders that no confirmed record has matched yet
-    const now = Date.now()
-    const unconfirmedPlaceholders = get().pulls.filter((pull) => {
-      if (!pull.optimistic || now - pull.time > OPTIMISTIC_MAX_AGE_MS) return false
-      return !confirmed.some((c) =>
-        c.gachaId === pull.gachaId
-        && c.itemId === pull.itemId
-        && Math.abs(c.time - pull.time) <= OPTIMISTIC_MATCH_WINDOW_MS
-      )
-    })
-
-    const merged = [...unconfirmedPlaceholders, ...keptUnkeyed, ...byId.values()]
-    merged.sort(comparePullsNewestFirst)
-    set({ pulls: merged })
+  noteGachaResult: (data) => {
+    const gachaId = Number(data.banner_id)
+    recentBatches = [
+      {
+        gachaId: Number.isFinite(gachaId) ? gachaId : 0,
+        itemIds: new Set(data.pull_results.map((itemId) => Number(itemId))),
+        seenAt: Date.now(),
+      },
+      ...recentBatches,
+    ].slice(0, REVEAL_MAX_BATCHES)
   },
 
   loadBanners: async (baseUrl) => {
@@ -756,35 +714,12 @@ export const useWarpHistoryStore = createTabAwareStore<WarpHistoryState & WarpHi
     }
   },
 
-  appendGachaResult: (data) => {
-    const gachaId = Number(data.banner_id)
-    const gachaType = poolOfGachaId(gachaId) ?? BANNER_TYPE_GACHA_TYPES[data.banner_type] ?? 11
-    const time = Date.now()
-    const placeholders = data.pull_results.map((itemIdText, index) => {
-      const itemId = Number(itemIdText)
-      const known = knownItem(itemId)
-      return {
-        key: `placeholder-${placeholderCount++}-${index}`,
-        id: null,
-        gachaType,
-        gachaId: Number.isFinite(gachaId) ? gachaId : 0,
-        itemId,
-        name: known?.name ?? `#${itemId}`,
-        rarity: known?.rarity ?? 0,
-        time,
-        // The event carries no request counter; the position within the batch stands in for the
-        // archiver's batch key until the history confirms the pull and numbers it for real
-        requestNo: null,
-        batchIndex: index,
-        result: null,
-        optimistic: true,
-      } satisfies WarpHistoryPull
-    })
-    if (placeholders.length === 0) return
-    set({ pulls: [...placeholders, ...get().pulls].sort(comparePullsNewestFirst) })
+  clear: () => {
+    // Drop any read in flight, as when the scanner goes away mid-fetch
+    fetchToken++
+    recentBatches = []
+    set({ pulls: [], gacha: null, loading: false, error: null, banners: null, revealingKeys: {} })
   },
-
-  clear: () => set({ pulls: [], loading: false, error: null, banners: null }),
 
   setActivePool: (pool) =>
     set((s) => ({

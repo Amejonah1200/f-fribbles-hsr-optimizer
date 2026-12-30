@@ -103,14 +103,13 @@ export function useArchiverStanding(): ArchiverStanding {
 }
 
 /**
- * Keeps the warp history tab in step with the scanner: fetches the archiver's history when Live
- * Import is on and connected, shows each pull as the capture sees it, then lets the archiver's own
- * record confirm it. Without a scan the picked account stands in for the scanned one.
+ * Keeps the warp history tab in step with the archiver's warp record: a GachaResult event
+ * refetches the record, and PullsConfirmed — the history's rewrite of live pulls — does the
+ * same, so the tab reads the record whole rather than patching rows itself. Both refetches
+ * coalesce: a burst of events settles into one read.
  *
- * Sync strategy:
- * - No entries yet: full fetch to populate
- * - Entries exist: fetch unconfirmed to reconcile, then fetch new confirmed since the latest
- * - PullsConfirmed websocket event: apply corrected records immediately
+ * PullsConfirmed's payload is deliberately ignored — whether it carries the rewritten pulls or
+ * the whole corrected history can't be told apart client-side, and the refetch settles it
  */
 export function useWarpHistorySync() {
   const connected = useScannerState((s) => s.connected)
@@ -121,44 +120,43 @@ export function useWarpHistorySync() {
   const uid = scannedUid ?? selectedUid
 
   useEffect(() => {
-    const store = useWarpHistoryStore.getState()
-    if (connected && ingest && uid != null) {
-      const baseUrl = httpBaseUrl(websocketUrl)
-      if (baseUrl) {
-        if (store.pulls.length === 0) {
-          // No entries yet — full fetch
-          void store.fetchPulls(baseUrl, uid)
-        } else {
-          // Entries exist — reconcile unconfirmed, then fetch new confirmed
-          void store.fetchUnconfirmed(baseUrl, uid)
-          void store.fetchConfirmedSince(baseUrl, uid)
-        }
-      }
+    const target = scannerTarget()
+    if (target) {
+      void useWarpHistoryStore.getState().fetchHistory(target.baseUrl, target.uid)
     } else {
-      store.clear()
+      useWarpHistoryStore.getState().clear()
     }
   }, [connected, ingest, websocketUrl, uid])
 
-  // Handle GachaResult events — show the pull as the capture sees it
+  // GachaResult events arrive as live pulls are made. Their signature is kept, so the fetch that
+  // follows can recognize the announced pulls as they land and let them animate in — and the
+  // event is the refetch trigger, so the rows appear without waiting on the next pull
   scannerChannel.use((event) => {
     if (event.event !== 'GachaResult') return
-    // The channel only carries events while Live Import is on, and only while the websocket is
-    // open, so the pull can be shown at once; the archiver's record confirms it shortly after
-    useWarpHistoryStore.getState().appendGachaResult(event.data)
+    useWarpHistoryStore.getState().noteGachaResult(event.data)
 
-    // After showing the optimistic pull, reconcile to pick up any corrections
-    debounceEffect('warpHistoryReconcile', 1500, () => {
+    // The capture and the record share a clock to within a moment; read again once a burst
+    // of events has settled
+    debounceEffect('warpHistoryRefetch', 1500, () => {
       const target = scannerTarget()
       if (target) {
-        void useWarpHistoryStore.getState().fetchUnconfirmed(target.baseUrl, target.uid)
+        void useWarpHistoryStore.getState().fetchHistory(target.baseUrl, target.uid)
       }
     })
   }, [])
 
-  // Handle PullsConfirmed events — the archiver pushed corrected records
+  // PullsConfirmed arrives when the history confirms live pulls — or rewrites them under a
+  // correction. The payload is ambiguous, so it only says: read the record again
   scannerChannel.use((event) => {
     if (event.event !== 'PullsConfirmed') return
-    // Apply the corrected records immediately — no need to wait for a fetch
-    useWarpHistoryStore.getState().mergeConfirmed(event.uid, event.pulls)
+    // The confirmation is about one account; an event for another stands alone
+    const target = scannerTarget()
+    if (target == null || target.uid !== event.uid) return
+    debounceEffect('warpHistoryRefetch', 1500, () => {
+      const current = scannerTarget()
+      if (current) {
+        void useWarpHistoryStore.getState().fetchHistory(current.baseUrl, current.uid)
+      }
+    })
   }, [])
 }

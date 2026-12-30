@@ -15,7 +15,7 @@ import {
   Tooltip,
   UnstyledButton,
 } from '@mantine/core'
-import { IconRefresh, IconPlus } from '@tabler/icons-react'
+import { IconRefresh } from '@tabler/icons-react'
 import { DEFAULT_CONFIG } from 'lib/characterPreview/color/colorPipelineConfig'
 import { oklchCharacterListColor } from 'lib/characterPreview/color/colorUtilsOklch'
 import { getCharacterConfig } from 'lib/conditionals/resolver/characterConfigRegistry'
@@ -27,25 +27,24 @@ import {
   bannerTimeline,
   collapseThreeStar,
   currentBannerIds,
-  currentFiveStarPityOf,
   isLightCone,
   isLightConeBanner,
   parseBannerArt,
   POOL_GACHA_TYPES,
   poolOfGachaId,
-  type PullWithPity,
   type ThreeStarRun,
   useWarpHistoryStore,
   type WarpBanner,
+  type WarpHistoryPull,
   type WarpPullResult,
   warpStats,
-  withPity,
 } from 'lib/tabs/tabWarpHistory/useWarpHistoryStore'
 import {
   httpBaseUrl,
   useArchiverStanding,
   useWarpHistorySync,
 } from 'lib/tabs/tabWarpHistory/useWarpHistorySync'
+import styles from 'lib/tabs/tabWarpHistory/WarpHistoryTab.module.css'
 import {
   type CSSProperties,
   type ReactNode,
@@ -56,18 +55,10 @@ import {
 } from 'react'
 import { useTranslation } from 'react-i18next'
 import iconClasses from 'style/icons.module.css'
-import styles from './WarpHistoryTab.module.css'
 import { type CharacterId } from 'types/character'
 
 /** How many rows a pool's section shows at first; scrolling its bottom into view adds another page */
 const PAGE_SIZE = 200
-
-/** Entrance animation timings for pulls a GachaResult event just added: the batch reveals one
- * row at a time, oldest first, this many milliseconds apart; when the reveal reaches a 5★ the
- * batch pauses this long before the 5★ shows itself, and the pulls after it wait out the pause
- * too — so a 5★ anywhere in the batch reveals in the middle of the sequence, not tacked on last */
-const REVEAL_STEP_MS = 100
-const FIVE_STAR_REVEAL_MS = 2000
 
 const RARITY_COLORS: Record<number, string> = {
   5: 'yellow',
@@ -124,14 +115,15 @@ const CHIP_TINT_SHARE = 40
 
 /** The pity a banner's ring scale runs to: light cone banners hard-pity at 80, Departure Warp at 90 and every other
  * banner at 90 */
-function hardPityOf(pull: PullWithPity): number {
+function hardPityOf(pull: WarpHistoryPull): number {
   return isLightConeBanner(pull.gachaId) ? 80 : poolOfGachaId(pull.gachaId) === 2 ? 50 : 90
 }
 
 /** The pity donut's ring color at a pull's pity: green at a fresh pity, sliding through yellow
- * to red at the banner's hard pity */
-function pityRingColor(pull: PullWithPity): string {
-  const share = Math.min(pull.pity / hardPityOf(pull), 1)
+ * to red at the banner's hard pity. A pull the archiver computed no pity for sits at a fresh
+ * pity's green */
+function pityRingColor(pull: WarpHistoryPull): string {
+  const share = Math.min((pull.pity ?? 0) / hardPityOf(pull), 1)
   // The hue slides from green (120) down to red (0)
   return `hsl(${120 * (1 - share)}, 72%, 48%)`
 }
@@ -146,32 +138,37 @@ const LEFT_FADE_END = 28
 const RIGHT_FADE_START = 55
 
 /** The Result column's backdrop for one pull: the row's result fade laid over the tab art of the
- * banner the pull belongs to — the archiver serves the art as JXL for the browser to decode.
- * A dark scrim lays the art back as a watermark, and a mask fades the whole stack out toward the
- * cell's left edge, so the art melts into the row instead of cutting off hard where the cell
- * starts */
-function resultColumnBackdrop(gachaId: number, fade: string | null): CSSProperties {
-  const art = `url("https://reliquary-archiver.svc.home-cluster.local/info/banners/${gachaId}/art/tab")`
+ * banner the pull belongs to — the art's tab layer, the banner's whole ticket on the warp
+ * screen's tabs — the archiver serves the art as JXL for the browser to decode. A dark scrim
+ * lays the art back as a watermark, and a mask fades the whole stack out toward the cell's left
+ * edge, so the art melts into the row instead of cutting off hard where the cell starts. A
+ * banner whose manifest carries no tab shows the fade over the scrim alone */
+function resultColumnBackdrop(tabUrl: string | null, fade: string | null): CSSProperties {
   const scrim = 'linear-gradient(rgba(255, 255, 255, 0.1), rgba(27, 27, 27, 0.49))'
   const mask = 'linear-gradient(90deg, transparent 0%, black 40%)'
-  if (fade == null) {
-    return {
-      position: 'absolute',
-      inset: 0,
-      backgroundImage: `${scrim}, ${art}`,
-      backgroundSize: 'auto, cover',
-      backgroundPosition: '0 0, center',
-      backgroundRepeat: 'no-repeat',
-      maskImage: mask,
-      WebkitMaskImage: mask,
-    }
+  // The layers stack topmost first: the result fade, the scrim, then the art
+  const images: string[] = []
+  const sizes: string[] = []
+  const positions: string[] = []
+  if (fade != null) {
+    images.push(fade)
+    sizes.push('auto')
+    positions.push('0 0')
+  }
+  images.push(scrim)
+  sizes.push('auto')
+  positions.push('0 0')
+  if (tabUrl != null) {
+    images.push(`url("${tabUrl}")`)
+    sizes.push('cover')
+    positions.push('center')
   }
   return {
     position: 'absolute',
     inset: 0,
-    backgroundImage: `${fade}, ${scrim}, ${art}`,
-    backgroundSize: 'auto, auto, cover',
-    backgroundPosition: '0 0, 0 0, center',
+    backgroundImage: images.join(', '),
+    backgroundSize: sizes.join(', '),
+    backgroundPosition: positions.join(', '),
     backgroundRepeat: 'no-repeat',
     maskImage: mask,
     WebkitMaskImage: mask,
@@ -241,6 +238,14 @@ function fiveStarAvatar(itemId: number): ReactNode {
   return <img src={Assets.getCharacterAvatarById(novaflareKitId(itemId) ?? idText)} className={iconClasses.icon26} alt='' />
 }
 
+/** The url a card draws a layer's art from: the manifest links its layers absolutely, at the
+ * art's source, so they're used as filed; the light cone's stood-in item art is a path on the
+ * archiver, so it takes the base url */
+function layerSrc(layer: CardLayer, baseUrl: string | null): string | undefined {
+  if (/^https?:\/\//i.test(layer.url)) return layer.url
+  return baseUrl != null ? `${baseUrl}${layer.url}` : undefined
+}
+
 /** The banner art manifests' shared square canvas, in pixels */
 const CANVAS = 2048
 
@@ -299,6 +304,35 @@ function foregroundRect(layer: CardLayer): [number, number, number, number] {
  * doesn't fetch it again on every render */
 const bannerArtCache = new Map<number, BannerArt | null>()
 
+/** The manifest reads in flight, by banner id — the rows and the cards ask for the same banners
+ * at once, and one read answers them all */
+const bannerArtInFlight = new Map<number, Promise<BannerArt | null>>()
+
+/** Reads a banner's art manifest, session cache and in-flight reads first */
+function loadBannerArt(gachaId: number, baseUrl: string): Promise<BannerArt | null> {
+  const cached = bannerArtCache.get(gachaId)
+  if (cached !== undefined) return Promise.resolve(cached)
+  let request = bannerArtInFlight.get(gachaId)
+  if (request == null) {
+    request = (async () => {
+      try {
+        const response = await fetch(`${baseUrl}/info/banners/${gachaId}/art`)
+        if (!response.ok) throw new Error(`the archiver answered ${response.status}`)
+        const parsed = parseBannerArt(await response.json())
+        bannerArtCache.set(gachaId, parsed)
+        return parsed
+      } catch {
+        bannerArtCache.set(gachaId, null)
+        return null
+      }
+    })().finally(() => {
+      bannerArtInFlight.delete(gachaId)
+    })
+    bannerArtInFlight.set(gachaId, request)
+  }
+  return request
+}
+
 /** A banner's art manifest: the session cache first, then the archiver's. Undefined until it
  * arrives, null when it can't */
 function useBannerArt(gachaId: number, baseUrl: string | null): BannerArt | null | undefined {
@@ -311,23 +345,24 @@ function useBannerArt(gachaId: number, baseUrl: string | null): BannerArt | null
     }
     if (baseUrl == null) return
     let cancelled = false
-    void (async () => {
-      try {
-        const response = await fetch(`${baseUrl}/info/banners/${gachaId}/art`)
-        if (!response.ok) throw new Error(`the archiver answered ${response.status}`)
-        const parsed = parseBannerArt(await response.json())
-        bannerArtCache.set(gachaId, parsed)
-        if (!cancelled) setArt(parsed)
-      } catch {
-        bannerArtCache.set(gachaId, null)
-        if (!cancelled) setArt(null)
-      }
-    })()
+    void loadBannerArt(gachaId, baseUrl).then((parsed) => {
+      if (!cancelled) setArt(parsed)
+    })
     return () => {
       cancelled = true
     }
   }, [gachaId, baseUrl])
   return art
+}
+
+/** The tab url of a banner's art manifest — the banner's whole ticket on the warp screen's
+ * tabs, what the pull rows lay under their Result column. Null while it hasn't arrived, or
+ * when the manifest carries no tab */
+function useBannerTabArt(gachaId: number): string | null {
+  const websocketUrl = useScannerState((s) => s.websocketUrl)
+  const baseUrl = httpBaseUrl(websocketUrl)
+  const art = useBannerArt(gachaId, baseUrl)
+  return art?.tab ?? null
 }
 
 /** The manifest's 0..1 [r, g, b, a] as a CSS rgba() */
@@ -381,7 +416,7 @@ function BannerArtCard({ gachaId, banner, baseUrl, active, onPick }: {
           return (
             <img
               key={layer.layer}
-              src={baseUrl != null ? `${baseUrl}${layer.url}` : undefined}
+              src={layerSrc(layer, baseUrl)}
               alt=''
               draggable={false}
               decoding='async'
@@ -490,7 +525,7 @@ function CurrentBanners({ current }: { current: number[] }) {
  * pity, and the chip's background takes a subtle tint of the result's color while the number
  * reads plainly in the default text color. The banner filter narrows the strip, the rarity
  * filter leaves it alone. Picking a chip narrows the history to that banner, as the pills do */
-function FiveStarStrip({ fiveStars }: { fiveStars: PullWithPity[] }) {
+function FiveStarStrip({ fiveStars }: { fiveStars: WarpHistoryPull[] }) {
   const { t } = useTranslation('warpHistoryTab')
   const bannerFilter = useWarpHistoryStore((s) => s.bannerFilter)
   const setBannerFilter = useWarpHistoryStore((s) => s.setBannerFilter)
@@ -542,7 +577,7 @@ function FiveStarStrip({ fiveStars }: { fiveStars: PullWithPity[] }) {
                     flexShrink: 0,
                   }}
                 >
-                  {pull.pity}
+                  {pull.pity ?? '—'}
                 </span>
               </UnstyledButton>
             </Tooltip>
@@ -560,7 +595,7 @@ const RARITY_OPTIONS = [5, 4, 3]
  * decide nothing for shows a dash. The standard and departure warps report no 50/50 outcome,
  * so they get no win rate row, and the departure warp runs no rolling pity, so it gets no
  * current pity row */
-function StatsSection({ pool, pulls, currentFiveStarPity }: { pool: number | null, pulls: PullWithPity[], currentFiveStarPity: number | null }) {
+function StatsSection({ pool, pulls, currentFiveStarPity }: { pool: number | null, pulls: WarpHistoryPull[], currentFiveStarPity: number | null }) {
   const { t } = useTranslation('warpHistoryTab')
   const stats = useMemo(() => warpStats(pulls), [pulls])
   const rows: [string, string][] = [
@@ -656,6 +691,7 @@ function LoadingPlaceholder() {
 function HistoryBody() {
   const { t } = useTranslation('warpHistoryTab')
   const pulls = useWarpHistoryStore((s) => s.pulls)
+  const gacha = useWarpHistoryStore((s) => s.gacha)
   const loading = useWarpHistoryStore((s) => s.loading)
   const error = useWarpHistoryStore((s) => s.error)
   const activePool = useWarpHistoryStore((s) => s.activePool)
@@ -666,19 +702,14 @@ function HistoryBody() {
   const setBannerFilter = useWarpHistoryStore((s) => s.setBannerFilter)
   const setRarityFilter = useWarpHistoryStore((s) => s.setRarityFilter)
   const clearFilters = useWarpHistoryStore((s) => s.clearFilters)
-  const fetchPulls = useWarpHistoryStore((s) => s.fetchPulls)
-  const forceFullRefresh = useWarpHistoryStore((s) => s.forceFullRefresh)
-  const fetchUnconfirmed = useWarpHistoryStore((s) => s.fetchUnconfirmed)
-  const fetchConfirmedSince = useWarpHistoryStore((s) => s.fetchConfirmedSince)
-  
+  const fetchHistory = useWarpHistoryStore((s) => s.fetchHistory)
+
   // Get scanner state for refresh
   const websocketUrl = useScannerState((s) => s.websocketUrl)
   const scannedUid = useScannerState((s) => s.lastScanData?.metadata?.uid ?? null)
   const selectedUid = useScannerState((s) => s.selectedUid)
   const uid = scannedUid ?? selectedUid
   const baseUrl = httpBaseUrl(websocketUrl)
-  const debugMode = useScannerState((s) => s.debugMode)
-  const appendGachaResult = useWarpHistoryStore((s) => s.appendGachaResult)
 
   // Every pool the archiver numbers gets a tab, whether the history has pulls of it or not —
   // the collab warps especially, so their banners can be picked before the first pull lands —
@@ -697,51 +728,44 @@ function HistoryBody() {
     ? activePool
     : presentPools.find((gachaType) => pulls.some((pull) => pull.gachaType === gachaType)) ?? presentPools[0] ?? null
 
-  // Pity counts over every pull of the history — the filters below decide which rows show,
-  // not which pulls the counters walked past
-  const pullsWithPity = useMemo(() => withPity(pulls), [pulls])
-
   // Every 5★ the active pool has pulled, newest first — the banner filter narrows the strip,
   // the rarity filter leaves it alone
   const fiveStars = useMemo(
     () =>
-      pullsWithPity.filter(
+      pulls.filter(
         (pull) =>
           pull.rarity === 5
           && pull.gachaType === pool
           && (bannerFilter == null || pull.gachaId === bannerFilter),
       ),
-    [pullsWithPity, pool, bannerFilter],
+    [pulls, pool, bannerFilter],
   )
 
   // The pulls the stats read: the active pool narrowed by the banner pick — the rarity filter
   // leaves them alone, as it leaves the 5★ strip alone
   const statPulls = useMemo(
     () =>
-      pullsWithPity.filter(
+      pulls.filter(
         (pull) =>
           pull.gachaType === pool
           && (bannerFilter == null || pull.gachaId === bannerFilter),
       ),
-    [pullsWithPity, pool, bannerFilter],
+    [pulls, pool, bannerFilter],
   )
 
-  // The pity the pool stands at right now — its newest pull's counter, back to zero straight
-  // after a 5★. Pity is the pool's own state, shared across its concurrent banners, so the
-  // banner filter leaves it alone
-  const currentFiveStarPity = useMemo(
-    () => currentFiveStarPityOf(pullsWithPity, pool),
-    [pullsWithPity, pool],
-  )
+  // The pity the pool stands at right now, as the archiver's standing reports it — the pool's
+  // own state, shared across its concurrent banners, so the banner filter leaves it alone.
+  // Null until the standing arrives, or for a pool the archiver doesn't report
+  const currentFiveStarPity = pool != null ? gacha?.pools[pool]?.pity5 ?? null : null
 
   const filtered = useMemo(
     () =>
-      pullsWithPity.filter((pull) =>
+      pulls.filter((pull) =>
         (pool == null || pull.gachaType === pool)
         && (bannerFilter == null || pull.gachaId === bannerFilter)
         && (rarityFilter.length === 0 || rarityFilter.includes(pull.rarity))
       ),
-    [pullsWithPity, pool, bannerFilter, rarityFilter],
+    [pulls, pool, bannerFilter, rarityFilter],
   )
 
   // The banner switch shows the active pool's banners, laid out newest first
@@ -868,60 +892,11 @@ function HistoryBody() {
                         size='xs'
                         leftSection={<IconRefresh size={14} />}
                         onClick={() => {
-                          if (debugMode) {
-                            // Debug mode: force full refresh - clears existing pulls first
-                            void forceFullRefresh(baseUrl, uid)
-                          } else {
-                            // Normal mode: incremental fetch
-                            if (pulls.length === 0) {
-                              // No entries — full fetch
-                              void fetchPulls(baseUrl, uid)
-                            } else {
-                              // Entries exist — reconcile unconfirmed, then fetch new confirmed
-                              void fetchUnconfirmed(baseUrl, uid)
-                              void fetchConfirmedSince(baseUrl, uid)
-                            }
-                          }
+                          // The record is read whole — the archiver's history is the only source
+                          void fetchHistory(baseUrl, uid)
                         }}
                       >
                         {t('Filters.Refresh') /* Refresh */}
-                      </Button>
-                    </Tooltip>
-                  )}
-                  {debugMode && (
-                    <Tooltip label={t('Filters.DebugAddPulls') /* Add 10 random pulls */}>
-                      <Button
-                        variant='subtle'
-                        size='xs'
-                        leftSection={<IconPlus size={14} />}
-                        onClick={() => {
-                          const isLightCone = pool === 12 || pool === 22
-                          // One ten-pull event, the way a real one arrives — a single GachaResult
-                          // carrying ten results, so the rows carry batchIndex 0..9 and reveal in
-                          // sequence. The 5★ lands at a random position, so its reveal can come
-                          // anywhere in the walk — middle included, not just last. The fills are
-                          // items the game data knows, so they read with a real name and rarity
-                          const fiveStarAt = Math.floor(Math.random() * 10)
-                          const fiveStarId = isLightCone ? '23000' : '1511'
-                          const fills = isLightCone
-                            ? ['20000', '20001', '21000', '21001']
-                            : ['1001', '1002', '20000', '20001']
-                          appendGachaResult({
-                            banner_id: pool === 1
-                              ? 1001
-                              : pool === 2
-                                ? 4001
-                                : isLightCone
-                                  ? 3000 + Math.floor(Math.random() * 1000)
-                                  : 2000 + Math.floor(Math.random() * 1000),
-                            banner_type: isLightCone ? 'LightCone' : pool === 1 ? 'Standard' : 'Character',
-                            pull_results: Array.from({ length: 10 }, (_, i) =>
-                              i === fiveStarAt ? fiveStarId : fills[Math.floor(Math.random() * fills.length)],
-                            ),
-                          })
-                        }}
-                      >
-                        {t('Filters.DebugAddPulls') /* Add 10 Pulls */}
                       </Button>
                     </Tooltip>
                   )}
@@ -993,8 +968,9 @@ function HistoryBody() {
   )
 }
 
-function PoolSection({ pulls, showResult }: { pulls: PullWithPity[], showResult: boolean }) {
+function PoolSection({ pulls, showResult }: { pulls: WarpHistoryPull[], showResult: boolean }) {
   const { t } = useTranslation('warpHistoryTab')
+  const revealingKeys = useWarpHistoryStore((s) => s.revealingKeys)
   const lines = useMemo(() => collapseThreeStar(pulls), [pulls])
   // The section grows a page at a time as its bottom comes into view, so a deep history
   // doesn't render all at once
@@ -1021,31 +997,6 @@ function PoolSection({ pulls, showResult }: { pulls: PullWithPity[], showResult:
   }, [hasMore])
 
   const shown = lines.slice(0, shownCount)
-
-  // Entrance delays for the optimistic pulls a GachaResult event just added: the reveal walks
-  // the batch oldest-first, a row every REVEAL_STEP_MS. When it reaches the batch's 5★ it
-  // pauses FIVE_STAR_REVEAL_MS there, and every pull at or after that position waits out the
-  // pause too — so a 5★ landing mid-batch reveals mid-sequence rather than last. One event is
-  // one batch: its pulls all carry the event's timestamp
-  const animDelays = useMemo(() => {
-    const delays = new Map<string, number>()
-    const batches = new Map<number, PullWithPity[]>()
-    for (const pull of pulls) {
-      if (!pull.optimistic) continue
-      const batch = batches.get(pull.time)
-      if (batch == null) batches.set(pull.time, [pull])
-      else batch.push(pull)
-    }
-    for (const batch of batches.values()) {
-      const ordered = [...batch].sort((a, b) => a.batchIndex - b.batchIndex)
-      const fiveStarAt = ordered.findIndex((pull) => pull.rarity === 5)
-      ordered.forEach((pull, position) => {
-        const pause = fiveStarAt >= 0 && position >= fiveStarAt ? FIVE_STAR_REVEAL_MS : 0
-        delays.set(pull.key, position * REVEAL_STEP_MS + pause)
-      })
-    }
-    return delays
-  }, [pulls])
 
   return (
     <Paper withBorder p={12}>
@@ -1082,7 +1033,7 @@ function PoolSection({ pulls, showResult }: { pulls: PullWithPity[], showResult:
                   key={line.pull.key}
                   pull={line.pull}
                   showResult={showResult}
-                  animDelay={animDelays.get(line.pull.key) ?? null}
+                  animDelay={revealingKeys[line.pull.key] ?? null}
                 />
               )
               : <RunRow key={`run-${index}`} run={line.run} showResult={showResult} />
@@ -1103,7 +1054,7 @@ function RunRow({ run, showResult }: { run: ThreeStarRun, showResult: boolean })
         {new Date(run.time).toLocaleString()}
       </Table.Td>
       <Table.Td c='dimmed'>
-        {run.pity}
+        {run.pity ?? '—'}
       </Table.Td>
       <Table.Td c='dimmed'>
         {t('Collapsed', { times: run.count })}
@@ -1123,11 +1074,12 @@ function PullRow({
   showResult,
   animDelay,
 }: {
-  pull: PullWithPity
-  showResult: boolean
+  pull: WarpHistoryPull,
+  showResult: boolean,
   /** When set, the row makes an entrance — this is its stagger within the batch's reveal walk
-   * (see PoolSection); null for pulls that arrived with the history and don't animate */
-  animDelay: number | null
+   * (computed in the store's matchReveals); null for pulls that arrived with the history and
+   * don't animate */
+  animDelay: number | null,
 }) {
   const { t } = useTranslation('warpHistoryTab')
   // Character pulls resolve through the character registry; light cones have no entry there
@@ -1145,9 +1097,12 @@ function PullRow({
     ? oklchCharacterListColor(showcaseColor, true, DEFAULT_CONFIG)
     : undefined
 
-  // Only the optimistic pulls a GachaResult event just added make an entrance; the delay is
-  // the batch's reveal walk position, computed in PoolSection
+  // Only the pulls a recent GachaResult event announced make an entrance; the delay is the
+  // batch's reveal walk position, computed in the store
   const shouldAnimate = animDelay != null
+
+  // The banner's tab art, laid under the Result column as its backdrop
+  const tabUrl = useBannerTabArt(pull.gachaId)
 
   // The item's icon: a 5 star character's portrait — the upgraded kit's preview at the crop the
   // row's background used to carry, drawn inline so its left edge lines up with the other entries'
@@ -1221,7 +1176,7 @@ function PullRow({
         {new Date(pull.time).toLocaleString()}
       </Table.Td>
       <Table.Td style={cellStyle}>
-        {pull.pity}
+        {pull.pity ?? '—'}
       </Table.Td>
       <Table.Td style={cellStyle}>
         <Flex gap={6} align='center'>
@@ -1242,7 +1197,7 @@ function PullRow({
       </Table.Td>
       {showResult && (
         <Table.Td style={{ ...cellStyle, position: 'relative' }}>
-          <div style={resultColumnBackdrop(pull.gachaId, resultFade)} />
+          <div style={resultColumnBackdrop(tabUrl, resultFade)} />
           <span style={{ position: 'relative', textShadow: OVER_PORTRAIT_SHADOW }}>
             {pull.result != null ? t(RESULT_KEYS[pull.result]) : ''}
           </span>

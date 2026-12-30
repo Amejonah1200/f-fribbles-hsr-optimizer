@@ -10,48 +10,33 @@ import {
 } from 'react'
 import { useTranslation } from 'react-i18next'
 
-/** One account the archiver holds, as its account list and the account's own summary say of it */
+/** One account the archiver holds, as its account list says of it */
 type ArchiverAccount = {
   uid: number,
-  /** The account's nickname from its last saved export; null until one has been seen */
+  /** The account's nickname, null until a login or an export has said one */
   nickname: string | null,
 }
 
-/** The uid an account-list entry carries, or null when the entry says nothing readable */
-function uidOf(entry: unknown): number | null {
-  if (entry == null || typeof entry !== 'object') return null
-  const uid = (entry as { uid?: unknown }).uid
-  return typeof uid === 'number' && Number.isFinite(uid) ? uid : null
-}
-
-/** Reads the accounts the archiver holds, each with its nickname. The nickname is a nicety, so
- * an account whose summary can't be read stands as its uid alone */
+/** Reads the accounts the archiver holds. The list names each account, so no account's profile
+ * is asked for separately; the nickname is a nicety, so an entry that says none stands as its
+ * uid alone */
 async function fetchAccounts(baseUrl: string): Promise<ArchiverAccount[]> {
   const response = await fetch(`${baseUrl}/accounts`)
   if (!response.ok) throw new Error(`the archiver answered ${response.status}`)
   const body: unknown = await response.json()
   if (!Array.isArray(body)) return []
 
-  const uids: number[] = []
+  const accounts: ArchiverAccount[] = []
   for (const entry of body) {
-    const uid = uidOf(entry)
-    if (uid != null && !uids.includes(uid)) uids.push(uid)
+    if (entry == null || typeof entry !== 'object') continue
+    const record = entry as { uid?: unknown, nickname?: unknown }
+    const uid = record.uid
+    if (typeof uid !== 'number' || !Number.isFinite(uid)) continue
+    if (accounts.some((account) => account.uid === uid)) continue
+    const nickname = typeof record.nickname === 'string' && record.nickname !== '' ? record.nickname : null
+    accounts.push({ uid, nickname })
   }
-
-  return Promise.all(uids.map(async (uid) => {
-    let nickname: string | null = null
-    try {
-      const detail = await fetch(`${baseUrl}/accounts/${uid}`)
-      if (detail.ok) {
-        const record: unknown = await detail.json()
-        const named = record != null && typeof record === 'object' ? (record as { nickname?: unknown }).nickname : null
-        if (typeof named === 'string' && named !== '') nickname = named
-      }
-    } catch {
-      // The summary is a nicety; the uid stands without it
-    }
-    return { uid, nickname } satisfies ArchiverAccount
-  }))
+  return accounts
 }
 
 /** The account the optimizer loads from the archiver, picked from the ones it holds. It lives

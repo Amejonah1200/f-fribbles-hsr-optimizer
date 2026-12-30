@@ -3,21 +3,18 @@ import {
   bannerTimeline,
   collapseThreeStar,
   currentBannerIds,
-  currentFiveStarPityOf,
   isLightCone,
   isLightConeBanner,
-  mergeIncremental,
-  mergePulls,
+  matchReveals,
   parseBannerArt,
   parseBanners,
+  parseGacha,
   parsePullsJson,
   poolOfGachaId,
-  type PullWithPity,
-  sinceSeconds,
+  type RecentBatch,
   type ThreeStarRun,
   type WarpHistoryPull,
   warpStats,
-  withPity,
 } from 'lib/tabs/tabWarpHistory/useWarpHistoryStore'
 import {
   describe,
@@ -37,33 +34,30 @@ function makePull(overrides: Partial<WarpHistoryPull> = {}): WarpHistoryPull {
     time: Date.parse('2026-05-01T12:00:00Z'),
     requestNo: null,
     batchIndex: 0,
+    pity: null,
+    row: null,
     result: 'won',
-    optimistic: false,
+    corrected: false,
     ...overrides,
   }
 }
 
-/** A pull carrying its pity counters, as withPity hands collapseThreeStar */
-function makeCounted(overrides: Partial<WarpHistoryPull> & { pity?: number, fourStarPity?: number } = {}): PullWithPity {
-  const { pity = 0, fourStarPity = 0, ...pull } = overrides
-  return { ...makePull(pull), pity, fourStarPity }
-}
-
-/** One record of the archiver's JSON history, as GET /accounts/{uid}/pulls sends it */
+/** One record of the archiver's JSON history, as GET /accounts/{uid}/gacha/pulls sends it —
+ * pure ids plus the facts only the server can compute */
 function makeRecord(overrides: Record<string, unknown> = {}): unknown {
   return {
     id: '1777245000000166886',
     uid: 800123456,
     gacha_type: 11,
-    pool: 'Character',
     gacha_id: 2142,
     item_id: 1511,
-    name: 'Aeon ★ Aha',
-    rarity: 5,
     time: '2026-05-01T12:00:00Z',
     request_no: 1576,
     batch_index: 0,
+    pity: 42,
+    row: 123,
     result: 'won',
+    corrected: false,
     ...overrides,
   }
 }
@@ -73,32 +67,65 @@ describe('parsePullsJson', () => {
     const pulls = parsePullsJson([makeRecord()])
     expect(pulls).toHaveLength(1)
     expect(pulls[0]).toMatchObject({
-      key: 'id-1777245000000166886',
+      key: 'row-123',
       id: '1777245000000166886',
       gachaType: 11,
       gachaId: 2142,
       itemId: 1511,
-      name: 'Aeon ★ Aha',
-      rarity: 5,
       time: Date.parse('2026-05-01T12:00:00Z'),
       requestNo: 1576,
       batchIndex: 0,
+      pity: 42,
+      row: 123,
       result: 'won',
-      optimistic: false,
+      corrected: false,
     })
   })
 
-  it('keeps pulls the history has no id for, as live pulls', () => {
-    const pulls = parsePullsJson([makeRecord({ id: null, result: null, item_id: 20011, name: 'Moze', rarity: 4 })])
-    expect(pulls).toHaveLength(1)
+  it('resolves the item\'s name and rarity from the bundled game data — the wire carries bare ids', () => {
+    const pulls = parsePullsJson([makeRecord({ item_id: 20011 })])
+    expect(pulls[0].name).toBe('Loop')
+    expect(pulls[0].rarity).toBe(3)
+  })
+
+  it('falls back to the item id for an item the game data doesn\'t know, and rarity zero', () => {
+    const pulls = parsePullsJson([makeRecord({ item_id: 777777 })])
+    expect(pulls[0].name).toBe('#777777')
+    expect(pulls[0].rarity).toBe(0)
+  })
+
+  it('keys a pull on its rowid, so its key holds when the history confirms it', () => {
+    // The rowid is what corrections are pinned to, and it holds when a live pull gets its id —
+    // so the row keeps its key, and its entrance animation doesn't restart, across the rewrite
+    const before = parsePullsJson([makeRecord({ id: null, row: 55 })])
+    const after = parsePullsJson([makeRecord({ id: '1777245000000166886', row: 55 })])
+    expect(before[0].key).toBe('row-55')
+    expect(after[0].key).toBe(before[0].key)
+  })
+
+  it('falls back to the game id for a pull the history hasn\'t kept a row for', () => {
+    const pulls = parsePullsJson([makeRecord({ row: null })])
+    expect(pulls[0].key).toBe('id-1777245000000166886')
+  })
+
+  it('falls back to what the confirmation never rewrites for a pull with neither', () => {
+    const pulls = parsePullsJson([makeRecord({ id: null, row: null, request_no: null })])
+    expect(pulls[0].key).toBe(`pull-2142-1511-x-0-${Date.parse('2026-05-01T12:00:00Z')}`)
+  })
+
+  it('keeps pulls the game\'s history hasn\'t confirmed, as live pulls', () => {
+    const pulls = parsePullsJson([makeRecord({ id: null, row: null, pity: null, result: null, item_id: 20000 })])
     expect(pulls[0].id).toBeNull()
+    expect(pulls[0].row).toBeNull()
+    expect(pulls[0].pity).toBeNull()
     expect(pulls[0].result).toBeNull()
   })
 
-  it('falls back to the item id for an empty name and zero for an unknown rarity', () => {
-    const pulls = parsePullsJson([makeRecord({ id: null, name: '', rarity: null, item_id: 777777 })])
-    expect(pulls[0].name).toBe('#777777')
-    expect(pulls[0].rarity).toBe(0)
+  it('reads an unreadable pity, row or outcome as none', () => {
+    const pulls = parsePullsJson([makeRecord({ pity: 'soon', row: 'soon', result: 'maybe' })])
+    expect(pulls[0].pity).toBeNull()
+    expect(pulls[0].row).toBeNull()
+    expect(pulls[0].result).toBeNull()
   })
 
   it('skips records it can\'t read', () => {
@@ -119,19 +146,198 @@ describe('parsePullsJson', () => {
   })
 })
 
+describe('parseGacha', () => {
+  it('reads each pool\'s standing by warp type, with its counts and averages', () => {
+    const gacha = parseGacha({
+      uid: 800123456,
+      pools: [
+        {
+          gacha_type: 11,
+          pity5: 42,
+          pity4: 3,
+          guarantee5: true,
+          guarantee4: false,
+          total: 500,
+          count5: 8,
+          count4: 45,
+          avg_pity5: 62.3,
+          avg_pity4: 4.7,
+          won5: 4,
+          lost5: 2,
+          won4: 20,
+          lost4: 15,
+        },
+        {
+          gacha_type: 12,
+          pity5: 7,
+          pity4: 1,
+          guarantee5: null,
+          guarantee4: null,
+          total: 90,
+          count5: 1,
+          count4: 8,
+          avg_pity5: null,
+          avg_pity4: 5.1,
+          won5: 0,
+          lost5: 1,
+          won4: 3,
+          lost4: 5,
+        },
+      ],
+      unconfirmed: 2,
+      request_counter: 1234,
+    })
+    expect(gacha.pools[11]).toEqual({
+      pity5: 42,
+      pity4: 3,
+      guarantee5: true,
+      guarantee4: false,
+      total: 500,
+      count5: 8,
+      count4: 45,
+      avgPity5: 62.3,
+      avgPity4: 4.7,
+      won5: 4,
+      lost5: 2,
+      won4: 20,
+      lost4: 15,
+    })
+    expect(gacha.pools[12].guarantee5).toBeNull()
+    expect(gacha.pools[12].avgPity5).toBeNull()
+    expect(gacha.unconfirmed).toBe(2)
+    expect(gacha.requestCounter).toBe(1234)
+  })
+
+  it('stands an account with no warps on record at nothing — the route never 404s', () => {
+    const gacha = parseGacha({ uid: 800123456, pools: [], unconfirmed: 0, request_counter: null })
+    expect(gacha.pools).toEqual({})
+    expect(gacha.unconfirmed).toBe(0)
+    expect(gacha.requestCounter).toBeNull()
+  })
+
+  it('stands unreadable counts at zero and skips pools without a warp type', () => {
+    const gacha = parseGacha({
+      pools: [
+        { gacha_type: 11, pity5: 'soon', count5: -1, avg_pity5: 'soon' },
+        { pity5: 3 },
+        null,
+      ],
+    })
+    expect(gacha.pools[11]).toMatchObject({ pity5: 0, count5: 0, avgPity5: null })
+    expect(Object.keys(gacha.pools)).toEqual(['11'])
+  })
+
+  it('throws when the answer isn\'t a standing', () => {
+    expect(() => parseGacha({ pools: 'nope' })).toThrow(/not a standing/)
+    expect(() => parseGacha(null)).toThrow(/not a standing/)
+    expect(() => parseGacha({})).toThrow(/not a standing/)
+  })
+})
+
+describe('matchReveals', () => {
+  /** A recent GachaResult event's signature, as the store keeps it */
+  function makeBatch(overrides: Partial<RecentBatch> = {}): RecentBatch {
+    return {
+      gachaId: 2142,
+      itemIds: new Set([1511, 1001, 1202]),
+      seenAt: Date.now(),
+      ...overrides,
+    }
+  }
+
+  it('staggers the pulls a recent event announced, oldest first by their place in the request', () => {
+    const now = Date.now()
+    // The server serves newest first; the walk reveals the batch oldest first, by the position
+    // within the request the pulls arrived in
+    const server = [
+      makePull({ key: 'row-3', itemId: 1202, rarity: 3, batchIndex: 2, time: now - 1000 }),
+      makePull({ key: 'row-2', itemId: 1001, rarity: 4, batchIndex: 1, time: now - 1000 }),
+      makePull({ key: 'row-1', itemId: 1511, rarity: 3, batchIndex: 0, time: now - 1000 }),
+    ]
+    expect(matchReveals(server, new Set(), [makeBatch({ seenAt: now - 5000 })], now)).toEqual({
+      'row-1': 0,
+      'row-2': 100,
+      'row-3': 200,
+    })
+  })
+
+  it('pauses the walk at the batch\'s 5★, so it reveals mid-sequence rather than last', () => {
+    const now = Date.now()
+    const server = [
+      makePull({ key: 'row-3', itemId: 1202, rarity: 3, batchIndex: 2, time: now - 1000 }),
+      makePull({ key: 'row-2', itemId: 1511, rarity: 5, batchIndex: 1, time: now - 1000 }),
+      makePull({ key: 'row-1', itemId: 1001, rarity: 3, batchIndex: 0, time: now - 1000 }),
+    ]
+    expect(matchReveals(server, new Set(), [makeBatch({ seenAt: now - 5000 })], now)).toEqual({
+      'row-1': 0,
+      'row-2': 2100,
+      'row-3': 2200,
+    })
+  })
+
+  it('leaves alone the pulls the previous fetch already held', () => {
+    const now = Date.now()
+    const server = [
+      makePull({ key: 'row-3', itemId: 1202, rarity: 3, batchIndex: 2, time: now - 1000 }),
+      makePull({ key: 'row-2', itemId: 1001, rarity: 3, batchIndex: 1, time: now - 1000 }),
+      makePull({ key: 'row-1', itemId: 1511, rarity: 3, batchIndex: 0, time: now - 1000 }),
+    ]
+    expect(matchReveals(server, new Set(['row-1']), [makeBatch({ seenAt: now - 5000 })], now)).toEqual({
+      'row-2': 0,
+      'row-3': 100,
+    })
+  })
+
+  it('leaves alone pulls on another banner, or of items the event didn\'t announce', () => {
+    const now = Date.now()
+    const server = [
+      makePull({ key: 'other-banner', gachaId: 3116, gachaType: 12, itemId: 1202, rarity: 3, time: now - 1000 }),
+      makePull({ key: 'other-item', itemId: 999999, rarity: 3, time: now - 1000 }),
+    ]
+    expect(matchReveals(server, new Set(), [makeBatch({ seenAt: now - 5000 })], now)).toEqual({})
+  })
+
+  it('ignores an event older than the window its pulls can still be recognized in', () => {
+    const now = Date.now()
+    const server = [makePull({ key: 'row-1', itemId: 1511, rarity: 3, time: now - 3 * 60 * 1000 })]
+    expect(matchReveals(server, new Set(), [makeBatch({ seenAt: now - 3 * 60 * 1000 - 1 })], now)).toEqual({})
+  })
+
+  it('gives a pull two events could claim to the more recent one', () => {
+    const now = Date.now()
+    // The older event announced the 5★ and a 4★; the newer one re-announced the 5★ alone. The
+    // newer event's claim wins, so the 5★'s pause reads against the newer event's batch — the
+    // 4★ the older event announced reveals without it
+    const server = [
+      makePull({ key: 'y', itemId: 1001, rarity: 3, batchIndex: 1, time: now - 1000 }),
+      makePull({ key: 'x', itemId: 1511, rarity: 5, batchIndex: 0, time: now - 1000 }),
+    ]
+    const batches = [
+      makeBatch({ itemIds: new Set([1511]), seenAt: now - 1000 }),
+      makeBatch({ itemIds: new Set([1511, 1001]), seenAt: now - 10000 }),
+    ]
+    expect(matchReveals(server, new Set(), batches, now)).toEqual({ x: 2000, y: 0 })
+  })
+
+  it('reveals nothing when no event is recent enough to announce the arrivals', () => {
+    const now = Date.now()
+    const server = [makePull({ key: 'row-1', itemId: 1511, rarity: 3, time: now - 1000 })]
+    expect(matchReveals(server, new Set(), [], now)).toEqual({})
+  })
+})
+
 describe('parseBanners', () => {
   it('reads the title, dates and art item the archiver knows of each banner', () => {
     const banners = parseBanners([
       {
         gacha_id: 2142,
         gacha_type: 11,
-        pool: 'Character',
         title: 'Character — Silver Wolf',
         begin: '2024-11-13T11:00:00Z',
         end: '2024-12-03T14:59:00Z',
         art_item: 1006,
       },
-      { gacha_id: 3116, gacha_type: 12, pool: 'LightCone', title: 'Light Cone — Echoes of the End' },
+      { gacha_id: 3116, gacha_type: 12, title: 'Light Cone — Echoes of the End' },
     ])
     expect(banners).toEqual({
       2142: {
@@ -181,30 +387,53 @@ describe('parseBanners', () => {
 })
 
 describe('parseBannerArt', () => {
-  it('keeps the scene\'s layers, in order, and the surface gradient', () => {
+  it('keeps the scene\'s layers, in order, the tab apart, and the surface gradient', () => {
     const art = parseBannerArt({
       art_item: 1308,
       build: '20261029-0524',
       layers: [
-        { url: '/info/banners/2146/art/backdrop', layer: 'backdrop', rect: [0, 0, 2048, 2048] },
-        { url: '/info/banners/2146/art/avatar', layer: 'avatar', rect: [134, 11, 1712, 2002] },
-        { url: '/info/banners/2146/art/front', layer: 'front', rect: [540, 218, 1216, 1473] },
-        { url: '/info/banners/2146/art/tab', layer: 'tab', rect: [0, 0, 2048, 2048] },
-        { url: '/info/banners/2146/art/tab_selected', layer: 'tab_selected', rect: [0, 0, 2048, 2048] },
+        { url: 'https://art.example/2146/backdrop.jxl', layer: 'backdrop', rect: [0, 0, 2048, 2048] },
+        { url: 'https://art.example/2146/avatar.jxl', layer: 'avatar', rect: [134, 11, 1712, 2002] },
+        { url: 'https://art.example/2146/front.jxl', layer: 'front', rect: [540, 218, 1216, 1473] },
+        { url: 'https://art.example/2146/tab.jxl', layer: 'tab' },
+        { url: 'https://art.example/2146/tab_selected.jxl', layer: 'tab_selected' },
       ],
       surface: { fill: { start: [0.13, 0.13, 0.22, 1], end: [0.13, 0.13, 0.22, 1] } },
     })
     expect(art.layers.map((layer) => layer.layer)).toEqual(['backdrop', 'avatar', 'front'])
+    // The tab is the banner's whole ticket on the warp screen's tabs — kept apart from the
+    // composited scene, for the pull rows' backdrop; tab_selected has no place on either
+    expect(art.tab).toBe('https://art.example/2146/tab.jxl')
     expect(art.surface).toEqual({ start: [0.13, 0.13, 0.22, 1], end: [0.13, 0.13, 0.22, 1] })
+  })
+
+  it('keeps the first tab when a manifest carries more than one', () => {
+    const art = parseBannerArt({
+      layers: [
+        { url: 'https://art.example/tab.jxl', layer: 'tab' },
+        { url: 'https://art.example/tab-2.jxl', layer: 'tab' },
+      ],
+    })
+    expect(art.tab).toBe('https://art.example/tab.jxl')
+  })
+
+  it('reads a manifest with no tab as having none', () => {
+    const art = parseBannerArt({
+      layers: [
+        { url: 'https://art.example/backdrop.jxl', layer: 'backdrop', rect: [0, 0, 2048, 2048] },
+      ],
+    })
+    expect(art.tab).toBeNull()
+    expect(art.layers).toHaveLength(1)
   })
 
   it('skips layers it can\'t place, and reads a missing gradient as none', () => {
     const art = parseBannerArt({
       layers: [
-        { url: '/a', layer: 'avatar' },
+        { url: 'https://art.example/a.jxl', layer: 'avatar' },
         { layer: 'front', rect: [0, 0, 10, 10] },
-        { url: '/b', layer: 'avatar', rect: [0, 0, 'ten', 10] },
-        { url: '/c', layer: 'avatar', rect: [0, 0, 10] },
+        { url: 'https://art.example/b.jxl', layer: 'avatar', rect: [0, 0, 'ten', 10] },
+        { url: 'https://art.example/c.jxl', layer: 'avatar', rect: [0, 0, 10] },
       ],
     })
     expect(art.layers).toEqual([])
@@ -229,308 +458,13 @@ describe('poolOfGachaId', () => {
   })
 })
 
-describe('mergePulls', () => {
-  it('lets the server\'s pulls replace what was there before', () => {
-    const old = makePull({ key: 'old', time: 1000 })
-    const server = [makePull({ key: 'new', time: 2000 })]
-    expect(mergePulls(server, [old])).toEqual(server)
-  })
-
-  it('drops a placeholder the server\'s pulls confirm', () => {
-    const placeholder = makePull({
-      key: 'placeholder-0-0',
-      id: null,
-      optimistic: true,
-      time: Date.now() - 10 * 1000,
-    })
-    const server = [makePull({ key: 'id-1', time: Date.now() - 5 * 1000 })]
-    expect(mergePulls(server, [placeholder])).toEqual(server)
-  })
-
-  it('keeps a placeholder no server pull has confirmed yet', () => {
-    const placeholder = makePull({
-      key: 'placeholder-0-0',
-      id: null,
-      optimistic: true,
-      itemId: 999999,
-      time: Date.now() - 10 * 1000,
-    })
-    const server = [makePull({ key: 'id-1', time: Date.now() - 30 * 1000 })]
-    expect(mergePulls(server, [placeholder])).toEqual([placeholder, ...server])
-  })
-
-  it('drops a placeholder older than it can be confirmed', () => {
-    const stale = makePull({ key: 'placeholder-0-0', id: null, optimistic: true, time: Date.now() - 11 * 60 * 1000 })
-    expect(mergePulls([], [stale])).toEqual([])
-  })
-
-  it('keeps the newest pull first', () => {
-    const older = makePull({ key: 'older', time: 1000 })
-    const newer = makePull({ key: 'newer', time: 2000 })
-    expect(mergePulls([older, newer], [])).toEqual([newer, older])
-  })
-
-  it('orders a batch\'s same-timestamped pulls newest first by game id', () => {
-    // The archiver sends a 10-pull's pulls oldest first within their shared timestamp; the
-    // history keeps them newest first, so the game's id orders the batch
-    const server = [
-      makePull({ key: 'a', id: '1777245000000166886', rarity: 3, time: 5000 }),
-      makePull({ key: 'b', id: '1777245000000166888', rarity: 3, time: 5000 }),
-      makePull({ key: 'c', id: '1777245000000166890', rarity: 3, time: 5000 }),
-    ]
-    expect(mergePulls(server, []).map((pull) => pull.key)).toEqual(['c', 'b', 'a'])
-  })
-
-  it('orders a batch the game hasn\'t confirmed newest first by request counter and position', () => {
-    // The archiver sends an unconfirmed batch oldest first too — by the account's request
-    // counter, then the position within it; the history reverses that, last pull first
-    const server = [
-      makePull({ key: 'older-request', id: null, requestNo: 820, batchIndex: 0, rarity: 3, time: 5000 }),
-      makePull({ key: 'first', id: null, requestNo: 821, batchIndex: 0, rarity: 3, time: 5000 }),
-      makePull({ key: 'last', id: null, requestNo: 821, batchIndex: 9, rarity: 5, time: 5000 }),
-    ]
-    expect(mergePulls(server, []).map((pull) => pull.key)).toEqual(['last', 'first', 'older-request'])
-  })
-
-  it('places a pull the game hasn\'t confirmed ahead of its second\'s confirmed pulls', () => {
-    // The archiver stands an absent id at the end of its peers' stretch, as the largest;
-    // newest first reverses that, so the unconfirmed pull leads the second
-    const server = [
-      makePull({ key: 'confirmed', id: '1777245000000166886', rarity: 3, time: 5000 }),
-      makePull({ key: 'unconfirmed', id: null, requestNo: 821, batchIndex: 0, rarity: 3, time: 5000 }),
-    ]
-    expect(mergePulls(server, []).map((pull) => pull.key)).toEqual(['unconfirmed', 'confirmed'])
-  })
-})
-
-describe('mergeIncremental', () => {
-  it('keeps the history\'s pulls and adds the slice\'s new ones', () => {
-    const old = makePull({ key: 'old', id: '1', time: 1000 })
-    const fresh = makePull({ key: 'fresh', id: '2', time: 2000 })
-    expect(mergeIncremental([old], [fresh])).toEqual([fresh, old])
-  })
-
-  it('lets the slice replace a history pull by id, so an updated outcome shows', () => {
-    const seen = makePull({ key: 'seen', id: '1', time: 1000, result: null })
-    const updated = makePull({ key: 'seen', id: '1', time: 1000, result: 'lost' })
-    expect(mergeIncremental([seen], [updated])).toEqual([updated])
-  })
-
-  it('doesn\'t pile up the boundary record an inclusive since sends back', () => {
-    const boundary = makePull({ key: 'boundary', id: '1', time: 1000 })
-    const again = makePull({ key: 'boundary', id: '1', time: 1000 })
-    expect(mergeIncremental([boundary], [again])).toHaveLength(1)
-  })
-
-  it('keeps a history record the game hasn\'t confirmed when the slice sends it back without an id', () => {
-    const unkeyed = makePull({ key: 'unkeyed', id: null, time: 1000 })
-    const again = makePull({ key: 'unkeyed', id: null, time: 1000 })
-    expect(mergeIncremental([unkeyed], [again])).toEqual([unkeyed])
-  })
-
-  it('gives an unconfirmed history record way to the slice\'s record once the pull has an id', () => {
-    const unkeyed = makePull({ key: 'unkeyed', id: null, time: 1000 })
-    const keyed = makePull({ key: 'keyed', id: '9', time: 1000 })
-    expect(mergeIncremental([unkeyed], [keyed])).toEqual([keyed])
-  })
-
-  it('gives an unconfirmed record way to the slice\'s confirmed copy under a rewritten time', () => {
-    // Confirming replaces the pull's time with the game's own, a little off the capture's; the
-    // copy matches on the request counter and its position within it, which the archiver never
-    // rewrites, so the pull doesn't double up when the rewrite lands
-    const unconfirmed = makePull({ key: 'unconfirmed', id: null, requestNo: 821, batchIndex: 3, time: 1000 })
-    const confirmed = makePull({ key: 'confirmed', id: '9', requestNo: 821, batchIndex: 3, time: 46000 })
-    expect(mergeIncremental([unconfirmed], [confirmed])).toEqual([confirmed])
-  })
-
-  it('keeps twin pulls of one batch that share banner, item and time', () => {
-    const twinA = makePull({ key: 'a', id: null, time: 1000 })
-    const twinB = makePull({ key: 'b', id: null, time: 1000 })
-    expect(mergeIncremental([twinA, twinB], [])).toHaveLength(2)
-  })
-
-  it('lets a placeholder give way once a slice record confirms it', () => {
-    const placeholder = makePull({ key: 'placeholder-0-0', id: null, optimistic: true, time: Date.now() - 10 * 1000 })
-    const server = makePull({ key: 'id-1', time: Date.now() - 5 * 1000 })
-    expect(mergeIncremental([placeholder], [server])).toEqual([server])
-  })
-
-  it('keeps a placeholder no slice record has confirmed yet', () => {
-    const placeholder = makePull({ key: 'placeholder-0-0', id: null, optimistic: true, itemId: 999999, time: Date.now() - 10 * 1000 })
-    const older = makePull({ key: 'older', id: '1', time: 1000 })
-    const newer = makePull({ key: 'newer', id: '2', time: Date.now() - 30 * 1000 })
-    expect(mergeIncremental([placeholder, older], [newer])).toEqual([placeholder, newer, older])
-  })
-})
-
-describe('sinceSeconds', () => {
-  it('is the newest record\'s time in whole seconds', () => {
-    const pulls = [makePull({ time: 1777245000999 }), makePull({ time: 1777244000000 })]
-    expect(sinceSeconds(pulls)).toBe(1777245000)
-  })
-
-  it('skips placeholders, whose capture clocks run ahead of the archiver\'s records', () => {
-    const pulls = [
-      makePull({ optimistic: true, time: 1777245000999 }),
-      makePull({ time: 1777244000500 }),
-    ]
-    expect(sinceSeconds(pulls)).toBe(1777244000)
-  })
-
-  it('is null while the history holds a pull the game hasn\'t confirmed', () => {
-    // The archiver rewrites an unconfirmed pull when it confirms it — its id and its own time
-    // replace the capture's — and the rewrite can land before the watermark, so a watermark at
-    // or past the unconfirmed pull would skip the very record that corrects it
-    const pulls = [
-      makePull({ key: 'newer', time: 1777245000000 }),
-      makePull({ key: 'unconfirmed', id: null, requestNo: 821, batchIndex: 3, time: 1777244000000 }),
-    ]
-    expect(sinceSeconds(pulls)).toBeNull()
-  })
-
-  it('is null when the history holds only placeholders', () => {
-    expect(sinceSeconds([makePull({ optimistic: true })])).toBeNull()
-    expect(sinceSeconds([])).toBeNull()
-  })
-})
-
-describe('withPity', () => {
-  it('counts each pull from its pool\'s last 5★, the pull itself included', () => {
-    // The history arrives newest first
-    const pulls = [
-      makePull({ key: 'five', rarity: 5, time: 5000 }),
-      makePull({ key: 'four', rarity: 4, time: 4000 }),
-      makePull({ key: 'three', rarity: 3, time: 3000 }),
-      makePull({ key: 'two', rarity: 3, time: 2000 }),
-      makePull({ key: 'one', rarity: 3, time: 1000 }),
-    ]
-    // The 5★ lands on the fifth pull; the ones before it climb one at a time
-    expect(withPity(pulls).map((pull) => pull.pity)).toEqual([5, 4, 3, 2, 1])
-  })
-
-  it('counts a batch\'s same-timestamped pulls in the order they happened', () => {
-    // A 10-pull shares one timestamp; the history arrives canonically ordered — newest first,
-    // ids descending within the batch — so walking it backwards counts the batch oldest first
-    const pulls = [
-      makePull({ key: 'last', id: '1777245000000166890', rarity: 3, time: 5000 }),
-      makePull({ key: 'middle', id: '1777245000000166888', rarity: 3, time: 5000 }),
-      makePull({ key: 'first', id: '1777245000000166886', rarity: 3, time: 5000 }),
-    ]
-    const pityOf = new Map(withPity(pulls).map((pull) => [pull.key, pull.pity]))
-    expect(pityOf.get('first')).toBe(1)
-    expect(pityOf.get('middle')).toBe(2)
-    expect(pityOf.get('last')).toBe(3)
-  })
-
-  it('counts a batch the game hasn\'t confirmed in the order it happened too', () => {
-    // An unconfirmed batch arrives newest first by request counter and position within it;
-    // walking it backwards still counts the batch oldest first, so a 5★ and a 4★ land on
-    // the counters they truly did
-    const pulls = [
-      makePull({ key: 'last', id: null, requestNo: 821, batchIndex: 9, rarity: 3, time: 5000 }),
-      makePull({ key: 'four', id: null, requestNo: 821, batchIndex: 2, rarity: 4, time: 5000 }),
-      makePull({ key: 'five', id: null, requestNo: 821, batchIndex: 1, rarity: 5, time: 5000 }),
-      makePull({ key: 'first', id: null, requestNo: 821, batchIndex: 0, rarity: 3, time: 5000 }),
-    ]
-    const counted = withPity(pulls)
-    const pityOf = new Map(counted.map((pull) => [pull.key, pull.pity]))
-    const fourStarPityOf = new Map(counted.map((pull) => [pull.key, pull.fourStarPity]))
-    expect(pityOf.get('first')).toBe(1)
-    expect(pityOf.get('five')).toBe(2)
-    // The 4★ climbs from the 5★'s reset, not from the batch's start
-    expect(fourStarPityOf.get('five')).toBe(2)
-    expect(fourStarPityOf.get('four')).toBe(1)
-    expect(fourStarPityOf.get('last')).toBe(1)
-  })
-
-  it('counts each pool\'s pity on its own', () => {
-    const pulls = [
-      makePull({ key: 'a-third', rarity: 4, time: 3000 }),
-      makePull({ key: 'b-first', gachaId: 3116, gachaType: 12, rarity: 3, time: 2500 }),
-      makePull({ key: 'a-second', rarity: 3, time: 2000 }),
-      makePull({ key: 'a-first', rarity: 5, time: 1000 }),
-    ]
-    const pityOf = new Map(withPity(pulls).map((pull) => [pull.key, pull.pity]))
-    // a's 5★ reset its pool's count; b's first pull starts its own pool's at one
-    expect(pityOf.get('a-first')).toBe(1)
-    expect(pityOf.get('a-second')).toBe(1)
-    expect(pityOf.get('a-third')).toBe(2)
-    expect(pityOf.get('b-first')).toBe(1)
-  })
-
-  it('counts pulls across concurrently running banners of one pool together', () => {
-    // Two character events ran side by side: pulls on either climb the same pool's counter,
-    // and either banner's 5★ resets it — the Aha pulls climb Silver Wolf's pity and vice versa
-    const pulls = [
-      makePull({ key: 'five-on-b', gachaId: 2143, rarity: 5, time: 5000 }),
-      makePull({ key: 'a-third', gachaId: 2142, rarity: 3, time: 4000 }),
-      makePull({ key: 'b-second', gachaId: 2143, rarity: 3, time: 3000 }),
-      makePull({ key: 'a-second', gachaId: 2142, rarity: 3, time: 2000 }),
-      makePull({ key: 'five-on-a', gachaId: 2142, rarity: 5, time: 1000 }),
-    ]
-    const pityOf = new Map(withPity(pulls).map((pull) => [pull.key, pull.pity]))
-    expect(pityOf.get('five-on-a')).toBe(1)
-    expect(pityOf.get('a-second')).toBe(1)
-    expect(pityOf.get('b-second')).toBe(2)
-    expect(pityOf.get('a-third')).toBe(3)
-    expect(pityOf.get('five-on-b')).toBe(4)
-  })
-
-  it('counts 4★ pity from the pool\'s last 4★ or better, capped by the ten-pull guarantee', () => {
-    // The history arrives newest first; a stretch of nine 3★ between two 4★s climbs to the
-    // guarantee's ten, and the 4★ that ends it restarts the climb
-    const pulls = [
-      makePull({ key: 'ten', rarity: 4, time: 11000 }),
-      ...Array.from({ length: 9 }, (_, i) => makePull({ key: `three-${i}`, rarity: 3, time: 10000 - i * 100 })),
-      makePull({ key: 'four', rarity: 4, time: 9000 }),
-    ]
-    const pityOf = new Map(withPity(pulls).map((pull) => [pull.key, pull.fourStarPity]))
-    expect(pityOf.get('four')).toBe(1)
-    expect(pityOf.get('three-8')).toBe(1)
-    expect(pityOf.get('three-0')).toBe(9)
-    expect(pityOf.get('ten')).toBe(10)
-  })
-
-  it('resets 4★ pity on a 5★ too', () => {
-    const pulls = [
-      makePull({ key: 'five', rarity: 5, time: 3000 }),
-      makePull({ key: 'three-2', rarity: 3, time: 2000 }),
-      makePull({ key: 'three-1', rarity: 3, time: 1000 }),
-    ]
-    const pityOf = new Map(withPity(pulls).map((pull) => [pull.key, pull.fourStarPity]))
-    expect(pityOf.get('three-1')).toBe(1)
-    expect(pityOf.get('three-2')).toBe(2)
-    expect(pityOf.get('five')).toBe(3)
-  })
-
-  it('counts each pool\'s 4★ pity on its own', () => {
-    const pulls = [
-      makePull({ key: 'a-third', rarity: 3, time: 4000 }),
-      makePull({ key: 'b-four', gachaId: 3116, gachaType: 12, rarity: 4, time: 3500 }),
-      makePull({ key: 'a-second', rarity: 3, time: 3000 }),
-      makePull({ key: 'a-four', rarity: 4, time: 2000 }),
-    ]
-    const pityOf = new Map(withPity(pulls).map((pull) => [pull.key, pull.fourStarPity]))
-    // b's 4★ resets only its own pool's count; a's keeps climbing past it
-    expect(pityOf.get('a-four')).toBe(1)
-    expect(pityOf.get('a-second')).toBe(1)
-    expect(pityOf.get('b-four')).toBe(1)
-    expect(pityOf.get('a-third')).toBe(2)
-  })
-
-  it('keeps the order the history arrives in', () => {
-    const pulls = [makePull({ key: 'newer', time: 2000 }), makePull({ key: 'older', time: 1000 })]
-    expect(withPity(pulls).map((pull) => pull.key)).toEqual(['newer', 'older'])
-  })
-})
-
 describe('warpStats', () => {
   it('counts the pulls by rarity', () => {
     const pulls = [
-      makeCounted({ key: 'five-1', rarity: 5 }),
-      makeCounted({ key: 'five-2', rarity: 5 }),
-      makeCounted({ key: 'four', rarity: 4 }),
-      makeCounted({ key: 'three', rarity: 3 }),
+      makePull({ key: 'five-1', rarity: 5 }),
+      makePull({ key: 'five-2', rarity: 5 }),
+      makePull({ key: 'four', rarity: 4 }),
+      makePull({ key: 'three', rarity: 3 }),
     ]
     const stats = warpStats(pulls)
     expect(stats.total).toBe(4)
@@ -538,32 +472,42 @@ describe('warpStats', () => {
     expect(stats.fourStars).toBe(1)
   })
 
-  it('averages the pity each rarity landed on', () => {
+  it('averages the pity each rarity landed on, as the archiver computed it', () => {
     const pulls = [
-      makeCounted({ key: 'five-1', rarity: 5, pity: 70, fourStarPity: 6 }),
-      makeCounted({ key: 'five-2', rarity: 5, pity: 40, fourStarPity: 9 }),
-      makeCounted({ key: 'four-1', rarity: 4, pity: 10, fourStarPity: 10 }),
-      makeCounted({ key: 'four-2', rarity: 4, pity: 4, fourStarPity: 4 }),
+      makePull({ key: 'five-1', rarity: 5, pity: 70 }),
+      makePull({ key: 'five-2', rarity: 5, pity: 40 }),
+      makePull({ key: 'four-1', rarity: 4, pity: 10 }),
+      makePull({ key: 'four-2', rarity: 4, pity: 4 }),
     ]
     const stats = warpStats(pulls)
     expect(stats.avgFiveStarPity).toBe(55)
-    // The 4★ average reads each 4★'s own counter, not its 5★ pity — which would pass ten
     expect(stats.avgFourStarPity).toBe(7)
   })
 
+  it('leaves the pulls the archiver computed no pity for out of the averages', () => {
+    const pulls = [
+      makePull({ key: 'five-counted', rarity: 5, pity: 70 }),
+      makePull({ key: 'five-uncounted', rarity: 5, pity: null }),
+      makePull({ key: 'four-uncounted', rarity: 4, pity: null }),
+    ]
+    const stats = warpStats(pulls)
+    expect(stats.avgFiveStarPity).toBe(70)
+    expect(stats.avgFourStarPity).toBeNull()
+  })
+
   it('leaves an average null when the set holds no pull of its rarity', () => {
-    const stats = warpStats([makeCounted({ key: 'four', rarity: 4, pity: 3, fourStarPity: 3 })])
+    const stats = warpStats([makePull({ key: 'four', rarity: 4, pity: 3 })])
     expect(stats.avgFiveStarPity).toBeNull()
     expect(stats.avgFourStarPity).toBe(3)
   })
 
   it('takes the win rate over the decided 50/50s, guaranteed 5★s and other rarities left out', () => {
     const pulls = [
-      makeCounted({ key: 'won', rarity: 5, result: 'won' }),
-      makeCounted({ key: 'guaranteed', rarity: 5, result: 'guaranteed' }),
-      makeCounted({ key: 'lost', rarity: 5, result: 'lost' }),
-      makeCounted({ key: 'unknown', rarity: 5, result: null }),
-      makeCounted({ key: 'four-won', rarity: 4, result: 'won' }),
+      makePull({ key: 'won', rarity: 5, result: 'won' }),
+      makePull({ key: 'guaranteed', rarity: 5, result: 'guaranteed' }),
+      makePull({ key: 'lost', rarity: 5, result: 'lost' }),
+      makePull({ key: 'unknown', rarity: 5, result: null }),
+      makePull({ key: 'four-won', rarity: 4, result: 'won' }),
     ]
     // One win over one decided flip — the guaranteed 5★, the unknown outcome and the 4★ sit out
     expect(warpStats(pulls).fiftyFiftyWinRate).toBe(0.5)
@@ -571,8 +515,8 @@ describe('warpStats', () => {
 
   it('leaves the win rate null when no 50/50 is decided', () => {
     const pulls = [
-      makeCounted({ key: 'guaranteed', rarity: 5, result: 'guaranteed' }),
-      makeCounted({ key: 'unknown', rarity: 5, result: null }),
+      makePull({ key: 'guaranteed', rarity: 5, result: 'guaranteed' }),
+      makePull({ key: 'unknown', rarity: 5, result: null }),
     ]
     expect(warpStats(pulls).fiftyFiftyWinRate).toBeNull()
   })
@@ -589,50 +533,12 @@ describe('warpStats', () => {
   })
 })
 
-describe('currentFiveStarPityOf', () => {
-  it('is how far the pool\'s newest pull has climbed past its last 5★', () => {
-    // The history arrives newest first; the pool's current pity is its newest pull's counter
-    const pulls = withPity([
-      makePull({ key: 'three-2', rarity: 3, time: 3000 }),
-      makePull({ key: 'three-1', rarity: 3, time: 2000 }),
-      makePull({ key: 'five', rarity: 5, time: 1000 }),
-    ])
-    expect(currentFiveStarPityOf(pulls, 11)).toBe(2)
-  })
-
-  it('stands at zero straight after a 5★', () => {
-    const pulls = withPity([
-      makePull({ key: 'five', rarity: 5, time: 2000 }),
-      makePull({ key: 'three', rarity: 3, time: 1000 }),
-    ])
-    expect(currentFiveStarPityOf(pulls, 11)).toBe(0)
-  })
-
-  it('reads each pool\'s newest pull on its own', () => {
-    const pulls = withPity([
-      makePull({ key: 'char-second', rarity: 3, time: 4000 }),
-      makePull({ key: 'lc-four', gachaId: 3116, gachaType: 12, rarity: 4, time: 3000 }),
-      makePull({ key: 'char-first', rarity: 3, time: 2000 }),
-      makePull({ key: 'char-five', rarity: 5, time: 1000 }),
-    ])
-    // The character pool stands at two; the light cone pool at its own one
-    expect(currentFiveStarPityOf(pulls, 11)).toBe(2)
-    expect(currentFiveStarPityOf(pulls, 12)).toBe(1)
-  })
-
-  it('is null when the history holds no pull of the pool', () => {
-    const pulls = withPity([makePull({ key: 'char', rarity: 3, time: 1000 })])
-    expect(currentFiveStarPityOf(pulls, 12)).toBeNull()
-    expect(currentFiveStarPityOf(pulls, null)).toBeNull()
-  })
-})
-
 describe('collapseThreeStar', () => {
   it('keeps every non-3★ pull and the newest twenty 3★ pulls as rows', () => {
     const pulls = [
-      makeCounted({ key: 'four', rarity: 4 }),
-      ...Array.from({ length: 25 }, (_, i) => makeCounted({ key: `three-${i}`, rarity: 3 })),
-      makeCounted({ key: 'five', rarity: 5 }),
+      makePull({ key: 'four', rarity: 4 }),
+      ...Array.from({ length: 25 }, (_, i) => makePull({ key: `three-${i}`, rarity: 3 })),
+      makePull({ key: 'five', rarity: 5 }),
     ]
 
     const lines = collapseThreeStar(pulls)
@@ -647,9 +553,9 @@ describe('collapseThreeStar', () => {
 
   it('marks each older stretch of 3★ where it happened', () => {
     const pulls = [
-      ...Array.from({ length: 21 }, (_, i) => makeCounted({ key: `three-${i}`, rarity: 3, time: 30000 - i, pity: 21 - i })),
-      makeCounted({ key: 'four', rarity: 4, time: 9000, pity: 1 }),
-      ...Array.from({ length: 3 }, (_, i) => makeCounted({ key: `old-${i}`, rarity: 3, time: 8000 - i * 1000, pity: 3 - i })),
+      ...Array.from({ length: 21 }, (_, i) => makePull({ key: `three-${i}`, rarity: 3, time: 30000 - i, pity: 21 - i })),
+      makePull({ key: 'four', rarity: 4, time: 9000, pity: 1 }),
+      ...Array.from({ length: 3 }, (_, i) => makePull({ key: `old-${i}`, rarity: 3, time: 8000 - i * 1000, pity: 3 - i })),
     ]
 
     const lines = collapseThreeStar(pulls)
@@ -669,7 +575,7 @@ describe('collapseThreeStar', () => {
   })
 
   it('folds nothing when there are twenty 3★ pulls or fewer', () => {
-    const pulls = Array.from({ length: 20 }, (_, i) => makeCounted({ key: `three-${i}`, rarity: 3 }))
+    const pulls = Array.from({ length: 20 }, (_, i) => makePull({ key: `three-${i}`, rarity: 3 }))
     expect(collapseThreeStar(pulls)).toEqual(pulls.map((pull) => ({ kind: 'pull', pull })))
   })
 

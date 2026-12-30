@@ -1,13 +1,13 @@
 import type { V4ParserMaterial } from 'lib/importer/kelzFormatParser'
 import type { WarpRequest } from 'lib/tabs/tabWarp/warpCalculatorTypes'
 
-// The account's warp standing the planner falls back to: the pity each banner type stands at (as the
-// archiver's GET /accounts/{uid}/summary reports it) plus the account's jades, Pass tickets, and
-// Undying Starlight (read live from the scanner's funds and materials). The planner uses it whenever
+// The account's warp standing the planner falls back to: the pity each banner type stands at plus the account's
+// jades, Pass tickets, and Undying Starlight, as the archiver's GET /accounts/{uid}/gacha reports them (the scanner's
+// live funds and materials override the funds while a capture runs). The planner uses it whenever
 // a box is left empty — a typed number is always the user's own. See
 // docs/dev/warp-planner-account-pity.md.
 
-/** One banner type's pity, as the archiver's summary reports it */
+/** One banner type's pity, as the archiver's standing reports it */
 export type AccountBannerPity = {
   /** Pulls since the account's last 5★ on this banner type */
   pity: number,
@@ -20,9 +20,26 @@ export type AccountWarpPity = {
   lightCone: AccountBannerPity | null,
 }
 
+/** The warp currency, as the archiver's standing counts it from the bag */
+export type AccountFunds = {
+  /** Stellar Jade plus Oneric Shards — the account's currency */
+  jades: number,
+  /** Star Rail Special Passes (material 102), for the event warps */
+  passes: number,
+  /** Raw Undying Starlight (material 252), unconverted */
+  starlight: number,
+}
+
+/** The account's warp standing, as GET /accounts/{uid}/gacha reports it: the pity the planner
+ * falls back to, plus the warp currency the bag holds */
+export type AccountGacha = {
+  pity: AccountWarpPity,
+  funds: AccountFunds,
+}
+
 /** What the planner resolves empty boxes against: the account's banner pity plus its warp currency.
- * Pity comes from the archiver's summary and live GachaResult events; jades, Pass tickets, and
- * Undying Starlight come from the scanner's live funds and materials. */
+ * Pity and currency come from the archiver's standing and live GachaResult events — the scanner's
+ * live funds and materials override the currency while a capture runs. */
 export type AccountWarpSnapshot = AccountWarpPity & {
   jades: number | null,
   /** Pass tickets on hand (material 102) */
@@ -41,26 +58,41 @@ export type GachaPityUpdate =
   | { kind: 'AddPity', amount: number }
   | { kind: 'ResetPity', amount: number, set_guarantee: boolean }
 
-/** Reads the archiver's account summary into the two banner types the planner simulates. Only the
- * Character and LightCone pools matter — standard and departure warps have no place in the plan, and
- * a pool the summary can't read is left null rather than guessed at */
-export function parseAccountSummary(body: unknown): AccountWarpPity {
-  const pools = (body as { pools?: unknown } | null | undefined)?.pools
-  if (!Array.isArray(pools)) return EMPTY_ACCOUNT_WARP_PITY
+/** Reads the archiver's account standing into the two banner types the planner simulates, plus the
+ * warp currency. Only the Character (11) and LightCone (12) pools matter — standard and departure
+ * warps have no place in the plan, and a pool the standing can't read is left null rather than
+ * guessed at. Null when the answer isn't a standing at all */
+export function parseAccountGacha(body: unknown): AccountGacha | null {
+  const record = body as { funds?: unknown, pools?: unknown } | null | undefined
+  if (record == null || !Array.isArray(record.pools)) return null
 
   let character: AccountBannerPity | null = null
   let lightCone: AccountBannerPity | null = null
-  for (const entry of pools) {
-    const record = entry as { pool?: unknown, pity5?: unknown, guarantee5?: unknown } | null
-    const bannerPity = toBannerPity(record)
+  for (const entry of record.pools) {
+    const pool = entry as { gacha_type?: unknown, pity5?: unknown, guarantee5?: unknown } | null
+    const bannerPity = toBannerPity(pool)
     if (bannerPity == null) continue
-    if (record?.pool === 'Character') character = bannerPity
-    else if (record?.pool === 'LightCone') lightCone = bannerPity
+    if (pool?.gacha_type === 11) character = bannerPity
+    else if (pool?.gacha_type === 12) lightCone = bannerPity
   }
-  return { character, lightCone }
+
+  const funds = record.funds as { stellar_jade?: unknown, oneric_shards?: unknown, special_passes?: unknown, starlight?: unknown } | null | undefined
+  return {
+    pity: { character, lightCone },
+    funds: {
+      jades: countOf(funds?.stellar_jade) + countOf(funds?.oneric_shards),
+      passes: countOf(funds?.special_passes),
+      starlight: countOf(funds?.starlight),
+    },
+  }
 }
 
-function toBannerPity(record: { pool?: unknown, pity5?: unknown, guarantee5?: unknown } | null): AccountBannerPity | null {
+/** A funds count as the standing sends it — anything unreadable stands at none */
+function countOf(value: unknown): number {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? Math.floor(value) : 0
+}
+
+function toBannerPity(record: { pity5?: unknown, guarantee5?: unknown } | null): AccountBannerPity | null {
   const pity = record?.pity5
   if (typeof pity !== 'number' || !Number.isFinite(pity) || pity < 0) return null
   // Event banners always know their guarantee; a null (an unknown one) reads as not guaranteed
@@ -69,7 +101,7 @@ function toBannerPity(record: { pool?: unknown, pity5?: unknown, guarantee5?: un
 
 /** Moves the account snapshot by a live GachaResult event's 5★ update. Standard banners and
  * unreadable updates leave the snapshot as it was. With no snapshot yet, an increment starts the
- * counter at the event's own amount — the debounced summary re-read corrects it either way */
+ * counter at the event's own amount — the debounced standing re-read corrects it either way */
 export function applyGachaResultPity(
   snapshot: AccountWarpPity,
   bannerType: string,

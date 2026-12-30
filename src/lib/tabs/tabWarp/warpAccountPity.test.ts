@@ -1,11 +1,12 @@
 import {
+  type AccountGacha,
   accountStarlight,
   accountWarpPasses,
   type AccountWarpPity,
   type AccountWarpSnapshot,
   applyGachaResultPity,
   EMPTY_ACCOUNT_WARP_PITY,
-  parseAccountSummary,
+  parseAccountGacha,
   passBudgetTickets,
   resolveAccountValues,
 } from 'lib/tabs/tabWarp/warpAccountPity'
@@ -41,77 +42,107 @@ function typedValues(): {
   }
 }
 
-// A realistic slice of GET /accounts/{uid}/summary: the pools the archiver reports, of which only
-// Character and LightCone matter to the planner
-function summaryBody(overrides: {
+// A realistic slice of GET /accounts/{uid}/gacha: the pools the archiver reports, of which only
+// the character (11) and light cone (12) warps matter to the planner
+function gachaBody(overrides: {
   pools?: unknown,
+  funds?: unknown,
 } = {}): unknown {
   return {
     uid: 701456212,
+    funds: 'funds' in overrides ? overrides.funds : { stellar_jade: 1234, oneric_shards: 56, standard_passes: 3, special_passes: 12, starlight: 34 },
     pools: overrides.pools ?? [
-      { pool: 'Character', total: 3439, pity5: 8, pity4: 7, guarantee5: false, guarantee4: true, count5: 54, count4: 438 },
-      { pool: 'LightCone', total: 170, pity5: 8, pity4: 3, guarantee5: false, guarantee4: false, count5: 5, count4: 25 },
-      { pool: 'Standard', total: 765, pity5: 4, pity4: 0, guarantee5: null, guarantee4: null, count5: 12, count4: 99 },
-      { pool: 'Departure', total: 50, pity5: 0, pity4: 9, guarantee5: null, guarantee4: null, count5: 1, count4: 6 },
+      { gacha_type: 11, total: 3439, pity5: 8, pity4: 7, guarantee5: false, guarantee4: true, count5: 54, count4: 438 },
+      { gacha_type: 12, total: 170, pity5: 8, pity4: 3, guarantee5: false, guarantee4: false, count5: 5, count4: 25 },
+      { gacha_type: 1, total: 765, pity5: 4, pity4: 0, guarantee5: null, guarantee4: null, count5: 12, count4: 99 },
+      { gacha_type: 2, total: 50, pity5: 0, pity4: 9, guarantee5: null, guarantee4: null, count5: 1, count4: 6 },
     ],
-    total: 4424,
   }
 }
 
-describe('parseAccountSummary', () => {
+describe('parseAccountGacha', () => {
+  /** Parses a body whose pools list is readable — a standing — and hands the standing back */
+  function standingOf(body: unknown): AccountGacha {
+    const gacha = parseAccountGacha(body)
+    if (gacha == null) throw new Error('the body should read as a standing')
+    return gacha
+  }
+
   test('reads the character and light cone pools, ignoring the rest', () => {
-    expect(parseAccountSummary(summaryBody())).toEqual({
-      character: { pity: 8, guaranteed: false },
-      lightCone: { pity: 8, guaranteed: false },
+    expect(parseAccountGacha(gachaBody())).toEqual({
+      pity: {
+        character: { pity: 8, guaranteed: false },
+        lightCone: { pity: 8, guaranteed: false },
+      },
+      funds: { jades: 1290, passes: 12, starlight: 34 },
     })
   })
 
   test('reads a guaranteed next 5★', () => {
-    const body = summaryBody({
+    const body = gachaBody({
       pools: [
-        { pool: 'Character', pity5: 40, guarantee5: true },
-        { pool: 'LightCone', pity5: 0, guarantee5: true },
+        { gacha_type: 11, pity5: 40, guarantee5: true },
+        { gacha_type: 12, pity5: 0, guarantee5: true },
       ],
     })
-    expect(parseAccountSummary(body)).toEqual({
+    expect(standingOf(body).pity).toEqual({
       character: { pity: 40, guaranteed: true },
       lightCone: { pity: 0, guaranteed: true },
     })
   })
 
   test('a null guarantee reads as not guaranteed', () => {
-    const body = summaryBody({ pools: [{ pool: 'Character', pity5: 3, guarantee5: null }] })
-    expect(parseAccountSummary(body).character).toEqual({ pity: 3, guaranteed: false })
+    const body = gachaBody({ pools: [{ gacha_type: 11, pity5: 3, guarantee5: null }] })
+    expect(standingOf(body).pity.character).toEqual({ pity: 3, guaranteed: false })
   })
 
   test('a missing pool is null rather than a guess', () => {
-    const body = summaryBody({ pools: [{ pool: 'Character', pity5: 3, guarantee5: false }] })
-    expect(parseAccountSummary(body)).toEqual({
+    const body = gachaBody({ pools: [{ gacha_type: 11, pity5: 3, guarantee5: false }] })
+    expect(standingOf(body).pity).toEqual({
       character: { pity: 3, guaranteed: false },
       lightCone: null,
     })
   })
 
   test('an unreadable pity leaves the pool null', () => {
-    const body = summaryBody({
+    const body = gachaBody({
       pools: [
-        { pool: 'Character', pity5: 'eight', guarantee5: false },
-        { pool: 'LightCone', guarantee5: false },
+        { gacha_type: 11, pity5: 'eight', guarantee5: false },
+        { gacha_type: 12, guarantee5: false },
       ],
     })
-    expect(parseAccountSummary(body)).toEqual(EMPTY_ACCOUNT_WARP_PITY)
+    expect(standingOf(body).pity).toEqual(EMPTY_ACCOUNT_WARP_PITY)
   })
 
   test('a negative pity is unreadable', () => {
-    const body = summaryBody({ pools: [{ pool: 'Character', pity5: -1, guarantee5: false }] })
-    expect(parseAccountSummary(body).character).toBeNull()
+    const body = gachaBody({ pools: [{ gacha_type: 11, pity5: -1, guarantee5: false }] })
+    expect(standingOf(body).pity.character).toBeNull()
   })
 
-  test('a missing or malformed pools list reads as no account', () => {
-    expect(parseAccountSummary(null)).toEqual(EMPTY_ACCOUNT_WARP_PITY)
-    expect(parseAccountSummary({})).toEqual(EMPTY_ACCOUNT_WARP_PITY)
-    expect(parseAccountSummary({ pools: 'nope' })).toEqual(EMPTY_ACCOUNT_WARP_PITY)
-    expect(parseAccountSummary({ pools: [null, 3, 'x'] })).toEqual(EMPTY_ACCOUNT_WARP_PITY)
+  test('counts the warps the bag holds as jades, passes and starlight', () => {
+    const body = gachaBody({
+      funds: { stellar_jade: 1234, oneric_shards: 56, standard_passes: 3, special_passes: 12, starlight: 34 },
+    })
+    expect(standingOf(body).funds).toEqual({ jades: 1290, passes: 12, starlight: 34 })
+  })
+
+  test('stands unreadable or missing funds at none', () => {
+    expect(standingOf(gachaBody({ funds: { stellar_jade: 'lots' } })).funds).toEqual({ jades: 0, passes: 0, starlight: 0 })
+    expect(standingOf(gachaBody({ funds: null })).funds).toEqual({ jades: 0, passes: 0, starlight: 0 })
+  })
+
+  test('a missing or malformed pools list reads as no standing', () => {
+    expect(parseAccountGacha(null)).toBeNull()
+    expect(parseAccountGacha({})).toBeNull()
+    expect(parseAccountGacha({ pools: 'nope' })).toBeNull()
+  })
+
+  test('unreadable pool entries stand as pools the record can\'t read', () => {
+    const body = gachaBody({ pools: [null, 3, 'x', { gacha_type: 11, pity5: 3, guarantee5: false }] })
+    expect(standingOf(body).pity).toEqual({
+      character: { pity: 3, guaranteed: false },
+      lightCone: null,
+    })
   })
 })
 
