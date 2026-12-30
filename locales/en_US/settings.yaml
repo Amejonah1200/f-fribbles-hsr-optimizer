@@ -1,0 +1,26 @@
+Title: Settings
+RelicEquippingBehavior:
+  Label: Equipping relics from another character
+  Replace: 'Default: Replace relics without swapping'
+  Swap: Swap relics with previous owner
+PermutationsSidebarBehavior:
+  Label: Shrink optimizer sidebar on smaller screens
+  ShowXL: 'Default: Minimize if most of the sidebar is hidden'
+  ShowXXL: Minimize if any of the sidebar is hidden
+  NoShow: Always keep the sidebar on the right
+ExpandedInfoPanelPosition:
+  Label: Optimizer Expanded info panel position
+  Above: Show expanded info above relics preview
+  Below: 'Default: Show expanded info below relics preview'
+ShowLocatorInRelicsModal:
+  Label: Relic locator in relic editor
+  Yes: Show the relic locator in the relic editor
+  No: 'Default: Do not show the relic locator in the relic editor'
+ShowComboDmgWarning:
+  Label: Show Combo DMG warning
+  Show: 'Default: Show warning'
+  Hide: Hide warning
+NewCharacterDefaultRank:
+  Label: Default rank for new characters
+  First: 'Default: Highest priority (Rank #1)'
+  Last: Lowest priority

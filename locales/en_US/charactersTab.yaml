@@ -1,0 +1,237 @@
+ScreenshotMessages:
+  ScreenshotSuccess: Copied screenshot to clipboard
+  ScreenshotFailed:
+    Default: Unable to save screenshot to clipboard, try the download button to the right
+    NotAllowed: Browser denied clipboard access, please keep the webpage focused while taking the screenshot.
+  DownloadSuccess: Downloaded screenshot
+CharacterMenu:
+  ButtonText: Character menu
+  Character:
+    Label: Character
+    Options:
+      Add: Add new character
+      Edit: Edit character / light cone
+      Switch: Switch relics with
+      Unequip: Unequip character
+      Delete: Delete character
+  Build:
+    Label: Builds
+    Options:
+      Save: Save current build
+      View: View saved builds
+  Scoring:
+    Label: Scoring
+    Options:
+      ScoringModal: Scoring algorithm
+  Priority:
+    Label: Priority
+    Options:
+      SortByEffectiveSubstats: Sort by effective substats
+      MoveToTop: Move character to top
+SearchPlaceholder: Search
+GridDensityOptions:
+  default: Default
+  compact: Compact
+Messages:
+  RemoveSuccess: Successfully removed character
+  UnequipSuccess: Successfully unequipped character
+  NoSelectedCharacter: No selected character
+  NoSelectedLightCone: No selected light cone
+  SwitchSuccess: 'Successfully switched relics with $t(gameData:Characters.{{charId}}.Name)'
+  SaveSuccess: 'Successfully saved build: {{name}}'
+  UnequipWarning: 'Are you sure you want to unequip $t(gameData:Characters.{{charId}}.Name)?'
+  DeleteWarning: 'Are you sure you want to delete $t(gameData:Characters.{{charId}}.Name)?'
+  NoBuilds: 'Attempted to overwrite build {{name}} but $t(gameData:Characters.{{charId}}.Name) has no saved builds'
+  NoMatchingBuild: 'Attempted to overwrite build {{name}} but no such build exists'
+  BuildAlreadyExists: 'Build name {{name}} already exists'
+  ImageUploadFailed: Image upload failed
+  InvalidFile: File is not a valid image file
+CharacterPreview:
+  IncompleteSet: Incomplete set
+  ScoringSidebar:
+    Stats:
+      Header: Stats
+      GuideLink: Scoring customization guide
+      Options: Options
+      ButtonText: Traces
+      WeightsButton: Weights
+    SpdPrecision:
+      Header: SPD precision
+      Low: '.0'
+      High: '.000'
+    SpdWeight:
+      Header: SPD weight
+      Max: 100%
+      Min: 0%
+    BenchmarkSpd:
+      Header: SPD benchmark
+      BenchmarkOptionsLabel: Benchmark options
+      CurrentSpdLabel: Current SPD - The benchmark will match your basic SPD
+      BaseSpdLabel: Base SPD - The benchmark will target a minimal SPD build
+      CommonBreakpointsLabel: Common SPD breakpoint presets (SPD buffs considered separately)
+    BuffPriority:
+      Header: DPS mode
+      High: Main
+      Low: Sub
+  CustomizationSidebar:
+    Label: Customization
+    CardColor: Card color
+    CardStyle: Card style
+    CardBrightness: Card brightness
+    ColorMode: Color mode
+    Modes:
+      Auto: Auto
+      Custom: Custom
+      Standard: Standard
+    PaletteLabel: Portrait color palette
+    ShowUID: Show UID
+    ShowL2D: Animations
+  ArtBy: 'Art by {{artistName}}'
+  EditCharacter: Edit character
+  EditPortrait: Edit portrait
+  CharacterScore: 'Character Score: {{score}} {{grade}}'
+  Messages:
+    AddedRelic: Successfully added relic
+    SavedPortrait: Successfully saved portrait
+    RevertedPortrait: Successfully reverted portrait
+    NoSelectedCharacter: No selected character
+    NoSelectedLightCone: No selected light cone
+  RulerLabel:
+    dps: DMG
+    buffer: "{{stat}} BUFF"
+    heal: HEAL
+    shield: SHIELD
+  ComboLabel:
+    dps: Combo DMG
+    buffer: "{{stat}} Buff"
+    heal: Combo Heal
+    shield: Combo Shield
+  ScoreHeader:
+    CustomSpeed: '{{spd}} SPD Benchmark'
+    dps: DPS Benchmark
+    buffer: Buffer Benchmark
+    heal: Heal Benchmark
+    shield: Shield Benchmark
+  AlgorithmSlider:
+    Labels:
+      dps: DPS Benchmark
+      buffer: Buffer Benchmark
+      heal: Heal Benchmark
+      shield: Shield Benchmark
+      StatScore: Substat Rolls
+      NoneScore: None
+  DetailsSlider:
+    Labels:
+      CombatStats: Combat Stats
+      CombatStatsSubDps: Combat Stats (Sub DPS)
+      CombatStatsBuffer: Combat Stats (Buffer)
+      CombatStatsHeal: Combat Stats (Heal)
+      CombatStatsShield: Combat Stats (Shield)
+  ScoringExplanation:
+    dps: DPS Benchmark Calculations
+    buffer: Buffer Benchmark Calculations
+    heal: Heal Benchmark Calculations
+    shield: Shield Benchmark Calculations
+  DMGUpgrades: Damage Upgrades
+  SubstatUpgradeComparisons:
+    Header: Substat upgrade comparisons
+    MainStatHeader: Main stat upgrade comparisons
+    TeammatesHeader: Teammate relic upgrade comparisons
+    AddedRoll: '+1x roll {{stat}}'
+    SubStatUpgrade: Substat Upgrade
+    MainStatUpgrade: Main Stat Upgrade
+    TeammateUpgrade: Teammate Upgrade
+    DpsScorePercentUpgrade: DPS Score Δ %
+    UpgradedDpsScore: Upgraded DPS Score
+    ComboDmgPercentUpgrade: Combo DMG Δ %
+    ComboDmgUpgrade: Combo DMG Δ
+  BuildAnalysis:
+    ScoringNote: >-
+      DPS Score rates build quality by comparing an ability rotation's damage to benchmark builds with the same team / lightcones / eidolons. Scores and Combo DMG are measured relative only to the chosen team setup, and should not be compared across different configurations.
+    RelicRarityHeader: Relic rarity upgrade comparisons
+    RelicRarityNote: |-
+      Estimated TBP measures the expected farming time in Days and Trailblaze Power required to upgrade each relic based on the character's stat weights.
+      This is a metric of statistical rarity for farming prioritization, and does not reflect nor have an impact on DPS Score and Combo DMG.
+    Header: DPS Score Calculations
+    SimulationTeammates: Simulation teammates
+    SimulatedBenchmarks: Simulated benchmark builds
+    SimulationSets: Simulation sets
+    Rotation:
+      Header: Combo damage rotation
+      BASIC: BASIC
+      SKILL: SKILL
+      ULT: ULT
+      FUA: FUA
+      MEMO_SKILL: SKILLᴹ
+      MEMO_TALENT: TALENTᴹ
+      BREAKS: 'BREAKS:'
+    CombatResults:
+      Header: Benchmark Results
+      Primary: Primary Ability
+      Character: Character
+      Benchmark: Benchmark
+      Baseline: Baseline
+      Maximum: Maximum
+      Score: DPS Score
+      Abilities:
+        BASIC: BASIC DMG
+        SKILL: SKILL DMG
+        ULT: ULT DMG
+        FUA: FUA DMG
+        DOT: DOT DMG
+        BREAK: BREAK DMG
+        MEMO_SKILL: SKILLᴹ DMG
+        MEMO_TALENT: TALENTᴹ DMG
+        ELATION_SKILL: ELATION SKILL DMG
+        COMBO: COMBO DMG
+        BUFF: BUFF
+        COMBO_HEAL: COMBO HEAL
+        COMBO_SHIELD: COMBO SHIELD
+    CombatBuffs:
+      Header: Combat buffs
+      SubDpsHeader: Combat buffs (Sub DPS)
+  ScoringColumn:
+    Character:
+      LoadingHeader: Character build
+      Header: 'Character build ({{score}}%)'
+      Sets: Character sets
+      BasicStats: Character <1>basic stats</1>
+      CombatStats: Character <1>combat stats</1>
+      Substats: Character subs (min rolls)
+      Mainstats: Character main stats
+      Abilities: Character ability breakdown
+    Benchmark:
+      Header: 'Benchmark build ({{score}}%)'
+      Sets: 100% benchmark sets
+      BasicStats: 100% benchmark <1>basic stats</1>
+      CombatStats: 100% benchmark <1>combat stats</1>
+      Substats: 100% benchmark subs (min rolls)
+      Mainstats: 100% benchmark main stats
+      Abilities: 100% benchmark ability breakdown
+    Baseline:
+      Header: 'Baseline build ({{score}}%)'
+      Sets: 0% baseline sets
+      BasicStats: 0% baseline <1>basic stats</1>
+      CombatStats: 0% baseline <1>combat stats</1>
+      Substats: 0% baseline subs
+      Mainstats: 0% baseline main stats
+      Abilities: 0% baseline ability breakdown
+    Perfect:
+      Header: 'Perfect build ({{score}}%)'
+      Sets: 200% perfect sets
+      BasicStats: 200% perfect <1>basic stats</1>
+      CombatStats: 200% perfect <1>combat stats</1>
+      Substats: 200% perfect subs (max rolls)
+      Mainstats: 200% perfect main stats
+      Abilities: 200% perfect ability breakdown
+  ScoringDetails:
+    Header: How is DPS Score calculated?
+  EST-TBP:
+    Header: Substat Rolls Analysis
+    RollsCard:
+      Perfection: Perfection
+    MetricsCard:
+      Days: Days
+      Rolls: Weighted Rolls
+      TBP: Estimated TBP
+      Potential: Reroll Potential

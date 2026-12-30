@@ -1,0 +1,10 @@
+CharacterMenu:
+  Character:
+    Label: Charakter
+  Priority:
+    Label: Priorität
+SearchPlaceholder: Suche
+CharacterPreview:
+  BuildAnalysis:
+    CombatResults:
+      Character: Charakter

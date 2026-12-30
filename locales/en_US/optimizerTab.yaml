@@ -1,0 +1,972 @@
+ValidationMessages:
+  Warning:
+    MissingTeammates: Select teammates for more accurate optimization results.
+    PathMismatch: Character path doesn't match light cone path.
+  Error:
+    TopPercent: All substat weights are set to 0. Make sure to set the substat weights for your character or use the Recommended presets button.
+    MissingTarget: Missing optimization target fields
+    MissingCharacter: Missing character fields
+    MissingLightCone: Missing light cone fields
+    GPUNotAvailable: 'GPU acceleration is not available on this browser - only desktop Chrome and Opera are supported. If you are on a supported browser, report a bug to the Discord server'
+CharacterSelector:
+  Character: Character
+  Lightcone: Light cone
+  Presets: Presets
+  Target: Optimization target
+  ResultsPlaceholder: Find top results
+  TargetPlaceholder: Sorted by
+  EidolonPlaceholder: E
+  SuperimpositionPlaceholder: S
+LightconePassives: Light cone passives
+CharacterPassives: Character passives
+NoConditionals: No conditional passives
+NoTeamConditionals: No conditional team passives
+ResultLimitN: 'Find top {{limit}} results'
+MainStats: Main stats
+Sets: Sets
+UnreleasedDisclaimer: Calculations for {{nameList}} are not complete yet, optimizer results will not be accurate
+SetFilters:
+  OrnamentPlaceholder: Ornament set filters
+  RelicPlaceholder: Relic set filters
+  4pcLabel: 4-Piece
+  2pcLabel: 2-Piece
+  AnyTag: Any
+  SelectedHeader: Selected Sets
+  RelicListHeader: Relic Sets
+  OrnamentListHeader: Ornament Sets
+  SearchPlaceholder: Search sets...
+  RelicSelectedPlaceholder: Relics
+  OrnamentSelectedPlaceholder: Ornaments
+  Revert: Revert
+  Done: Done
+  Clear: Clear All
+SortOptions:
+  DMGLabel: Damage calculations
+  HealLabel: Heal calculations
+  ShieldLabel: Shield calculations
+  OptimizationLabel: Optimization
+  AbilityLabel: Abilities
+  StatLabel: Stats
+  COMBO: Sorted by Combo DMG
+  COMBO_BUFF: Sorted by Combo Buff
+  COMBO_HEAL: Sorted by Combo Heal
+  COMBO_SHIELD: Sorted by Combo Shield
+  BASIC: Sorted by Basic DMG
+  SKILL: Sorted by Skill DMG
+  ULT: Sorted by Ult DMG
+  FUA: Sorted by Follow-up DMG
+  MEMO_SKILL: Sorted by Memo Skill DMG
+  MEMO_TALENT: Sorted by Memo Talent DMG
+  ELATION_SKILL: Sorted by Elation Skill DMG
+  UNIQUE: Sorted by Unique DMG
+  UniqueNamed: 'Sorted by {{ability}} DMG'
+  DOT: Sorted by DoT DMG
+  BREAK: Sorted by Break DMG
+  HEAL: Sorted by Heal
+  SHIELD: Sorted by Shield
+  BASIC_HEAL: Sorted by Basic HEAL
+  SKILL_HEAL: Sorted by Skill HEAL
+  ULT_HEAL: Sorted by Ult HEAL
+  FUA_HEAL: Sorted by Follow-up HEAL
+  TALENT_HEAL: Sorted by Talent HEAL
+  BASIC_SHIELD: Sorted by Basic SHIELD
+  SKILL_SHIELD: Sorted by Skill SHIELD
+  ULT_SHIELD: Sorted by Ult SHIELD
+  FUA_SHIELD: Sorted by Follow-up SHIELD
+  TALENT_SHIELD: Sorted by Talent SHIELD
+  HP: 'Sorted by $t(common:ReadableStats.HP)'
+  ATK: 'Sorted by $t(common:ReadableStats.ATK)'
+  DEF: 'Sorted by $t(common:ReadableStats.DEF)'
+  SPD: 'Sorted by $t(common:ReadableStats.SPD)'
+  CR: 'Sorted by $t(common:ReadableStats.CRIT Rate)'
+  CD: 'Sorted by $t(common:ReadableStats.CRIT DMG)'
+  EHR: 'Sorted by $t(common:ReadableStats.Effect Hit Rate)'
+  RES: 'Sorted by $t(common:ReadableStats.Effect RES)'
+  BE: 'Sorted by $t(common:ReadableStats.Break Effect)'
+  OHB: 'Sorted by $t(common:ReadableStats.Outgoing Healing Boost)'
+  ERR: 'Sorted by $t(common:ReadableStats.Energy Regeneration Rate)'
+  DMG: Sorted by Elemental DMG
+  EHP: Sorted by Effective HP
+OptimizerOptions:
+  Header: Optimizer options
+  PriorityFilter: Character priority filter
+  Priority:
+    Header: Priority
+    Label: '# {{rank}} - $t(common:Characters.{{id}}.LongName)'
+    Name: '# {{rank}}'
+  AllowEquipped: Allow equipped relics
+  KeepCurrent: Keep current relics
+  Exclude: Exclude
+  MinEnhance:
+    Header: Min enhance
+    Label0: '+0'
+    Label3: '+3'
+    Label6: '+6'
+    Label9: '+9'
+    Label12: '+12'
+    Label15: '+15'
+  MinRarity:
+    Header: Min rarity
+    Label2: 2 ★ +
+    Label3: 3 ★ +
+    Label4: 4 ★ +
+    Label5: 5 ★
+  BoostMain:
+    Header: Boost main stat
+    Label0: '+0'
+    Label3: '+3'
+    Label6: '+6'
+    Label9: '+9'
+    Label12: '+12'
+    Label15: '+15'
+  DPSMode:
+    Header: DPS mode
+    Main: Main
+    Sub: Sub
+AdvancedOptions:
+  Header: Advanced options
+  EnemyConfigButtonText: Enemy configurations
+  CombatBuffsButtonTextNone: Extra combat buffs
+  CombatBuffsButtonText: 'Extra combat buffs ({{activeCount}})'
+  CustomTracesButtonText: Custom stat traces
+Grid:
+  UniqueDamageHeader: |-
+    {{ability}}
+    DMG
+  To: to
+  Of: of
+  Page: Page
+  PageSelectorLabel: 'Page Size:'
+  Loading: Loading
+  Headers:
+    Basic:
+      Set: Set
+      ATK: ATK
+      DEF: DEF
+      HP: HP
+      SPD: SPD
+      CR: CR
+      CD: CD
+      EHR: EHR
+      RES: RES
+      BE: BE
+      OHB: OHB
+      ERR: ERR
+      DMG: DMG
+      EHP: EHP
+      HEAL: HEAL
+      SHIELD: SHIELD
+      BASIC: |-
+        BASIC
+        DMG
+      SKILL: |-
+        SKILL
+        DMG
+      ULT: |-
+        ULT
+        DMG
+      FUA: |-
+        FUA
+        DMG
+      MEMO_SKILL: |-
+        SKILLᴹ
+        DMG
+      MEMO_TALENT: |-
+        TALENTᴹ
+        DMG
+      ELATION_SKILL: |-
+        ELATION
+        SKILL
+      UNIQUE: |-
+        UNIQUE
+        DMG
+      DOT: |-
+        DOT
+        DMG
+      BREAK: |-
+        BREAK
+        DMG
+      BASIC_HEAL: |-
+        BASIC
+        HEAL
+      SKILL_HEAL: |-
+        SKILL
+        HEAL
+      ULT_HEAL: |-
+        ULT
+        HEAL
+      FUA_HEAL: |-
+        FUA
+        HEAL
+      TALENT_HEAL: |-
+        TALENT
+        HEAL
+      BASIC_SHIELD: |-
+        BASIC
+        SHIELD
+      SKILL_SHIELD: |-
+        SKILL
+        SHIELD
+      ULT_SHIELD: |-
+        ULT
+        SHIELD
+      FUA_SHIELD: |-
+        FUA
+        SHIELD
+      TALENT_SHIELD: |-
+        TALENT
+        SHIELD
+      COMBO: |-
+        COMBO
+        DMG
+    Combat:
+      Set: Set
+      ATK: Σ ATK
+      DEF: Σ DEF
+      HP: Σ HP
+      SPD: Σ SPD
+      CR: Σ CR
+      CD: Σ CD
+      EHR: Σ EHR
+      RES: Σ RES
+      BE: Σ BE
+      OHB: Σ OHB
+      ERR: Σ ERR
+      DMG: Σ DMG
+      EHP: EHP
+      HEAL: HEAL
+      SHIELD: SHIELD
+      BASIC: |-
+        BASIC
+        DMG
+      SKILL: |-
+        SKILL
+        DMG
+      ULT: |-
+        ULT
+        DMG
+      FUA: |-
+        FUA
+        DMG
+      MEMO_SKILL: |-
+        SKILLᴹ
+        DMG
+      MEMO_TALENT: |-
+        TALENTᴹ
+        DMG
+      ELATION_SKILL: |-
+        ELATION
+        SKILL
+      DOT: |-
+        DOT
+        DMG
+      BREAK: |-
+        BREAK
+        DMG
+      BASIC_HEAL: |-
+        BASIC
+        HEAL
+      SKILL_HEAL: |-
+        SKILL
+        HEAL
+      ULT_HEAL: |-
+        ULT
+        HEAL
+      FUA_HEAL: |-
+        FUA
+        HEAL
+      TALENT_HEAL: |-
+        TALENT
+        HEAL
+      BASIC_SHIELD: |-
+        BASIC
+        SHIELD
+      SKILL_SHIELD: |-
+        SKILL
+        SHIELD
+      ULT_SHIELD: |-
+        ULT
+        SHIELD
+      FUA_SHIELD: |-
+        FUA
+        SHIELD
+      TALENT_SHIELD: |-
+        TALENT
+        SHIELD
+      COMBO: |-
+        COMBO
+        DMG
+Sidebar:
+  GPUOptions:
+    Experimental: GPU acceleration enabled (experimental)
+    Stable: GPU acceleration enabled (stable)
+    CPU: CPU only
+    EngineSwitchSuccessMsg:
+      CPU: Switched compute engine to CPU
+      Stable: Switched compute engine to GPU (Stable)
+      Experimental: Switched compute engine to GPU (Experimental)
+    Display:
+      GPU Experimental: 'GPU acceleration: Enabled'
+      GPU Stable: 'GPU acceleration: Enabled'
+      CPU: 'GPU acceleration: Disabled'
+  Pinning:
+    Messages:
+      NoneSelected: No row selected
+      SimSelected: Custom simulation rows are not pinnable
+      AlreadyPinned: This build is already pinned
+  Permutations: Permutations
+  Perms: Perms
+  Searched: Searched
+  Results: Results
+  ComputeEngine: Compute engine
+  ProgressText:
+    Progress: Progress
+    CalculatingETA: Progress  (calculating ETA..)
+    TimeRemaining: '{{rate}} / sec — {{timeRemaining}} left'
+    Finished: '{{rate}} / sec — Finished'
+  ControlsGroup:
+    Header: Controls
+    Start: Start optimizer
+    ResetConfirm:
+      Title: Reset all filters?
+      Description: All filters will be reset to their default values
+  StatViewGroup:
+    Header: Stat and filter view
+    CombatStats: Combat stats
+    BasicStats: Basic stats
+    SummonerStats: Summoner
+    MemospriteStats: Memosprite
+  ResultsGroup:
+    Header: Results
+    Equip: Equip
+    EquipSuccessMessage: Equipped
+    Filter: Filter
+    Pin: Pin builds
+    Clear: Clear pins
+  BuildsGroup:
+    Header: Builds
+    Save: Save
+    Load: Load
+TeammateRow:
+  Header: 'Teammates'
+FormRowLabels:
+  Character options: Character options
+  Relic & stat filters: Relic & stat filters
+  Teammates: Teammates
+  Character custom stats simulation: Character custom stats simulation
+  Analysis: Optimization results analysis
+TracesDrawer:
+  Title: Custom stat traces
+  Header: Activated stat traces (all enabled by default)
+  ButtonText: Save changes
+SetConditionals:
+  Title: Conditional set effects
+  DescriptionHeader: Set description
+  EffectHeader: Enabled effect
+  SetName: '$t(gameData:RelicSets.{{id}}.Name)'
+  RelicDescription: '$t(gameData:RelicSets.{{id}}.Description4pc)'
+  PlanarDescription: '$t(gameData:RelicSets.{{id}}.Description2pc)'
+  SelectOptions:
+    Streetwise:
+      Display: '{{stackCount}}x'
+      Label: '{{stackCount}} stacks (+{{buffValue}}% ATK)'
+    Wastelander:
+      Off:
+        Display: 'Off'
+        Label: 'Off'
+      Debuffed:
+        Display: CR
+        Label: Debuffed (+10% CR)
+      Imprisoned:
+        Display: CR + CD
+        Label: Imprisoned (+10% CR | +20% CD)
+    Longevous:
+      Display: '{{stackCount}}x'
+      Label: '{{stackCount}} stacks (+{{buffValue}}% CR)'
+    Ashblazing:
+      Display: '{{stackCount}}x'
+      Label: '{{stackCount}} stacks (+{{buffValue}}% ATK)'
+    Prisoner:
+      Display: '{{stackCount}}x'
+      Label: '{{stackCount}} stacks (+{{buffValue}}% DEF ignore)'
+    Diver:
+      Off:
+        Display: 0x
+        Label: 0 debuffs (+4% base CR)
+      1Debuff:
+        Display: 1x
+        Label: 1 debuff (+12% DMG | +4% base CR)
+      2Debuff:
+        Display: 2x
+        Label: 2 debuffs (+12% DMG | +4% base CR | +8% CD)
+      3Debuff:
+        Display: 3x
+        Label: 3 debuffs (+12% DMG | +4% base CR | +12% CD)
+      2+Debuff:
+        Display: 2x+
+        Label: 2 debuffs, enhanced (+12% DMG | +4% base CR | +4% combat CR | +16% CD)
+      3+Debuff:
+        Display: 3x+
+        Label: 3 debuffs, enhanced (+12% DMG | +4% base CR | +4% combat CR | +24% CD)
+    MagicalGirl:
+      Display: '{{stackCount}}x'
+      Label: '{{stackCount}} stacks (+{{stackCount}}% DEF PEN)'
+    Sigonia:
+      Display: '{{stackCount}}x'
+      Label: '{{stackCount}} stacks (+{{buffValue}}% CD)'
+    Duran:
+      Display: '{{stackCount}}x'
+      Label: '{{stackCount}} stacks (+{{buffValue}}% FUA DMG)'
+      Label5: 5 stacks (+25% FUA DMG +25% CD)
+    Sacerdos:
+      Display: '{{stackCount}}x'
+      Label: '{{stackCount}} stacks (+{{buffValue}}% CD)'
+    Arcadia:
+      Display: '{{allyCount}}x'
+      Label: '{{allyCount}} allies (+{{buffValue}}% DMG)'
+    CityOfConvergingStars:
+      Off:
+        Display: 'Off'
+        Label: 'Off'
+      AtkOnly:
+        Display: ATK
+        Label: ATK only (+24% ATK)
+      CdOnly:
+        Display: CD
+        Label: CD only (+12% CD)
+      Both:
+        Display: ATK + CD
+        Label: ATK + CD (+24% ATK | +12% CD)
+    DreamlitActor:
+      Off:
+        Display: 'Off'
+        Label: 'Off'
+      Elation:
+        Display: Elation
+        Label: Elation +16%
+      CD:
+        Display: CD
+        Label: Elation +16% | CD +12%
+    DivineQueryingMasterSmith:
+      Off:
+        Display: 'Off'
+        Label: 'Off'
+      CD:
+        Display: CD
+        Label: 'DEF reduced: CD +28%'
+      CDAndDmg:
+        Display: CD + DMG
+        Label: 'DEF reduced: CD +28% + Comburent DMG +15%'
+  Conditionals:
+    DefaultMessage: Enabled by default - effects will apply to combat calculations.
+    Hunter: When enabled, CRIT DMG buff is applied to Combat stat calculations.
+    Streetwise: The selected ATK% buff is applied to Combat stat calculations based on the number of stacks.
+    Firesmith: The Skill DMG increase is always active by default. When enabled, the Fire DMG buff is applied to Combat stat calculations.
+    Genius: The 10% DEF pen increase is always active by default. When enabled, treats the enemy as having Quantum Weakness and penetrates 10% more DEF.
+    Thunder: When enabled, ATK% buff is applied to Combat stat calculations.
+    Wastelander: Applies the selected buffs to Combat stat calculations.
+    Longevous: The selected CR buff is applied to Combat stat calculations based on the number of stacks.
+    Messenger: When enabled, SPD% buff is applied to Combat stat calculations.
+    Ashblazing: >-
+      The selected ATK% buff is applied to all calculations except for Follow-up attacks.
+      Follow-up attack calculations instead will start at 0% ATK buff and stack up based on the number of hits performed by the attack.
+      Hits will increase based on the enemy count and assumes the target is positioned in the center for blast / aoe attacks.
+    Prisoner: The selected DEF% pen buff is applied to damage calculations based on the number of stacks.
+    Diver: >-
+      The 2 piece effect can be disabled by selecting the 0x option.
+      For 4 piece, different CRIT buffs are applied to Combat stat calculations depending on the selected option.
+    Watchmaker: When enabled, the Break Effect buff is applied to Combat stat calculations.
+    Valorous: When enabled, the DMG% buff for Ultimate damage is applied to Combat stat calculations.
+    Sacerdos: The selected buff is applied to damage calculations. Characters who buff themselves can trigger this effect.
+    Scholar: When enabled, the DMG% buff for Skill damage will be enhanced in accordance with the character's COMBO sequence.
+    Hero: When enabled, the SPD% and CRIT Damage buffs are applied to combat stat calculations.
+    WarriorGoddess: When enabled, the 4pc's SPD% and CRIT Damage buffs are applied to combat stat calculations.
+    Wavestrider: When enabled, the ATK% buff is applied to combat stat calculations.
+    Deliverer: When enabled, the HP% and DMG Boost buffs are applied to combat stat calculations.
+    Recluse: When enabled, the CRIT Damage buff is applied to combat stat calculations.
+    MagicalGirl: The selected buff is applied to combat stat calculations.
+    Diviner: When enabled, the Elation buff is applied to combat stat calculations.
+    Differentiator: When enabled, the CRIT Rate buff is applied to Combat stat calculations.
+    Penacony: When enabled, the DMG% buff will apply to the wearer's memosprite.
+    Sigonia: The selected CRIT DMG buff is applied to Combat stat calculations, assuming the character has defeated that number of enemies.
+    Izumo: When enabled, if there is an ally with the same path, applies the 12% CRIT Rate buff to Combat stat calculations.
+    Duran: The selected buff is applied to damage calculations based on the number of stacks.
+    Kalpagni: When enabled, applies the Break Effect buff to combat stat calculations.
+    Lushaka: Disabled by default - This set is unable to affect its wearer.
+    Banana: When enabled, the additional 32% CRIT DMG is applied to Combat stat calculations.
+    Arcadia: The selected buff is applied to Combat stat calculations. Updates automatically when team selection changes.
+    Amphoreus: When enabled, if the wearer possesses a memosprite then the SPD% buff is applied to combat stat calculations.
+    Tengoku: When enabled, the additional CRIT Damage buff is applied to combat stat calculations.
+    CityOfConvergingStars: Applies the selected buffs to combat stat calculations. ATK buff from using Follow-Up ATK, CD buff from defeating an enemy.
+Presets:
+  SpdValues:
+    SPD0: No minimum speed
+    SPD111: 111.112 SPD - 5 actions in first four cycles
+    SPD114: 114.286 SPD - 4 actions in first three cycles
+    SPD120: 120.000 SPD - 3 actions in first two cycles
+    SPD133: 133.334 SPD - 2 actions in first cycle, 6 actions in first four cycles
+    SPD142: 142.858 SPD - 5 actions in first three cycles
+    SPD155: 155.556 SPD - 7 actions in first four cycles
+    SPD160: 160.000 SPD - 4 actions in first two cycles
+    SPD171: 171.429 SPD - 6 actions in first three cycles
+    SPD177: 177.778 SPD - 8 actions in first four cycles
+    SPD200: 200.000 SPD - 3 actions in first cycle
+  SpdCategories:
+    MemoryOfChaos: Memory of Chaos
+    AnomalyArbitration: Anomaly Arbitration
+  AaSpdValues:
+    SPD120: 120.000 SPD - 6 turns in first two cycles
+    SPD133: 133.334 SPD - 4 turns in first cycle
+    SPD140: 140.000 SPD - 7 turns in first two cycles
+    SPD160: 160.000 SPD - 8 turns in first two cycles
+    SPD166: 166.667 SPD - 5 turns in first cycle
+    SPD180: 180.000 SPD - 9 turns in first two cycles
+    SPD200: 200.000 SPD - 6 turns in first cycle, 10 turns in first two cycles
+  StandardLabel: 'Standard $t(gameData:Characters.{{id}}.Name)'
+  RecommendedPresets: Recommended presets
+  PresetNotAvailable: Preset not available, please select another option
+CombatBuffs:
+  ATK: ATK
+  ATK_P: ATK %
+  HP: HP
+  HP_P: HP %
+  DEF: DEF
+  DEF_P: DEF %
+  CR: Crit Rate %
+  CD: Crit Dmg %
+  SPD: SPD
+  SPD_P: SPD %
+  BE: BE %
+  BOOST: Dmg Boost %
+  DEF_PEN: Def Pen %
+  RES_PEN: Dmg RES PEN %
+  EFFECT_RES_PEN: Effect RES PEN %
+  VULNERABILITY: Vulnerability %
+  BREAK_EFFICIENCY: Break Efficiency %
+  EHR: Effect Hit Rate %
+  Title: Extra combat buffs
+  Clear: Clear
+Target_one: target
+Target_other: targets
+EnemyConfiguration:
+  LevelOptionLabel: 'Lv. {{level}} - {{defense}} DEF'
+  CountOptionLabel: >-
+    {{targetCount}} $t(optimizerTab:Target, {"count": {{targetCount}}})
+  EffResOptionLabel: '{{resistance}}% Effect RES'
+  DmgResOptionLabel: '{{resistance}}% Damage RES'
+  ToughnessOptionLabel: '{{toughness}} max toughness'
+  Title: Enemy configurations
+  StatHeader: Enemy stat options
+  WeaknessLabel: Elemental weakness
+  BrokenLabel: Weakness broken
+WeightFilter:
+  WeightFilterHeader: Substat weight filter
+  RollFilterHeader: Weighted rolls per relic
+  HPFilterText: HP
+  ATKFilterText: ATK
+  DEFFilterText: DEF
+  SPDFilterText: SPD
+  CRFilterText: CR
+  CDFilterText: CD
+  EHRFilterText: EHR
+  RESFilterText: RES
+  BEFilterText: BE
+MinMaxFilters:
+  StatHeader: Stat min / max filters
+  RatingHeader: Rating min / max filters
+  HPLabel: HP
+  ATKLabel: ATK
+  DEFLabel: DEF
+  SPDLabel: SPD
+  CRLabel: CR
+  CDLabel: CD
+  EHRLabel: EHR
+  RESLabel: RES
+  BELabel: BE
+  ERRLabel: ERR
+  WEIGHTLabel: WEIGHT
+  EHPLabel: EHP
+  BASICLabel: BASIC
+  SKILLLabel: SKILL
+  ULTLabel: ULT
+  FUALabel: FUA
+  MEMOSKILLLabel: SKILLᴹ
+  DOTLabel: DOT
+  BREAKLabel: BREAK
+  HEALLabel: HEAL
+  SHIELDLabel: SHIELD
+  COMBOLabel: COMBO
+ComboFilter:
+  Header: Combo DMG ability rotation
+  AbilityLabel: Abilities
+  ModeSelector:
+    Simple: Simple
+    Advanced: Advanced
+  RowControls:
+    ResetTooltip: Reset rotation to default
+    AddTooltip: Add ability
+    RemoveTooltip: Remove ability
+    PresetsTooltip: Enable / disable conditional presets
+    ResetConfirm:
+      Description: Reset all Simple / Advanced rotation settings to default?
+  Presets:
+    Enabled: Conditional presets enabled
+    Disabled: Conditional presets disabled
+  ComboOptions:
+    Placeholder: Ability
+    None: 'None'
+    Basic: Basic
+    Skill: Skill
+    Ult: Ult
+    Fua: Fua
+    Dot: Dot
+    Break: Break
+    MemoSkill: Skillᴹ
+    MemoTalent: Talentᴹ
+    ElationSkill: Elation Skill
+    Unique: Unique
+    BasicHeal: Basic HEAL
+    SkillHeal: Skill HEAL
+    UltHeal: Ult HEAL
+    FuaHeal: Fua HEAL
+    TalentHeal: Talent HEAL
+    BasicShield: Basic SHIELD
+    SkillShield: Skill SHIELD
+    UltShield: Ult SHIELD
+    FuaShield: Fua SHIELD
+    TalentShield: Talent SHIELD
+    Buff: Buff
+  RotationButton: Advanced rotation
+ComboDrawer:
+  NoConditionals: No conditional passives
+  Title: Advanced Rotation User Guide
+  Placeholders:
+    Sets: Relic set conditionals
+    Ornaments: Ornament set conditionals
+  GroupHeaders:
+    Sets: Relic / Ornament set conditionals
+    Teammate1: Teammate 1 conditionals
+    Teammate2: Teammate 2 conditionals
+    Teammate3: Teammate 3 conditionals
+TeammateCard:
+  EidolonN: >-
+    $t(common:EidolonNShort, {"eidolon": {{eidolon}}})
+  SuperimpositionN: >-
+    $t(common:SuperimpositionNShort, {"superimposition": {{superimposition}}})
+  EidolonPlaceholder: Eidolon
+  SuperimpositionPlaceholder: Superimposition
+  RelicsPlaceholder: Relics
+  OrnamentsPlaceholder: Ornaments
+  SyncFromRoster: Sync from roster
+  SelectCharacter: Select teammate character
+  SelectLightcone: Select teammate light cone
+  TeammateSyncSuccessMessage: Synced teammate info
+  TeammateSets:
+    DreamlitActor:
+      Desc: '4 Piece: $t(gameData:RelicSets.133.Name) (+16% Elation | +12% CD)'
+      Text: 16% Elation + 12% CD
+    DivineQueryingMasterSmith:
+      Desc: '4 Piece: $t(gameData:RelicSets.132.Name) (+15% DMG)'
+      Text: 15% DMG
+    Messenger:
+      Desc: '4 Piece: $t(gameData:RelicSets.114.Name) (+12% SPD)'
+      Text: 12% SPD
+    Watchmaker:
+      Desc: '4 Piece: $t(gameData:RelicSets.118.Name) (+30% BE)'
+      Text: 30% BE
+    Sacerdos1Stack:
+      Desc: '4 Piece: $t(gameData:RelicSets.121.Name) (+18% CD)'
+      Text: 18% CD
+    Sacerdos2Stack:
+      Desc: '4 Piece: $t(gameData:RelicSets.121.Name) (+36% CD)'
+      Text: 36% CD
+    Warrior:
+      Desc: '4 Piece: $t(gameData:RelicSets.125.Name) (+15% CD)'
+      Text: 15% CD
+    WorldRemaking:
+      Desc: '4 Piece: $t(gameData:RelicSets.127.Name) (+15% DMG)'
+      Text: 15% DMG
+    SelfEnshrouded:
+      Desc: '4 Piece: $t(gameData:RelicSets.128.Name) (+15% CD)'
+      Text: 15% CD
+    Diviner:
+      Desc: '4 Piece: $t(gameData:RelicSets.130.Name) (+10% Elation)'
+      Text: 10% Elation
+    Keel:
+      Desc: '$t(gameData:RelicSets.310.Name) (+10% CD)'
+      Text: 10% CD
+    Ageless:
+      Desc: '$t(gameData:RelicSets.302.Name) (+8% ATK)'
+      Text: 8% ATK
+    Penacony:
+      Desc: '$t(gameData:RelicSets.312.Name) (+10% DMG for same element)'
+      Text: 10% DMG
+    Lushaka:
+      Desc: '$t(gameData:RelicSets.317.Name) (+12% ATK)'
+      Text: 12% ATK
+    Amphoreus:
+      Desc: '$t(gameData:RelicSets.323.Name) (+8% SPD)'
+      Text: 8% SPD
+    CityOfConvergingStars:
+      Desc: '$t(gameData:RelicSets.326.Name) (+12% CD)'
+      Text: 12% CD
+StatSimulation:
+  DuplicateSimMessage: Identical stat simulation already exists
+  MissingMainstatsMessage: Missing simulation main stats
+  BuildAlreadyImported: The selected optimizer build is already a simulation
+  NothingToImport: Run the optimizer first, then select a row from the optimizer results to import
+  NoStatSimulations: No custom stat simulations selected
+  SetSelection:
+    Header: Sets
+    RelicPlaceholder: Relic set
+    OrnamentPlaceholder: Ornament set
+  TotalRolls: Total rolls
+  SubstatSelectorLabel: '$t(common:Stats.{{stat}})'
+  ModeSelector:
+    Off: 'Off'
+    RollCount: Simulate custom substat rolls
+    Totals: Simulate custom substat totals
+  FooterLabels:
+    Simulate: Simulate builds
+    Import: Import optimizer build
+    Conditionals: Conditional set effects
+  DeletePopup:
+    Title: Erase stat simulations
+    Description: Are you sure you want to clear all of this character's saved simulations?
+  SimulationNamePlaceholder: Simulation name (Optional)
+  OptionsHeader: Options
+  RollsHeader: Substat max rolls
+  TotalsHeader: Substat value totals
+  MainStatsSelection:
+    Header: Main stats
+    BodyPlaceholder: Body
+    FeetPlaceholder: Feet
+    SpherePlaceholder: Sphere
+    RopePlaceholder: Rope
+    ShortStat: '$t(common:ShortReadableStats.{{stat}})'
+    LabelStat: '$t(common:ReadableStats.{{stat}})'
+ExpandedDataPanel:
+  TeammateUpgrades:
+    ColumnHeaders:
+      Ornaments: Teammate Set
+      COMBO_DMG: Δ Combo DMG
+      COMBO_DMG_P: Δ% Combo DMG
+  SubstatUpgrades:
+    ColumnHeaders:
+      Substat: '+1x Substat'
+      COMBO_DMG: Δ Combo DMG
+      COMBO_DMG_P: Δ% Combo DMG
+      EHP: Δ EHP
+      EHP_P: Δ% EHP
+      HEAL_VALUE: Δ Heal
+      HEAL_VALUE_P: Δ% Heal
+      SHIELD_VALUE: Δ Shield
+      SHIELD_VALUE_P: Δ% Shield
+  DamageTags:
+    ALL: ALL
+    BASIC: BASIC
+    SKILL: SKILL
+    ULT: ULT
+    FUA: FUA
+    DOT: DOT
+    BREAK: BREAK
+    SUPER_BREAK: 'S.BREAK'
+    MEMO: MEMO
+    ADDITIONAL: ADDITIONAL
+    ELATION: ELATION
+    ASSIST: ASSIST
+  DamageSplits:
+    Title: Combo Breakdown
+    PieTitle: Combo Distribution
+    Mode:
+      Default: Default
+      Rotation: Rotation
+    Legend:
+      Basic: Basic
+      Skill: Skill
+      Ult: Ult
+      Fua: Fua
+      DoT: DoT
+      Break: Break
+      Super Break: Super Break
+      Memo: Memo
+      Additional: Additional
+      Elation: Elation
+      'True': 'True'
+    YAxisLabel:
+      BASIC_DMG: Basic
+      SKILL_DMG: Skill
+      ULT_DMG: Ult
+      FUA_DMG: Fua
+      DOT_DMG: Dot
+      BREAK_DMG: Break
+      MEMO_SKILL_DMG: Skillᴹ
+      MEMO_TALENT_DMG: Talentᴹ
+    TooltipText:
+      abilityDmg: Ability DMG
+      breakDmg: Break DMG
+      superBreakDmg: Super Break DMG
+      additionalDmg: Additional DMG
+      trueDmg: True DMG
+      jointDmg: Joint DMG
+      dotDmg: Dot DMG
+      memoDmg: Memo DMG
+  BuffsAnalysisDisplay:
+    Values:
+      BoolFalse: 'No'
+      BoolTrue: 'Yes'
+    Sources:
+      Basic: Basic
+      Skill: Skill
+      Ult: Ult
+      Talent: Talent
+      Technique: Technique
+      Trace: Trace
+      Memo: Memo
+      E1: E1
+      E2: E2
+      E4: E4
+      E6: E6
+      ElationSkill: Elation Skill
+      Unique: Unique
+      LightCone: Light Cone
+      Set: Set
+    DefaultAction: Default
+    SummaryLabel: BUFF TOTALS
+    DamageFunctions:
+      Crit: Crit
+      DoT: DoT
+      Break: Break
+      S.Break: S.Break
+      Add: Add
+      Elation: Elation
+    Stats:
+      CompositeLabels:
+        Label: '{{prefix}} {{suffix}}'
+        Prefix:
+          Basic: Basic
+          Skill: Skill
+          Ult: Ult
+          Fua: Fua
+          Dot: Dot
+          Break: Break
+          Memo Skill: Memo Skill
+          Memo Talent: Memo Talent
+          Elation Skill: Elation Skill
+        Suffix:
+          ATK scaling: ATK scaling
+          DEF scaling: DEF scaling
+          HP scaling: HP scaling
+          Special scaling: Special scaling
+          'ATK % boost': ATK % boost
+          Crit Rate boost: Crit Rate boost
+          Crit DMG boost: Crit DMG boost
+          DMG Boost: DMG Boost
+          Vulnerability: Vulnerability
+          RES PEN: RES PEN
+          DEF PEN: DEF PEN
+          Break DEF PEN: Break DEF PEN
+          Toughness DMG: Toughness DMG
+          Fixed Toughness DMG: Fixed Toughness DMG
+          Super Break multiplier: Super Break multiplier
+          Break Efficiency boost: Break Efficiency boost
+          True DMG multiplier: True DMG multiplier
+          Final DMG multiplier: Final DMG multiplier
+          Break DMG multiplier: Break DMG multiplier
+          Additional DMG scaling: Additional DMG scaling
+          Additional DMG: Additional DMG
+          DMG: DMG
+      Misc:
+        Base HP: Base HP
+        Base ATK: Base ATK
+        Base DEF: Base DEF
+        Base SPD: Base SPD
+        Memosprite base HP scaling: Memosprite base HP scaling
+        Memosprite base DEF scaling: Memosprite base DEF scaling
+        Memosprite base ATK scaling: Memosprite base ATK scaling
+        Memosprite base SPD scaling: Memosprite base SPD scaling
+        Memosprite base HP flat: Memosprite base HP flat
+        Memosprite base DEF flat: Memosprite base DEF flat
+        Memosprite base ATK flat: Memosprite base ATK flat
+        Memosprite base SPD flat: Memosprite base SPD flat
+        Elemental DMG: Elemental DMG
+        DMG reduction: DMG reduction
+        Effective HP: Effective HP
+        Summons: Summons
+        Memosprite: Memosprite
+        Enemy weakness broken: Enemy weakness broken
+        Prioritize memosprite buffs: Prioritize memosprite buffs
+        Deprioritize buffs: Deprioritize buffs
+        Combo DMG: Combo DMG
+        Dot base chance: Dot base chance
+        Effect RES PEN: Effect RES PEN
+        Dot DMG split: Dot DMG split
+        Dot stacks: Dot stacks
+        Heal ability type: Heal ability type
+        Heal flat: Heal flat
+        Heal scaling: Heal scaling
+        Heal value: Heal value
+        Shield flat: Shield flat
+        Shield scaling: Shield scaling
+        Shield value: Shield value
+        Shield boost: Shield boost
+        Skill Outgoing Healing Boost: Skill Outgoing Healing Boost
+        Ult Outgoing Healing Boost: Ult Outgoing Healing Boost
+        Super Break DEF PEN: Super Break DEF PEN
+        Super Break DMG Boost: Super Break DMG Boost
+        Super Break Vulnerability: Super Break Vulnerability
+        Additional DMG boost: Additional DMG boost
+        Ult Additional DMG CR override: Ult Additional DMG CR override
+        Ult Additional DMG CD override: Ult Additional DMG CD override
+        Merrymaking: Merrymaking
+        Elation: Elation
+      DmgTypes:
+        Basic: Basic DMG type
+        Skill: Skill DMG type
+        Ult: Ult DMG type
+        Fua: Fua DMG type
+        Dot: Dot DMG type
+        Break: Break DMG type
+        MemoSkill: Memo Skill DMG type
+        MemoTalent: Memo Talent DMG type
+        ElationSkill: Elation DMG type
+        Additional: Additional DMG type
+        SuperBreak: Super Break DMG type
+      Unconvertible: 'Unconvertible  $t(common:Stats.{{stat}})'
+      ElementalDmgBoost: '$t(gameData:Elements.{{element}}) $t(optimizerTab:ExpandedDataPanel.BuffsAnalysisDisplay.Stats.CompositeLabels.Suffix.DMG Boost)'
+    HitDefinition:
+      AtkScaling: ATK Scaling
+      HpScaling: HP Scaling
+      DefScaling: DEF Scaling
+      Crit:
+        BeScaling: BE Scaling
+        BeCap: BE Cap
+        ElationAtkScaling: Elation ATK Scaling
+      Dot:
+        Chance: DoT Chance
+        Split: DoT Split
+        Stacks: DoT Stacks
+      Break:
+        SpecialScaling: Special Scaling
+      SuperBreak:
+        ExtraModifier: Extra Modifier
+      Additional:
+        CrOverride: CR Override
+        CdOverride: CD Override
+      Elation:
+        Scaling: Elation Scaling
+        Punchline: Punchline Stacks
+        Banger: Certified Banger Stacks
+      TrueDmg: True DMG modifier
+      Toughness: Toughness DMG
+      FixedToughness: Fixed Toughness
+    EnemyConfiguration:
+      Header: ENEMY
+      Level: Enemy level
+      Res: DMG RES
+      Efres: Effect RES
+      Toughness: Toughness
+      Targets: Targets
+      Weakness: Elemental weakness
+      Broken: Weakness broken
+      Enemy: Enemy

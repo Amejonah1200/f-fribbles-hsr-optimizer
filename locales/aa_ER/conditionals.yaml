@@ -1,0 +1,3091 @@
+BetaMessage: 'crwdns40136:0{{Version}}crwdne40136:0'
+Common:
+  BuffPriority:
+    Text: 'crwdns43690:0crwdne43690:0'
+    Content: 'crwdns43692:0crwdne43692:0'
+    Self: 'crwdns43694:0crwdne43694:0'
+    Memo: 'crwdns43696:0crwdne43696:0'
+  HealAbility:
+    Text: 'crwdns40138:0crwdne40138:0'
+    Content: 'crwdns40140:0crwdne40140:0'
+    Basic: 'crwdns40142:0crwdne40142:0'
+    Skill: 'crwdns40144:0crwdne40144:0'
+    Ult: 'crwdns40146:0crwdne40146:0'
+    Talent: 'crwdns40148:0crwdne40148:0'
+    Trace: 'crwdns40150:0crwdne40150:0'
+  ShieldAbility:
+    Text: 'crwdns40152:0crwdne40152:0'
+    Content: 'crwdns40154:0crwdne40154:0'
+    Basic: 'crwdns40156:0crwdne40156:0'
+    Skill: 'crwdns40158:0crwdne40158:0'
+    Ult: 'crwdns40160:0crwdne40160:0'
+    Talent: 'crwdns40162:0crwdne40162:0'
+    Trace: 'crwdns40164:0crwdne40164:0'
+  DotTickCoefficient:
+    Text: 'crwdns46720:0crwdne46720:0'
+    Content: 'crwdns46722:0crwdne46722:0'
+  AdditionalTickCoefficient:
+    Text: 'crwdns47249:0crwdne47249:0'
+    Content: 'crwdns47251:0crwdne47251:0'
+Lightcones:
+  AGroundedAscent:
+    Content:
+      dmgBuffStacks:
+        text: crwdns40166:0crwdne40166:0
+        content: >-
+          crwdns40168:0{{DmgBuff}}crwdne40168:0
+  AlongThePassingShore:
+    Content:
+      emptyBubblesDebuff:
+        text: crwdns40170:0crwdne40170:0
+        content: >-
+          crwdns40172:0{{DmgBoost}}crwdnd40172:0{{UltDmgBoost}}crwdne40172:0
+  AStarThatLightsTheNight:
+    Content:
+      sailStacks:
+        text: crwdns47537:0crwdne47537:0
+        content: crwdns47539:0{{sailDmgBoost}}crwdnd47539:0{{sailDmgBoost}}crwdne47539:0
+  AThanklessCoronation:
+    Content:
+      ultAtkBoost:
+        text: crwdns45442:0crwdne45442:0
+        content: crwdns45444:0{{UltAtkBuff}}crwdne45444:0
+      energyAtkBuff:
+        text: crwdns45446:0crwdne45446:0
+        content: crwdns45448:0{{EnergyAtkBuff}}crwdne45448:0
+  AnInstantBeforeAGaze:
+    Content:
+      maxEnergyDmgBoost:
+        text: crwdns45224:0crwdne45224:0
+        content: crwdns45226:0{{DmgStep}}crwdne45226:0
+  BaptismOfPureThought:
+    Content:
+      debuffCdStacks:
+        text: crwdns40178:0crwdne40178:0
+        content: crwdns40180:0{{DmgStep}}crwdne40180:0
+      postUltBuff:
+        text: crwdns40182:0crwdne40182:0
+        content: >-
+          crwdns40184:0{{DmgStep}}crwdnd40184:0{{DefIgnore}}crwdne40184:0
+  BeforeDawn:
+    Content:
+      fuaDmgBoost:
+        text: crwdns40186:0crwdne40186:0
+        content: >-
+          crwdns43952:0{{DmgBuff}}crwdne43952:0
+  BrighterThanTheSun:
+    Content:
+      dragonsCallStacks:
+        text: crwdns40190:0crwdne40190:0
+        content: >-
+          crwdns40192:0{{AtkBuff}}crwdnd40192:0{{RegenBuff}}crwdne40192:0
+  ButTheBattleIsntOver:
+    Content:
+      postSkillDmgBuff:
+        text: crwdns40194:0crwdne40194:0
+        content: crwdns43954:0{{DmgBuff}}crwdne43954:0
+  CruisingInTheStellarSea:
+    Content:
+      enemyHp50CrBoost:
+        text: crwdns40198:0crwdne40198:0
+        content: crwdns40200:0{{CritBuff}}crwdne40200:0
+      enemyDefeatedAtkBuff:
+        text: crwdns40202:0crwdne40202:0
+        content: crwdns43956:0{{AtkBuff}}crwdne43956:0
+  DanceAtSunset:
+    Content:
+      fuaDmgStacks:
+        text: crwdns40206:0crwdne40206:0
+        content: >-
+          crwdns43958:0{{DmgBoost}}crwdne43958:0
+  DazzledByAFloweryWorld:
+    Content:
+      spConsumedStacks:
+        text: crwdns46526:0crwdne46526:0
+        content: crwdns46528:0{{defShred}}crwdne46528:0
+      elationBuff:
+        text: crwdns46530:0crwdne46530:0
+        content: crwdns46532:0{{elationBuff}}crwdne46532:0
+  EarthlyEscapade:
+    Content:
+      maskActive:
+        text: crwdns40210:0crwdne40210:0
+        content: >-
+          crwdns43960:0{{CritRateBuff}}crwdnd43960:0{{CritDmgBuff}}crwdne43960:0
+  EchoesOfTheCoffin:
+    Content:
+      postUltSpdBuff:
+        text: crwdns40214:0crwdne40214:0
+        content: >-
+          crwdns43962:0{{EnergyRecovered}}crwdnd43962:0{{SpdBuff}}crwdne43962:0
+  ElationBrimmingWithBlessings:
+    Content:
+      elationBuff:
+        text: crwdns46534:0crwdne46534:0
+        content: crwdns46536:0{{elationBuff}}crwdne46536:0
+  EpochEtchedInGoldenBlood:
+    Content:
+      skillDmgBoost:
+        text: crwdns45780:0crwdne45780:0
+        content: crwdns45782:0{{DmgBuff}}crwdne45782:0
+  EternalCalculus:
+    Content:
+      atkBuffStacks:
+        text: crwdns40218:0crwdne40218:0
+        content: crwdns40220:0{{AtkBuff}}crwdne40220:0
+      spdBuff:
+        text: crwdns40222:0crwdne40222:0
+        content: crwdns43964:0{{SpdBuff}}crwdne43964:0
+  FlameOfBloodBlazeMyPath:
+    Content:
+      skillUltDmgBoost:
+        text: crwdns44582:0crwdne44582:0
+        content: crwdns44584:0{{DmgBoost}}crwdne44584:0
+  FlickeringStars:
+    Content:
+      radiantCrown:
+        text: crwdns47541:0crwdne47541:0
+        content: crwdns47543:0{{DefPen}}crwdnd47543:0{{DmgBoost}}crwdne47543:0
+  FlowingNightglow:
+    Content:
+      cadenzaActive:
+        text: crwdns40226:0crwdne40226:0
+        content: >-
+          crwdns43966:0{{RegenBuff}}crwdnd43966:0{{AtkBuff}}crwdnd43966:0{{DmgBuff}}crwdne43966:0
+      cantillationStacks:
+        text: crwdns40230:0crwdne40230:0
+        content: >-
+          crwdns43968:0{{RegenBuff}}crwdnd43968:0{{AtkBuff}}crwdnd43968:0{{DmgBuff}}crwdne43968:0
+  IAmAsYouBehold:
+    Content:
+      ultimateEnergyDmgBoost:
+        text: crwdns47545:0crwdne47545:0
+        content: crwdns47547:0{{DmgBoostStep}}crwdnd47547:0{{MaxDmgBoost}}crwdne47547:0
+      kingsEntertainment:
+        text: crwdns47549:0crwdne47549:0
+        content: crwdns47551:0{{CdBoost}}crwdne47551:0
+  IfTimeWereAFlower:
+    Content:
+      presage:
+        text: crwdns44590:0crwdne44590:0
+        content: crwdns44592:0{{CdBuff}}crwdne44592:0
+  IncessantRain:
+    Content:
+      enemy3DebuffsCrBoost:
+        text: crwdns40234:0crwdne40234:0
+        content: crwdns40236:0{{CritBuff}}crwdne40236:0
+      targetCodeDebuff:
+        text: crwdns40238:0crwdne40238:0
+        content: >-
+          crwdns44454:0{{DmgIncrease}}crwdne44454:0
+  InherentlyUnjustDestiny:
+    Content:
+      shieldCdBuff:
+        text: crwdns40242:0crwdne40242:0
+        content: crwdns43970:0{{CritBuff}}crwdne43970:0
+      targetVulnerability:
+        text: crwdns40246:0crwdne40246:0
+        content: crwdns44456:0{{baseChance}}crwdnd44456:0{{Vulnerability}}crwdne44456:0
+  InTheNameOfTheWorld:
+    Content:
+      enemyDebuffedDmgBoost:
+        text: crwdns40250:0crwdne40250:0
+        content: crwdns40252:0{{DmgBuff}}crwdne40252:0
+      skillAtkBoost:
+        text: crwdns45894:0crwdne45894:0
+        content: crwdns40256:0{{EhrBuff}}crwdnd40256:0{{AtkBuff}}crwdne40256:0
+      skillEhrBoost:
+        text: crwdns47553:0crwdne47553:0
+  InTheNight:
+    Content:
+      spdScalingBuffs:
+        text: crwdns40258:0crwdne40258:0
+        content: >-
+          crwdns43974:0{{DmgBuff}}crwdnd43974:0{{CritBuff}}crwdne43974:0
+  IntoTheUnreachableVeil:
+    Content:
+      skillUltDmgBoost:
+        text: crwdns43824:0crwdne43824:0
+        content: crwdns43826:0{{DmgBuff}}crwdne43826:0
+  IShallBeMyOwnSword:
+    Content:
+      eclipseStacks:
+        text: crwdns40262:0crwdne40262:0
+        content: >-
+          crwdns43976:0{{DmgBuff}}crwdne43976:0
+      maxStackDefPen:
+        text: crwdns40266:0crwdne40266:0
+        content: crwdns43978:0{{DefIgnore}}crwdne43978:0
+  IVentureForthToHunt:
+    Content:
+      luminfluxUltStacks:
+        text: crwdns40270:0crwdne40270:0
+        content: >-
+          crwdns43980:0{{DefIgnore}}crwdne43980:0
+  LiesAflutterInTheWind:
+    Content:
+      defPen:
+        text: crwdns45240:0crwdne45240:0
+        content: >-
+          crwdns45242:0{{DefShred}}crwdnd45242:0:BR:crwdnd45242:0{{AdditionalDefShred}}crwdne45242:0
+    TeammateContent:
+      additionalDefPen:
+        text: 'crwdns45244:0crwdne45244:0'
+        content: >-
+          crwdns45246:0{{DefShred}}crwdnd45246:0:BR:crwdnd45246:0{{AdditionalDefShred}}crwdne45246:0
+  LifeShouldBeCastToFlames:
+    Content:
+      dmgBoost:
+        text: crwdns44933:0crwdne44933:0
+        content: crwdns44935:0{{DmgBuff}}crwdne44935:0
+      defPen:
+        text: crwdns44937:0crwdne44937:0
+        content: crwdns44939:0{{DefShred}}crwdne44939:0
+  LongRoadLeadsHome:
+    Content:
+      breakVulnerabilityStacks:
+        text: crwdns40274:0crwdne40274:0
+        content: >-
+          crwdns43982:0{{breakVulnerability}}crwdne43982:0
+  MakeFarewellsMoreBeautiful:
+    Content:
+      deathFlower:
+        text: crwdns44941:0crwdne44941:0
+        content: crwdns44943:0{{DefIgnore}}crwdne44943:0
+  MayRainbowsRemainInTheSky:
+    Content:
+      vulnerability:
+        text: crwdns45248:0crwdne45248:0
+        content: crwdns45250:0{{Vulnerability}}crwdne45250:0
+  MemorysCurtainNeverFalls:
+    Content:
+      teamDmgBoost:
+        text: crwdns44594:0crwdne44594:0
+        content: crwdns44596:0{{DmgBoost}}crwdne44596:0
+  MomentOfVictory:
+    Content:
+      selfAttackedDefBuff:
+        text: crwdns40278:0crwdne40278:0
+        content: crwdns40280:0{{DefBuff}}crwdne40280:0
+  NeverForgetHerFlame:
+    Content:
+      breakDmgBuff:
+        text: crwdns46156:0crwdne46156:0
+        content: crwdns46158:0{{BreakBoost}}crwdne46158:0
+  NightOfFright:
+    Content:
+      atkBuffStacks:
+        text: crwdns40282:0crwdne40282:0
+        content: crwdns43984:0{{AtkBuff}}crwdne43984:0
+  NightOnTheMilkyWay:
+    Content:
+      enemyCountAtkBuff:
+        text: crwdns40286:0crwdne40286:0
+        content: crwdns40288:0{{AtkBuff}}crwdne40288:0
+      enemyWeaknessBreakDmgBuff:
+        text: crwdns40290:0crwdne40290:0
+        content: crwdns40292:0{{DmgBuff}}crwdne40292:0
+  OnTheFallOfAnAeon:
+    Content:
+      atkBoostStacks:
+        text: crwdns40294:0crwdne40294:0
+        content: crwdns43986:0{{AtkBuff}}crwdne43986:0
+      weaknessBreakDmgBuff:
+        text: crwdns40298:0crwdne40298:0
+        content: crwdns43988:0{{DmgBuff}}crwdne43988:0
+  PastSelfInTheMirror:
+    Content:
+      postUltDmgBuff:
+        text: crwdns40302:0crwdne40302:0
+        content: crwdns43990:0{{DmgBuff}}crwdne43990:0
+  PatienceIsAllYouNeed:
+    Content:
+      spdStacks:
+        text: crwdns40306:0crwdne40306:0
+        content: crwdns40308:0{{SpdBuff}}crwdne40308:0
+      dotEffect:
+        text: crwdns40310:0crwdne40310:0
+        content: >-
+          crwdns43992:0{{Multiplier}}crwdne43992:0
+  ReforgedInHellfire:
+    Content:
+      purgatoryState:
+        text: crwdns47415:0crwdne47415:0
+        content: crwdns47417:0{{cdBuff}}crwdnd47417:0{{cdBuff}}crwdne47417:0
+  ReforgedRemembrance:
+    Content:
+      prophetStacks:
+        text: crwdns40314:0crwdne40314:0
+        content: >-
+          crwdns43994:0{{AtkBuff}}crwdnd43994:0{{DefIgnore}}crwdne43994:0
+  SailingTowardsASecondLife:
+    Content:
+      breakDmgDefShred:
+        text: crwdns40318:0crwdne40318:0
+        content: crwdns40320:0{{DefIgnore}}crwdne40320:0
+      spdBuffConditional:
+        text: crwdns40322:0crwdne40322:0
+        content: crwdns40324:0{{SpdBuff}}crwdne40324:0
+  ScentAloneStaysTrue:
+    Content:
+      woefreeState:
+        text: crwdns40326:0crwdne40326:0
+        content: >-
+          crwdns43996:0{{Vulnerability}}crwdnd43996:0{{AdditionalVulnerability}}crwdne43996:0
+    TeammateContent:
+      additionalVulnerability:
+        text: crwdns40330:0crwdne40330:0
+        content: >-
+          crwdns43998:0{{Vulnerability}}crwdnd43998:0{{AdditionalVulnerability}}crwdne43998:0
+  SheAlreadyShutHerEyes:
+    Content:
+      hpLostDmgBuff:
+        text: crwdns40334:0crwdne40334:0
+        content: crwdns44000:0{{DmgBuff}}crwdne44000:0
+  SleepLikeTheDead:
+    Content:
+      missedCritCrBuff:
+        text: crwdns40338:0crwdne40338:0
+        content: crwdns44002:0{{CritBuff}}crwdne44002:0
+  SolitaryHealing:
+    Content:
+      postUltDotDmgBuff:
+        text: crwdns40342:0crwdne40342:0
+        content: crwdns44004:0{{DmgBuff}}crwdne44004:0
+  SomethingIrreplaceable:
+    Content:
+      dmgBuff:
+        text: crwdns40346:0crwdne40346:0
+        content: >-
+          crwdns40348:0{{Multiplier}}crwdnd40348:0{{DmgBuff}}crwdne40348:0
+  TextureOfMemories:
+    Content:
+      activeShieldDmgDecrease:
+        text: crwdns40350:0crwdne40350:0
+        content: >-
+          crwdns44006:0{{ShieldHp}}crwdnd44006:0{{DmgReduction}}crwdne44006:0
+  TheFinaleOfALie:
+    Content:
+      umbraDevourerBuff:
+        text: crwdns46538:0crwdne46538:0
+        content: crwdns46540:0{{atkBuff}}crwdnd46540:0{{vulnerability}}crwdne46540:0
+  TheHellWhereIdealsBurn:
+    Content:
+      spAtkBuff:
+        text: crwdns45450:0crwdne45450:0
+        content: crwdns45452:0{{SPAtkBuff}}crwdne45452:0
+      atkBuffStacks:
+        text: crwdns45454:0crwdne45454:0
+        content: crwdns45456:0{{ScalingAtkBuff}}crwdne45456:0
+  TheUnreachableSide:
+    Content:
+      dmgBuff:
+        text: crwdns40354:0crwdne40354:0
+        content: crwdns40356:0{{DmgBuff}}crwdne40356:0
+  ThoseManySprings:
+    Content:
+      unarmoredVulnerability:
+        text: crwdns40358:0crwdne40358:0
+        content: >-
+          crwdns44008:0{{UnarmoredVulnerability}}crwdnd44008:0{{CorneredVulnerability}}crwdne44008:0
+      corneredVulnerability:
+        text: crwdns40362:0crwdne40362:0
+        content: >-
+          crwdns44010:0{{UnarmoredVulnerability}}crwdnd44010:0{{CorneredVulnerability}}crwdne44010:0
+  ThoughWorldsApart:
+    Content:
+      dmgBoost:
+        text: crwdns45896:0crwdne45896:0
+        content: crwdns45982:0{{DmgBuff}}crwdnd45982:0{{SummonDmgBuff}}crwdne45982:0
+  ThusBurnsTheDawn:
+    Content:
+      defPen:
+        text: crwdns45458:0crwdne45458:0
+        content: crwdns45460:0{{DefIgnore}}crwdne45460:0
+      dmgBuff:
+        text: crwdns45462:0crwdne45462:0
+        content: crwdns45464:0{{DmgBuff}}crwdne45464:0
+  ToEvernightsStars:
+    Content:
+      defPen:
+        text: crwdns45900:0crwdne45900:0
+        content: crwdns45902:0{{MemoDefPen}}crwdne45902:0
+      dmgBoost:
+        text: crwdns45904:0crwdne45904:0
+        content: crwdns45906:0{{DmgBuff}}crwdne45906:0
+  TimeWaitsForNoOne:
+    Content:
+      healingBasedDmgProc:
+        text: crwdns40366:0crwdne40366:0
+        content: >-
+          crwdns40368:0{{Multiplier}}crwdne40368:0
+  TimeWovenIntoGold:
+    Content:
+      brocadeStacks:
+        text: crwdns43828:0crwdne43828:0
+        content: >-
+          crwdns43830:0:BR:crwdnd43830:0{{CdBuff}}crwdnd43830:0:BR:crwdnd43830:0{{DmgBuff}}crwdne43830:0
+      maxStacksBasicDmgBoost:
+        text: crwdns43832:0crwdne43832:0
+        content: >-
+          crwdns43834:0:BR:crwdnd43834:0{{CdBuff}}crwdnd43834:0:BR:crwdnd43834:0{{DmgBuff}}crwdne43834:0
+  UntilTheFlowersBloomAgain:
+    Content:
+      maxEnergyErrConversion:
+        text: crwdns46794:0crwdne46794:0
+        content: crwdns46796:0{{baseErr}}crwdne46796:0
+      vulnerability:
+        text: crwdns46798:0crwdne46798:0
+        content: crwdns46800:0{{vuln}}crwdne46800:0
+  WelcomeToTheCosmicCity:
+    Content:
+      elationDefPen:
+        text: crwdns46802:0crwdne46802:0
+        content: crwdns46804:0{{defShred}}crwdne46804:0
+  WhenSheDecidedToSee:
+    Content:
+      greatFortune:
+        text: crwdns46542:0crwdne46542:0
+        content: crwdns46544:0{{critRateBuff}}crwdnd46544:0{{critDamageBuff}}crwdnd46544:0{{errBuff}}crwdne46544:0
+  WhereaboutsShouldDreamsRest:
+    Content:
+      routedVulnerability:
+        text: crwdns40370:0crwdne40370:0
+        content: >-
+          crwdns44012:0{{Vulnerability}}crwdne44012:0
+  WhyDoesTheOceanSing:
+    Content:
+      dotVulnStacks:
+        text: crwdns45784:0crwdne45784:0
+        content: crwdns45786:0{{DotVuln}}crwdne45786:0
+      spdBuff:
+        text: crwdns45788:0crwdne45788:0
+        content: crwdns45790:0{{SpdBuff}}crwdne45790:0
+  WorrisomeBlissful:
+    Content:
+      targetTameStacks:
+        text: crwdns40374:0crwdne40374:0
+        content: >-
+          crwdns40376:0{{CritBuff}}crwdne40376:0
+  YetHopeIsPriceless:
+    Content:
+      fuaDmgBoost:
+        text: crwdns40378:0crwdne40378:0
+        content: crwdns44014:0{{DmgBuff}}crwdne44014:0
+      ultFuaDefShred:
+        text: crwdns40382:0crwdne40382:0
+        content: crwdns44016:0{{DefShred}}crwdne44016:0
+  ADreamScentedInWheat:
+    Content:
+      ultFuaDmgBoost:
+        text: crwdns45466:0crwdne45466:0
+        content: crwdns45468:0{{DmgBuff}}crwdne45468:0
+  AfterTheCharmonyFall:
+    Content:
+      spdBuff:
+        text: crwdns40386:0crwdne40386:0
+        content: crwdns44018:0{{SpdBuff}}crwdne44018:0
+  ASecretVow:
+    Content:
+      enemyHpHigherDmgBoost:
+        text: crwdns40390:0crwdne40390:0
+        content: crwdns40392:0{{DmgBuff}}crwdne40392:0
+  ATrailOfBygoneBlood:
+    Content:
+      skillUltDmgBoost:
+        text: crwdns45470:0crwdne45470:0
+        content: crwdns45472:0{{DmgBuff}}crwdne45472:0
+  BoundlessChoreo:
+    Content:
+      enemyDefReducedSlowed:
+        text: crwdns40394:0crwdne40394:0
+        content: crwdns40396:0{{CritBuff}}crwdne40396:0
+  CarveTheMoonWeaveTheClouds:
+    Content:
+      atkBuffActive:
+        text: crwdns40398:0crwdne40398:0
+        content: >-
+          crwdns44020:0:BR:crwdnd44020:0{{AtkBuff}}crwdnd44020:0:BR:crwdnd44020:0{{CritBuff}}crwdnd44020:0:BR:crwdnd44020:0{{RegenBuff}}crwdnd44020:0:BR:crwdne44020:0
+      cdBuffActive:
+        text: crwdns40402:0crwdne40402:0
+        content: >-
+          crwdns44022:0:BR:crwdnd44022:0{{AtkBuff}}crwdnd44022:0:BR:crwdnd44022:0{{CritBuff}}crwdnd44022:0:BR:crwdnd44022:0{{RegenBuff}}crwdnd44022:0:BR:crwdne44022:0
+      errBuffActive:
+        text: crwdns40406:0crwdne40406:0
+        content: >-
+          crwdns44024:0:BR:crwdnd44024:0{{AtkBuff}}crwdnd44024:0:BR:crwdnd44024:0{{CritBuff}}crwdnd44024:0:BR:crwdnd44024:0{{RegenBuff}}crwdnd44024:0:BR:crwdne44024:0
+  ConcertForTwo:
+    Content:
+      teammateShieldStacks:
+        text: crwdns40410:0crwdne40410:0
+        content: crwdns40412:0{{DmgBuff}}crwdne40412:0
+  DayOneOfMyNewLife:
+    Content:
+      dmgResBuff:
+        text: crwdns40414:0crwdne40414:0
+        content: crwdns40416:0{{ResBuff}}crwdne40416:0
+  DreamvilleAdventure:
+    Content:
+      ultDmgBuff:
+        text: crwdns40418:0crwdne40418:0
+        content: >-
+          crwdns40420:0{{DmgBuff}}crwdne40420:0
+      skillDmgBuff:
+        text: crwdns40422:0crwdne40422:0
+        content: >-
+          crwdns40424:0{{DmgBuff}}crwdne40424:0
+      basicDmgBuff:
+        text: crwdns40426:0crwdne40426:0
+        content: >-
+          crwdns40428:0{{DmgBuff}}crwdne40428:0
+  Fermata:
+    Content:
+      enemyShockWindShear:
+        text: crwdns40430:0crwdne40430:0
+        content: crwdns40432:0{{DmgBuff}}crwdne40432:0
+  FinalVictor:
+    Content:
+      goodFortuneStacks:
+        text: crwdns40434:0crwdne40434:0
+        content: >-
+          crwdns44026:0{{CritBuff}}crwdne44026:0
+  FlamesAfar:
+    Content:
+      dmgBuff:
+        text: crwdns40438:0crwdne40438:0
+        content: >-
+          crwdns44028:0{{DmgBuff}}crwdne44028:0
+  FlyIntoAPinkTomorrow:
+    Content:
+      dmgBoost:
+        text: crwdns46006:0crwdne46006:0
+        content: crwdns46008:0{{DmgBuff}}crwdne46008:0
+      enhancedBasicBoost:
+        text: crwdns46010:0crwdne46010:0
+        content: crwdns46012:0{{DmgBoost}}crwdne46012:0
+  ForTomorrowsJourney:
+    Content:
+      ultDmgBuff:
+        text: crwdns40442:0crwdne40442:0
+        content: crwdns44030:0{{DmgBuff}}crwdne44030:0
+  GeniusesGreetings:
+    Content:
+      basicDmgBoost:
+        text: crwdns43836:0crwdne43836:0
+        content: crwdns43838:0{{DmgBuff}}crwdne43838:0
+  GeniusesRepose:
+    Content:
+      defeatedEnemyCdBuff:
+        text: crwdns40446:0crwdne40446:0
+        content: crwdns44032:0{{DmgBuff}}crwdne44032:0
+  GoodNightAndSleepWell:
+    Content:
+      debuffStacksDmgIncrease:
+        text: crwdns40450:0crwdne40450:0
+        content: crwdns44034:0{{DmgBuff}}crwdne44034:0
+  HeyOverHere:
+    Content:
+      postSkillHealBuff:
+        text: crwdns40454:0crwdne40454:0
+        content: crwdns44036:0{{HealingBoost}}crwdne44036:0
+  HolidayThermaeEscapade:
+    Content:
+      dmgBoost:
+        text: crwdns45474:0crwdne45474:0
+        content: crwdns45476:0{{DmgBuff}}crwdne45476:0
+      vulnerability:
+        text: crwdns45478:0crwdne45478:0
+        content: crwdns45480:0{{Vulnerability}}crwdne45480:0
+  InPursuitOfTheWind:
+    Content:
+      breakDmgBoost:
+        text: crwdns45482:0crwdne45482:0
+        content: crwdns45484:0{{BreakDmgBuff}}crwdne45484:0
+  IndeliblePromise:
+    Content:
+      crBuff:
+        text: crwdns40458:0crwdne40458:0
+        content: crwdns44038:0{{CritBuff}}crwdne44038:0
+  ItsShowtime:
+    Content:
+      trickStacks:
+        text: crwdns40462:0crwdne40462:0
+        content: >-
+          crwdns44040:0{{DmgBuff}}crwdnd44040:0{{AtkBuff}}crwdne44040:0
+  JourneyForeverPeaceful:
+    Content:
+      shieldBoost:
+        text: crwdns45486:0crwdne45486:0
+        content: crwdns45488:0{{ShieldBuff}}crwdne45488:0
+      dmgBoost:
+        text: crwdns45490:0crwdne45490:0
+        content: crwdns45492:0{{DmgBuff}}crwdne45492:0
+  MakeTheWorldClamor:
+    Content:
+      ultDmgBuff:
+        text: crwdns40466:0crwdne40466:0
+        content: crwdns40468:0{{Energy}}crwdnd40468:0{{DmgBuff}}crwdne40468:0
+  MushyShroomysAdventure:
+    Content:
+      elationVulnerability:
+        text: crwdns46546:0crwdne46546:0
+        content: crwdns46548:0{{vulnerability}}crwdne46548:0
+  NinjaRecordSoundHunt:
+    Content:
+      cdBuff:
+        text: crwdns40470:0crwdne40470:0
+        content: crwdns44042:0{{sValuesCd}}crwdne44042:0
+  OnlySilenceRemains:
+    Content:
+      enemies2CrBuff:
+        text: 'crwdns40474:0crwdne40474:0'
+        content: crwdns40476:0{{CritBuff}}crwdne40476:0
+  PastAndFuture:
+    Content:
+      postSkillDmgBuff:
+        text: crwdns40478:0crwdne40478:0
+        content: crwdns44044:0{{DmgBuff}}crwdne44044:0
+  PerfectTiming:
+    Content:
+      resToHealingBoost:
+        text: crwdns40482:0crwdne40482:0
+        content: crwdns40484:0{{Scaling}}crwdnd40484:0{{Limit}}crwdne40484:0
+  PlanetaryRendezvous:
+    Content:
+      alliesSameElement:
+        text: crwdns40486:0crwdne40486:0
+        content: crwdns40488:0{{DmgBuff}}crwdne40488:0
+  PoisedToBloom:
+    Content:
+      cdBuff:
+        text: crwdns40490:0crwdne40490:0
+        content: "crwdns44046:0{{CritBuff}}crwdne44046:0"
+  PostOpConversation:
+    Content:
+      postUltHealingBoost:
+        text: crwdns40494:0crwdne40494:0
+        content: crwdns40496:0{{HealingBoost}}crwdne40496:0
+  ResolutionShinesAsPearlsOfSweat:
+    Content:
+      targetEnsnared:
+        text: crwdns40498:0crwdne40498:0
+        content: crwdns44458:0{{BaseChance}}crwdnd44458:0{{DefShred}}crwdne44458:0
+  RiverFlowsInSpring:
+    Content:
+      spdDmgBuff:
+        text: crwdns40502:0crwdne40502:0
+        content: >-
+          crwdns40504:0{{SpdBuff}}crwdnd40504:0{{DmgBuff}}crwdne40504:0
+  SeeYouAtTheEnd:
+    Content:
+      skillFuaDmgBoost:
+        text: crwdns45494:0crwdne45494:0
+        content: crwdns45496:0{{DmgBuff}}crwdne45496:0
+  ShadowedByNight:
+    Content:
+      spdBuff:
+        text: crwdns40506:0crwdne40506:0
+        content: crwdns44050:0{{SpdBuff}}crwdne44050:0
+  SubscribeForMore:
+    Content:
+      maxEnergyDmgBoost:
+        text: crwdns40510:0crwdne40510:0
+        content: crwdns40512:0{{DmgBuff}}crwdnd40512:0{{DmgBuff}}crwdne40512:0
+  SweatNowCryLess:
+    Content:
+      dmgBoost:
+        text: crwdns43840:0crwdne43840:0
+        content: crwdns43842:0{{DmgBuff}}crwdne43842:0
+  Swordplay:
+    Content:
+      sameTargetHitStacks:
+        text: crwdns40514:0crwdne40514:0
+        content: crwdns44052:0{{DmgBuff}}crwdne44052:0
+  TheBirthOfTheSelf:
+    Content:
+      enemyHp50FuaBuff:
+        text: crwdns40518:0crwdne40518:0
+        content: crwdns40520:0{{DmgBuff}}crwdne40520:0
+  TheDayTheCosmosFell:
+    Content:
+      cdBuffActive:
+        text: 'crwdns40522:0crwdne40522:0'
+        content: crwdns44054:0{{CritBuff}}crwdne44054:0
+  TheFlowerRemembers:
+    Content:
+      memoCdBoost:
+        text: crwdns45498:0crwdne45498:0
+        content: crwdns45500:0{{CritDmgBuff}}crwdne45500:0
+  TheForeverVictual:
+    Content:
+      atkStacks:
+        text: crwdns45792:0crwdne45792:0
+        content: crwdns45794:0{{AtkBuff}}crwdne45794:0
+  TheGreatCosmicEnterprise:
+    Content:
+      weaknessTypes:
+        text: crwdns44945:0crwdne44945:0
+        content: crwdns44947:0{{DmgBuff}}crwdne44947:0
+  TheMolesWelcomeYou:
+    Content:
+      atkBuffStacks:
+        text: crwdns40526:0crwdne40526:0
+        content: crwdns40528:0{{AtkBuff}}crwdne40528:0
+  TheSeriousnessOfBreakfast:
+    Content:
+      dmgBoost:
+        text: crwdns40530:0crwdne40530:0
+        content: crwdns40532:0{{DmgBuff}}crwdne40532:0
+      defeatedEnemyAtkStacks:
+        text: crwdns40534:0crwdne40534:0
+        content: crwdns44056:0{{AtkBuff}}crwdne44056:0
+  TheStorysNextPage:
+    Content:
+      ohbBuff:
+        text: crwdns45502:0crwdne45502:0
+        content: crwdns45504:0{{OHBBuff}}crwdne45504:0
+  ThisIsMe:
+    Content:
+      defScalingUltDmg:
+        text: crwdns40538:0crwdne40538:0
+        content: >-
+          crwdns40540:0{{Multiplier}}crwdne40540:0
+  ThisLoveForever:
+    Content:
+      vulnerability:
+        text: crwdns46014:0crwdne46014:0
+        content: crwdns46016:0{{Vulnerability}}crwdnd46016:0{{Multi}}crwdne46016:0
+      cdBoost:
+        text: crwdns46018:0crwdne46018:0
+        content: crwdns46020:0{{CdBuff}}crwdnd46020:0{{Multi}}crwdne46020:0
+  TodayIsAnotherPeacefulDay:
+    Content:
+      maxEnergyDmgBoost:
+        text: crwdns44876:0crwdne44876:0
+        content: crwdns44878:0{{DmgStep}}crwdne44878:0
+  TodaysGoodLuck:
+    Content:
+      elationStacks:
+        text: crwdns46550:0crwdne46550:0
+        content: crwdns46552:0{{elationBuff}}crwdne46552:0
+  TomorrowTogether:
+    Content:
+      elationBuff:
+        text: crwdns46806:0crwdne46806:0
+        content: crwdns46808:0{{elationBuff}}crwdne46808:0
+  UnderTheBlueSky:
+    Content:
+      defeatedEnemyCrBuff:
+        text: crwdns40546:0crwdne40546:0
+        content: crwdns44058:0{{CritBuff}}crwdne44058:0
+  UntoTomorrowsMorrow:
+    Content:
+      hp50DmgBoost:
+        text: crwdns45506:0crwdne45506:0
+        content: crwdns45508:0{{DmgBuff}}crwdne45508:0
+  VictoryInABlink:
+    Content:
+      teamDmgBuff:
+        text: crwdns43844:0crwdne43844:0
+        content: crwdns43846:0{{DmgBuff}}crwdne43846:0
+  WeAreWildfire:
+    Content:
+      initialDmgReductionBuff:
+        text: crwdns40550:0crwdne40550:0
+        content: >-
+          crwdns44060:0{{DmgReduction}}crwdnd44060:0{{Healing}}crwdne44060:0
+  WeWillMeetAgain:
+    Content:
+      extraDmgProc:
+        text: crwdns40554:0crwdne40554:0
+        content: crwdns40556:0{{Multiplier}}crwdne40556:0
+  WoofWalkTime:
+    Content:
+      enemyBurnedBleeding:
+        text: crwdns40558:0crwdne40558:0
+        content: crwdns40560:0{{DmgBuff}}crwdne40560:0
+  Adversarial:
+    Content:
+      defeatedEnemySpdBuff:
+        text: crwdns40562:0crwdne40562:0
+        content: crwdns44062:0{{SpdBuff}}crwdne44062:0
+  Amber:
+    Content:
+      hp50DefBuff:
+        text: crwdns40566:0crwdne40566:0
+        content: crwdns40568:0{{DefBuff}}crwdne40568:0
+  Arrows:
+    Content:
+      critBuff:
+        text: crwdns40570:0crwdne40570:0
+        content: crwdns44064:0{{CritBuff}}crwdne44064:0
+  Chorus:
+    Content:
+      inBattleAtkBuff:
+        text: crwdns40574:0crwdne40574:0
+        content: crwdns40576:0{{AtkBuff}}crwdne40576:0
+  CollapsingSky:
+    Content:
+      basicSkillDmgBuff:
+        text: crwdns40578:0crwdne40578:0
+        content: crwdns40580:0{{DmgBuff}}crwdne40580:0
+  Cornucopia:
+    Content:
+      healingBuff:
+        text: crwdns40582:0crwdne40582:0
+        content: crwdns40584:0{{HealingBuff}}crwdne40584:0
+  DartingArrow:
+    Content:
+      defeatedEnemyAtkBuff:
+        text: crwdns40586:0crwdne40586:0
+        content: crwdns44066:0{{AtkBuff}}crwdne44066:0
+  DataBank:
+    Content:
+      ultDmgBuff:
+        text: crwdns40590:0crwdne40590:0
+        content: crwdns40592:0{{DmgBuff}}crwdne40592:0
+  HiddenShadow:
+    Content:
+      basicAtkBuff:
+        text: crwdns40594:0crwdne40594:0
+        content: crwdns40596:0{{MultiplierBonus}}crwdne40596:0
+  LingeringTear:
+    Content:
+      cdBuff:
+        text: crwdns46554:0crwdne46554:0
+        content: crwdns46556:0{{cdBuff}}crwdne46556:0
+  Loop:
+    Content:
+      enemySlowedDmgBuff:
+        text: crwdns40598:0crwdne40598:0
+        content: crwdns40600:0{{DmgBuff}}crwdne40600:0
+  Mediation:
+    Content:
+      initialSpdBuff:
+        text: crwdns40602:0crwdne40602:0
+        content: crwdns44068:0{{SpdBuff}}crwdne44068:0
+  MutualDemise:
+    Content:
+      selfHp80CrBuff:
+        text: crwdns40606:0crwdne40606:0
+        content: crwdns40608:0{{CritBuff}}crwdne40608:0
+  Reminiscence:
+    Content:
+      dmgStacks:
+        text: crwdns43848:0crwdne43848:0
+        content: crwdns43850:0{{DmgBuff}}crwdne43850:0
+  Sagacity:
+    Content:
+      postUltAtkBuff:
+        text: crwdns40610:0crwdne40610:0
+        content: crwdns44070:0{{AtkBuff}}crwdne44070:0
+  ShatteredHome:
+    Content:
+      enemyHp50Buff:
+        text: crwdns40614:0crwdne40614:0
+        content: crwdns40616:0{{DmgBuff}}crwdne40616:0
+  Sneering:
+    Content:
+      elationBuff:
+        text: crwdns46558:0crwdne46558:0
+        content: crwdns46560:0{{elationBuff}}crwdne46560:0
+  Void:
+    Content:
+      initialEhrBuff:
+        text: crwdns40618:0crwdne40618:0
+        content: crwdns44072:0{{EhrBuff}}crwdne44072:0
+  ALittleGetaway:
+    Content:
+      elationSkillDefPen:
+        text: crwdns47871:0crwdne47871:0
+        content: crwdns47873:0{{DefPen}}crwdne47873:0
+  ColorsForTomorrow:
+    Content:
+      inkSplashVulnerability:
+        text: crwdns47875:0crwdne47875:0
+        content: crwdns47877:0{{Vulnerability}}crwdne47877:0
+  RaceToTheHorizon:
+    Content:
+      fuaCdStacks:
+        text: crwdns47879:0crwdne47879:0
+        content: >-
+          crwdns47881:0{{CdBuff}}crwdne47881:0
+  RiseAndSing:
+    Content:
+      newMelodySpdBuff:
+        text: crwdns47883:0crwdne47883:0
+        content: crwdns47885:0{{SpdBuff}}crwdne47885:0
+  SummerRidesTheSurf:
+    Content:
+      updraftSpdBuff:
+        text: crwdns47887:0crwdne47887:0
+        content: crwdns47889:0{{SpdBuff}}crwdne47889:0
+      uptrendElationBuff:
+        text: crwdns47891:0crwdne47891:0
+        content: crwdns47893:0{{ElationBuff}}crwdne47893:0
+Characters:
+  Acheron:
+    Content:
+      crimsonKnotStacks:
+        text: crwdns40622:0crwdne40622:0
+        content: >-
+          crwdns44074:0{{RainbladeScaling}}crwdnd44074:0{{CrimsonKnotScaling}}crwdnd44074:0:BR:crwdne44074:0
+      nihilityTeammatesBuff:
+        text: crwdns44784:0crwdne44784:0
+        content: >-
+          crwdns44786:0:BR:crwdnd44786:0:E2:crwdne44786:0
+      thunderCoreStacks:
+        text: crwdns40630:0crwdne40630:0
+        content: crwdns44076:0crwdne44076:0
+      stygianResurgeHitsOnTarget:
+        text: crwdns40634:0crwdne40634:0
+        content: >-
+          crwdns40636:0crwdne40636:0
+      e1EnemyDebuffed:
+        text: crwdns40638:0crwdne40638:0
+        content: crwdns40640:0crwdne40640:0
+      e4UltVulnerability:
+        text: crwdns40642:0crwdne40642:0
+        content: crwdns40644:0crwdne40644:0
+      e6UltBuffs:
+        text: crwdns40646:0crwdne40646:0
+        content: >-
+          crwdns40648:0crwdne40648:0
+  Aglaea:
+    Content:
+      supremeStanceState:
+        text: crwdns43852:0crwdne43852:0
+        content: >-
+          crwdns43854:0{{SpdBuff}}crwdne43854:0
+      seamStitch:
+        text: crwdns43856:0crwdne43856:0
+        content: >-
+          crwdns43858:0{{Scaling}}crwdne43858:0
+      memoSpdStacks:
+        text: crwdns43860:0crwdne43860:0
+        content: >-
+          crwdns43862:0{{SpdBuff}}crwdnd43862:0{{StackLimit}}crwdne43862:0
+      cyreneSpecialEffect:
+        text: crwdns46022:0crwdne46022:0
+        content: crwdns46024:0crwdne46024:0
+      e1Vulnerability:
+        text: crwdns43864:0crwdne43864:0
+        content: crwdns43866:0crwdne43866:0
+      e2DefShredStacks:
+        text: crwdns43868:0crwdne43868:0
+        content: >-
+          crwdns43870:0crwdne43870:0
+      e6Buffs:
+        text: crwdns43872:0crwdne43872:0
+        content: >-
+          crwdns43874:0crwdne43874:0
+  Anaxa:
+    Content:
+      skillHits:
+        text: crwdns44949:0crwdne44949:0
+        content: crwdns44951:0crwdne44951:0
+      exposedNature:
+        text: crwdns44953:0crwdne44953:0
+        content: >-
+          crwdns44955:0{{DmgBuff}}crwdne44955:0
+      eruditionTeammateBuffs:
+        text: crwdns44957:0crwdne44957:0
+        content: >-
+          crwdns44959:0:BR:crwdnd44959:0:BR:crwdne44959:0
+      enemyWeaknessTypes:
+        text: crwdns44961:0crwdne44961:0
+        content: crwdns44963:0crwdne44963:0
+      cyreneSpecialEffect:
+        text: crwdns46026:0crwdne46026:0
+        content: >-
+          crwdns46028:0:BR:crwdne46028:0
+      e1DefPen:
+        text: crwdns44965:0crwdne44965:0
+        content: crwdns44967:0crwdne44967:0
+      e2ResPen:
+        text: crwdns44969:0crwdne44969:0
+        content: crwdns44971:0crwdne44971:0
+      e4AtkBuffStacks:
+        text: crwdns44973:0crwdne44973:0
+        content: crwdns44975:0crwdne44975:0
+      e6Buffs:
+        text: crwdns44977:0crwdne44977:0
+        content: crwdns44979:0crwdne44979:0
+  Archer:
+    Content:
+      cdBuff:
+        text: crwdns45510:0crwdne45510:0
+        content: crwdns45512:0crwdne45512:0
+      skillEnhances:
+        text: crwdns45514:0crwdne45514:0
+        content: crwdns45516:0{{SkillDmgBuff}}crwdne45516:0
+      e2QuantumResPen:
+        text: crwdns45518:0crwdne45518:0
+        content: crwdns45520:0crwdne45520:0
+      e4UltDmg:
+        text: crwdns45522:0crwdne45522:0
+        content: crwdns45524:0crwdne45524:0
+      e6Buffs:
+        text: crwdns45526:0crwdne45526:0
+        content: crwdns45528:0crwdne45528:0
+  Argenti:
+    Content:
+      ultEnhanced:
+        text: crwdns40650:0crwdne40650:0
+        content: >-
+          crwdns44078:0{{ultEnhancedScaling}}crwdnd44078:0{{ultEnhancedExtraHitScaling}}crwdne44078:0
+      enemyHp50:
+        text: crwdns40654:0crwdne40654:0
+        content: crwdns40656:0crwdne40656:0
+      talentStacks:
+        text: crwdns40658:0crwdne40658:0
+        content: crwdns40660:0{{talentCrStackValue}}crwdnd40660:0{{talentMaxStacks}}crwdne40660:0
+      ultEnhancedExtraHits:
+        text: crwdns40662:0crwdne40662:0
+        content: crwdns40664:0{{ultEnhancedExtraHitScaling}}crwdne40664:0
+      e2UltAtkBuff:
+        text: crwdns40666:0crwdne40666:0
+        content: crwdns44298:0crwdne44298:0
+  Arlan:
+    Content:
+      selfCurrentHpPercent:
+        text: crwdns40670:0crwdne40670:0
+        content: crwdns40672:0{{talentMissingHpDmgBoostMax}}crwdne40672:0
+  Ashveil:
+    Content:
+      baitActive:
+        text: crwdns46562:0crwdne46562:0
+        content: crwdns46564:0{{baitActiveDefPen}}crwdne46564:0
+      targetBait:
+        text: crwdns46566:0crwdne46566:0
+        content: crwdns46568:0{{baitHitAdditionalScaling}}crwdne46568:0
+      enhancedFua:
+        text: crwdns46570:0crwdne46570:0
+        content: >-
+          crwdns46572:0:BR:crwdnd46572:0{{enhancedFuaGluttonyScaling}}crwdne46572:0
+      gluttonyStacks:
+        text: crwdns46574:0crwdne46574:0
+        content: >-
+          crwdns46576:0:BR:crwdnd46576:0{{enhancedFuaGluttonyScaling}}crwdnd46576:0:BR:crwdne46576:0
+      e1DmgVulnerability:
+        text: crwdns46578:0crwdne46578:0
+        content: crwdns46580:0crwdne46580:0
+      e1TargetHpBelow50:
+        text: crwdns46582:0crwdne46582:0
+        content: crwdns46584:0crwdne46584:0
+      e4AtkBuff:
+        text: crwdns46586:0crwdne46586:0
+        content: crwdns46588:0crwdne46588:0
+      e6GluttonyGainedStacks:
+        text: crwdns46590:0crwdne46590:0
+        content: crwdns46592:0crwdne46592:0
+  Asta:
+    Content:
+      talentBuffStacks:
+        text: crwdns40678:0crwdne40678:0
+        content: "crwdns40680:0{{talentStacksAtkBuff}}crwdnd40680:0:BR:crwdnd40680:0:E4:crwdne40680:0"
+      ultSpdBuff:
+        text: crwdns40682:0crwdne40682:0
+        content: crwdns44080:0{{ultSpdBuffValue}}crwdne44080:0
+      fireDmgBoost:
+        text: crwdns40686:0crwdne40686:0
+        content: crwdns40688:0crwdne40688:0
+  Aventurine:
+    Content:
+      defToCrBoost:
+        text: crwdns40690:0crwdne40690:0
+        content: crwdns40692:0crwdne40692:0
+      fortifiedWagerBuff:
+        text: crwdns40694:0crwdne40694:0
+        content: >-
+          crwdns44082:0{{talentResScaling}}crwdnd44082:0:BR:crwdnd44082:0:E1:crwdne44082:0
+      enemyUnnervedDebuff:
+        text: crwdns40698:0crwdne40698:0
+        content: crwdns40700:0{{ultCdBoost}}crwdne40700:0
+      fuaHitsOnTarget:
+        text: crwdns40702:0crwdne40702:0
+        content: >-
+          crwdns44084:0{{talentDmgScaling}}crwdnd44084:0:BR:crwdnd44084:0:E4:crwdne44084:0
+      e2ResShred:
+        text: crwdns40706:0crwdne40706:0
+        content: crwdns44086:0crwdne44086:0
+      e4DefBuff:
+        text: crwdns40710:0crwdne40710:0
+        content: crwdns44300:0crwdne44300:0
+      e6ShieldStacks:
+        text: crwdns40714:0crwdne40714:0
+        content: crwdns44302:0crwdne44302:0
+  Bailu:
+    Content:
+      healingMaxHpBuff:
+        text: crwdns40718:0crwdne40718:0
+        content: crwdns40720:0crwdne40720:0
+      talentDmgReductionBuff:
+        text: crwdns40722:0crwdne40722:0
+        content: crwdns40724:0crwdne40724:0
+      e2UltHealingBuff:
+        text: crwdns40726:0crwdne40726:0
+        content: crwdns44304:0crwdne44304:0
+      e4SkillHealingDmgBuffStacks:
+        text: crwdns40730:0crwdne40730:0
+        content: crwdns44306:0crwdne44306:0
+  BlackSwanB1:
+    Content:
+      skillDefShred:
+        text: crwdns46398:0crwdne46398:0
+        content: crwdns46400:0{{skillDefShredScaling}}crwdne46400:0
+      epiphanyDebuff:
+        text: crwdns46402:0crwdne46402:0
+        content: crwdns46404:0{{epiphanyVulnerability}}crwdne46404:0
+      arcanaStacks:
+        text: crwdns46406:0crwdne46406:0
+        content: >-
+          crwdns46408:0{{dotBaseScaling}}crwdnd46408:0{{arcanaAdditionalScaling}}crwdnd46408:0{{arcanaStackLimit}}crwdne46408:0
+      ehrToDmgBoost:
+        text: crwdns46410:0crwdne46410:0
+        content: crwdns46412:0crwdne46412:0
+      e1ResReduction:
+        text: crwdns46414:0crwdne46414:0
+        content: crwdns46416:0crwdne46416:0
+      e4Vulnerability:
+        text: crwdns46418:0crwdne46418:0
+        content: crwdns46420:0crwdne46420:0
+    TeammateContent:
+      combatEhr:
+        text: crwdns46422:0crwdne46422:0
+        content: crwdns46424:0crwdne46424:0
+  BladeB1:
+    Content:
+      enhancedStateActive:
+        text: crwdns45530:0crwdne45530:0
+        content: crwdns45532:0{{DmgBuff}}crwdne45532:0
+      hpPercentLostTotal:
+        text: crwdns45534:0crwdne45534:0
+        content: >-
+          crwdns45536:0{{UltHpScaling}}crwdnd45536:0{{HpTallyUltScaling}}crwdnd45536:0:BR:crwdne45536:0
+      e1BasicUltMultiBoost:
+        text: crwdns45712:0crwdne45712:0
+        content: crwdns45540:0crwdne45540:0
+      e2CrBuff:
+        text: crwdns45542:0crwdne45542:0
+        content: crwdns45544:0crwdne45544:0
+      e4MaxHpIncreaseStacks:
+        text: crwdns45546:0crwdne45546:0
+        content: crwdns45548:0crwdne45548:0
+  Boothill:
+    Content:
+      standoffActive:
+        text: crwdns40766:0crwdne40766:0
+        content: >-
+          crwdns44096:0{{standoffVulnerabilityBoost}}crwdne44096:0
+      pocketTrickshotStacks:
+        text: crwdns40770:0crwdne40770:0
+        content: crwdns44098:0crwdne44098:0
+      beToCritBoost:
+        text: crwdns40774:0crwdne40774:0
+        content: crwdns40776:0crwdne40776:0
+      talentBreakDmgScaling:
+        text: crwdns40778:0crwdne40778:0
+        content: >-
+          crwdns40780:0crwdne40780:0
+      e1DefShred:
+        text: crwdns40782:0crwdne40782:0
+        content: crwdns40784:0crwdne40784:0
+      e2BeBuff:
+        text: crwdns40786:0crwdne40786:0
+        content: >-
+          crwdns44100:0crwdne44100:0
+      e4TargetStandoffVulnerability:
+        text: crwdns40790:0crwdne40790:0
+        content: >-
+          crwdns40792:0crwdne40792:0
+      e6AdditionalBreakDmg:
+        text: crwdns40794:0crwdne40794:0
+        content: >-
+          crwdns40796:0crwdne40796:0
+  Bronya:
+    Content:
+      teamDmgBuff:
+        text: crwdns40798:0crwdne40798:0
+        content: crwdns40800:0crwdne40800:0
+      skillBuff:
+        text: crwdns40802:0crwdne40802:0
+        content: crwdns44102:0{{skillDmgBoostValue}}crwdne44102:0
+      ultBuff:
+        text: crwdns40806:0crwdne40806:0
+        content: crwdns40808:0{{ultAtkBoostValue}}crwdnd40808:0{{ultCdBoostValue}}crwdnd40808:0{{ultCdBoostBaseValue}}crwdne40808:0
+      battleStartDefBuff:
+        text: crwdns40810:0crwdne40810:0
+        content: crwdns44104:0crwdne44104:0
+      techniqueBuff:
+        text: crwdns40814:0crwdne40814:0
+        content: crwdns44106:0crwdne44106:0
+      e2SkillSpdBuff:
+        text: crwdns40818:0crwdne40818:0
+        content: crwdns40820:0crwdne40820:0
+    TeammateContent:
+      teammateCDValue:
+        text: crwdns40822:0crwdne40822:0
+        content: crwdns40824:0{{ultAtkBoostValue}}crwdnd40824:0{{ultCdBoostValue}}crwdnd40824:0{{ultCdBoostBaseValue}}crwdne40824:0
+  Castorice:
+    Content:
+      memospriteActive:
+        text: crwdns44981:0crwdne44981:0
+        content: crwdns44983:0{{ResDown}}crwdne44983:0
+      spdBuff:
+        text: crwdns44985:0crwdne44985:0
+        content: crwdns44987:0crwdne44987:0
+      talentDmgStacks:
+        text: crwdns44989:0crwdne44989:0
+        content: crwdns44991:0{{DmgBuff}}crwdne44991:0
+      memoSkillEnhances:
+        text: crwdns44993:0crwdne44993:0
+        content: crwdns44995:0{{Multiplier1Enhance}}crwdnd44995:0{{Multiplier2Enhance}}crwdnd44995:0{{Multiplier2Enhance}}crwdne44995:0
+      memoTalentHits:
+        text: crwdns44997:0crwdne44997:0
+        content: crwdns44999:0{{BounceCount}}crwdnd44999:0{{Scaling}}crwdne44999:0
+      teamDmgBoost:
+        text: crwdns45001:0crwdne45001:0
+        content: crwdns45003:0crwdne45003:0
+      memoDmgStacks:
+        text: crwdns45005:0crwdne45005:0
+        content: crwdns45007:0crwdne45007:0
+      cyreneSpecialEffect:
+        text: crwdns46030:0crwdne46030:0
+        content: crwdns46032:0crwdne46032:0
+      e1EnemyHp50:
+        text: crwdns45009:0crwdne45009:0
+        content: crwdns45011:0crwdne45011:0
+      e6Buffs:
+        text: crwdns45013:0crwdne45013:0
+        content: >-
+          crwdns45015:0:BR:crwdne45015:0
+  Cerydra:
+    Content:
+      spdBuff:
+        text: crwdns45796:0crwdne45796:0
+        content: crwdns45798:0crwdne45798:0
+      crBuff:
+        text: crwdns45800:0crwdne45800:0
+        content: crwdns45802:0crwdne45802:0
+      atkToCd:
+        text: crwdns45804:0crwdne45804:0
+        content: crwdns45806:0crwdne45806:0
+      e2DmgBoost:
+        text: crwdns45808:0crwdne45808:0
+        content: crwdns45810:0crwdne45810:0
+      e4UltDmg:
+        text: crwdns45812:0crwdne45812:0
+        content: crwdns45814:0crwdne45814:0
+      e6Buffs:
+        text: crwdns45816:0crwdne45816:0
+        content: crwdns45818:0crwdne45818:0
+    TeammateContent:
+      militaryMerit:
+        text: crwdns45820:0crwdne45820:0
+        content: >-
+          crwdns45822:0:BR:crwdnd45822:0{{TalentAtkConversion}}crwdnd45822:0:BR:crwdne45822:0
+      cyreneSpecialEffect:
+        text: crwdns46034:0crwdne46034:0
+        content: crwdns46036:0crwdne46036:0
+      peerage:
+        text: crwdns45824:0crwdne45824:0
+        content: >-
+          crwdns45826:0{{SkillCdBuff}}crwdnd45826:0{{SkillResPenBuff}}crwdnd45826:0:BR:crwdne45826:0
+      teammateATKValue:
+        text: crwdns45828:0crwdne45828:0
+        content: >-
+          crwdns45830:0{{TalentAtkConversion}}crwdnd45830:0:BR:crwdne45830:0
+      e1DefPen:
+        text: crwdns45832:0crwdne45832:0
+        content: crwdns45834:0crwdne45834:0
+  Cipher:
+    Content:
+      vulnerability:
+        text: crwdns45252:0crwdne45252:0
+        content: crwdns45254:0crwdne45254:0
+      skillAtkBuff:
+        text: crwdns45256:0crwdne45256:0
+        content: crwdns45258:0crwdne45258:0
+      fuaCdBoost:
+        text: crwdns45260:0crwdne45260:0
+        content: crwdns45262:0crwdne45262:0
+      spdBasedBuffs:
+        text: crwdns45264:0crwdne45264:0
+        content: crwdns45266:0crwdne45266:0
+      cyreneSpecialEffect:
+        text: crwdns46038:0crwdne46038:0
+        content: crwdns46040:0crwdne46040:0
+      e1AtkBuff:
+        text: crwdns45268:0crwdne45268:0
+        content: crwdns45270:0crwdne45270:0
+      e2Vulnerability:
+        text: crwdns45272:0crwdne45272:0
+        content: crwdns45274:0crwdne45274:0
+      e4AdditionalDmg:
+        text: crwdns45276:0crwdne45276:0
+        content: crwdns45278:0crwdne45278:0
+      e6FuaDmg:
+        text: crwdns45280:0crwdne45280:0
+        content: crwdns45282:0crwdne45282:0
+  Clara:
+    Content:
+      ultBuff:
+        text: crwdns40826:0crwdne40826:0
+        content: crwdns44108:0{{ultFuaExtraScaling}}crwdnd44108:0{{ultDmgReductionValue}}crwdne44108:0
+      talentEnemyMarked:
+        text: crwdns40830:0crwdne40830:0
+        content: crwdns40832:0{{skillScaling}}crwdne40832:0
+      e2UltAtkBuff:
+        text: crwdns40834:0crwdne40834:0
+        content: crwdns44314:0crwdne44314:0
+      e4DmgReductionBuff:
+        text: crwdns40838:0crwdne40838:0
+        content: crwdns44316:0crwdne44316:0
+  Cyrene:
+    Content:
+      memospriteActive:
+        text: crwdns46042:0crwdne46042:0
+        content: >-
+          crwdns46044:0{{CRBuff}}crwdnd46044:0:BR:crwdnd46044:0{{HPBuff}}crwdnd46044:0:BR:crwdne46044:0
+      zoneActive:
+        text: crwdns46046:0crwdne46046:0
+        content: crwdns46048:0{{TrueDmg}}crwdne46048:0
+      talentDmgBuff:
+        text: crwdns46050:0crwdne46050:0
+        content: crwdns46052:0{{DmgBuff}}crwdne46052:0
+      traceSpdBasedBuff:
+        text: crwdns46054:0crwdne46054:0
+        content: crwdns46056:0crwdne46056:0
+      odeToEgoExtraBounces:
+        text: crwdns46058:0crwdne46058:0
+        content: crwdns46060:0crwdne46060:0
+      e1ExtraBounces:
+        text: crwdns46062:0crwdne46062:0
+        content: crwdns46064:0crwdne46064:0
+      e2TrueDmgStacks:
+        text: crwdns46066:0crwdne46066:0
+        content: crwdns46068:0crwdne46068:0
+      e4BounceStacks:
+        text: crwdns46070:0crwdne46070:0
+        content: crwdns46072:0crwdne46072:0
+      e6DefPen:
+        text: crwdns46074:0crwdne46074:0
+        content: crwdns46076:0crwdne46076:0
+    TeammateContent:
+      specialEffect:
+        text: crwdns46078:0crwdne46078:0
+        content: crwdns46080:0{{DmgBuff}}crwdne46080:0
+      cyreneSpdDmg:
+        text: crwdns46082:0crwdne46082:0
+        content: crwdns46084:0crwdne46084:0
+      cyreneHp:
+        text: crwdns46086:0crwdne46086:0
+        content: crwdns46088:0{{ConversionRate}}crwdne46088:0
+      cyreneCr:
+        text: crwdns46090:0crwdne46090:0
+        content: crwdns46092:0{{ConversionRate}}crwdne46092:0
+  DanHeng:
+    Content:
+      talentPenBuff:
+        text: crwdns40842:0crwdne40842:0
+        content: crwdns40844:0{{extraPenValue}}crwdne40844:0
+      enemySlowed:
+        text: crwdns40846:0crwdne40846:0
+        content: crwdns40848:0crwdne40848:0
+      spdBuff:
+        text: crwdns44576:0crwdne44576:0
+        content: crwdns44578:0crwdne44578:0
+      e1EnemyHp50:
+        text: crwdns40850:0crwdne40850:0
+        content: crwdns44318:0crwdne44318:0
+  DrRatio:
+    Content:
+      summationStacks:
+        text: crwdns40854:0crwdne40854:0
+        content: crwdns44110:0{{summationStacksMax}}crwdne44110:0
+      enemyDebuffStacks:
+        text: crwdns40858:0crwdne40858:0
+        content: >-
+          crwdns44112:0{{FuaScaling}}crwdnd44112:0:BR:crwdnd44112:0:BR:crwdnd44112:0:E2:crwdne44112:0
+  Evanescia:
+    Content:
+      punchlineStacks:
+        text: crwdns46810:0crwdne46810:0
+        content: crwdns46812:0crwdne46812:0
+      certifiedBanger:
+        text: crwdns46814:0crwdne46814:0
+        content: >-
+          crwdns46816:0:BR:crwdnd46816:0{{skillElationScaling}}crwdnd46816:0:BR:crwdnd46816:0{{ultElationScaling}}crwdnd46816:0{{ultBounceElationScaling}}crwdnd46816:0:BR:crwdnd46816:0{{foxElationScaling}}crwdne46816:0
+      certifiedBangerStacks:
+        text: crwdns46818:0crwdne46818:0
+        content: >-
+          crwdns46820:0:BR:crwdnd46820:0{{skillElationScaling}}crwdnd46820:0:BR:crwdnd46820:0{{ultElationScaling}}crwdnd46820:0{{ultBounceElationScaling}}crwdnd46820:0:BR:crwdnd46820:0{{foxElationScaling}}crwdne46820:0
+      cdToElation:
+        text: crwdns46822:0crwdne46822:0
+        content: crwdns46824:0crwdne46824:0
+      masterFoxVuln:
+        text: crwdns46826:0crwdne46826:0
+        content: crwdns46828:0crwdne46828:0
+      e1ResPen:
+        text: crwdns46830:0crwdne46830:0
+        content: crwdns46832:0crwdne46832:0
+      e2CritDmg:
+        text: crwdns46834:0crwdne46834:0
+        content: crwdns46836:0crwdne46836:0
+      e4DefPen:
+        text: crwdns46838:0crwdne46838:0
+        content: crwdns46840:0crwdne46840:0
+      e6Merrymake:
+        text: crwdns46842:0crwdne46842:0
+        content: crwdns46844:0crwdne46844:0
+  Evernight:
+    Content:
+      memoTalentDmgBuff:
+        text: crwdns45908:0crwdne45908:0
+        content: crwdns45910:0{{MemoTalentDmgBuff}}crwdne45910:0
+      traceCritBuffs:
+        text: crwdns46002:0crwdne46002:0
+        content: crwdns46004:0crwdne46004:0
+      skillMemoCdBuff:
+        text: crwdns45916:0crwdne45916:0
+        content: crwdns45918:0{{SkillMemoCdBuff}}crwdne45918:0
+      talentMemoCdBuff:
+        text: crwdns45920:0crwdne45920:0
+        content: crwdns45922:0{{TalentCdScaling}}crwdne45922:0
+      memoriaStacks:
+        text: crwdns45928:0crwdne45928:0
+        content: >-
+          crwdns45930:0{{MemoSkillScaling}}crwdnd45930:0{{MemoSkillAdditionalScaling}}crwdnd45930:0:BR:crwdnd45930:0{{MemoSkillEnhancedScaling}}crwdne45930:0
+      enhancedState:
+        text: crwdns45932:0crwdne45932:0
+        content: crwdns45934:0{{UltVulnScaling}}crwdnd45934:0{{UltDmgBoostScaling}}crwdne45934:0
+      cyreneSpecialEffect:
+        text: crwdns46094:0crwdne46094:0
+        content: >-
+          crwdns46096:0:BR:crwdne46096:0
+      e1FinalDmg:
+        text: crwdns45936:0crwdne45936:0
+        content: crwdns45984:0crwdne45984:0
+      e2CdBuff:
+        text: crwdns45940:0crwdne45940:0
+        content: crwdns45942:0crwdne45942:0
+      e4Buffs:
+        text: crwdns45944:0crwdne45944:0
+        content: crwdns45946:0crwdne45946:0
+      e6ResPen:
+        text: crwdns45948:0crwdne45948:0
+        content: crwdns45950:0crwdne45950:0
+    TeammateContent:
+      skillMemoCdBuff:
+        text: crwdns45952:0crwdne45952:0
+        content: crwdns45954:0{{SkillCdScaling}}crwdne45954:0
+      evernightCombatCD:
+        text: crwdns45956:0crwdne45956:0
+        content: >-
+          crwdns45958:0{{SkillCdScaling}}crwdnd45958:0:BR:crwdne45958:0
+  Feixiao:
+    Content:
+      weaknessBrokenUlt:
+        text: crwdns40862:0crwdne40862:0
+        content: crwdns40864:0crwdne40864:0
+      talentDmgBuff:
+        text: crwdns40866:0crwdne40866:0
+        content: >-
+          crwdns44114:0{{FuaMultiplier}}crwdnd44114:0{{DmgBuff}}crwdne44114:0
+      skillAtkBuff:
+        text: crwdns40870:0crwdne40870:0
+        content: crwdns44116:0crwdne44116:0
+      e1OriginalDmgBoost:
+        text: crwdns40874:0crwdne40874:0
+        content: crwdns44320:0crwdne44320:0
+      e4Buffs:
+        text: crwdns40878:0crwdne40878:0
+        content: crwdns44120:0crwdne44120:0
+      e6Buffs:
+        text: crwdns40882:0crwdne40882:0
+        content: >-
+          crwdns44122:0crwdne44122:0
+  FireflyB1:
+    Content:
+      enhancedStateActive:
+        text: crwdns46846:0crwdne46846:0
+        content: >-
+          crwdns46848:0{{breakDmgDealt}}crwdnd46848:0:BR:crwdnd46848:0:BR:crwdnd46848:0:BR:crwdnd46848:0:BR:crwdnd46848:0:BR:crwdne46848:0
+      enhancedStateSpdBuff:
+        text: crwdns46850:0crwdne46850:0
+        content: crwdns46852:0{{ultSpdBuff}}crwdne46852:0
+      superBreakDmg:
+        text: crwdns46854:0crwdne46854:0
+        content: >-
+          crwdns47104:0crwdne47104:0
+      atkToBeConversion:
+        text: crwdns46858:0crwdne46858:0
+        content: crwdns46860:0crwdne46860:0
+      talentDmgReductionBuff:
+        text: crwdns46862:0crwdne46862:0
+        content: >-
+          crwdns46864:0{{talentDmgReductionBuff}}crwdnd46864:0{{talentResBuff}}crwdne46864:0
+      e1DefShred:
+        text: crwdns46866:0crwdne46866:0
+        content: crwdns46868:0crwdne46868:0
+      e4ResBuff:
+        text: crwdns46870:0crwdne46870:0
+        content: crwdns46872:0crwdne46872:0
+      e6Buffs:
+        text: crwdns46874:0crwdne46874:0
+        content: crwdns46876:0crwdne46876:0
+  Fugue:
+    Content:
+      torridScorch:
+        text: crwdns40918:0crwdne40918:0
+        content: crwdns40920:0crwdne40920:0
+      foxianPrayer:
+        text: crwdns40922:0crwdne40922:0
+        content: >-
+          crwdns40924:0{{BreakBuff}}crwdne40924:0
+      defReduction:
+        text: crwdns40926:0crwdne40926:0
+        content: >-
+          crwdns40928:0{{DefShred}}crwdne40928:0
+      superBreakDmg:
+        text: crwdns40930:0crwdne40930:0
+        content: >-
+          crwdns40932:0{{SuperBreakMultiplier}}crwdne40932:0
+      e4BreakDmg:
+        text: crwdns40934:0crwdne40934:0
+        content: crwdns40936:0crwdne40936:0
+      e6BreakEfficiency:
+        text: crwdns40938:0crwdne40938:0
+        content: >-
+          crwdns40940:0crwdne40940:0
+    TeammateContent:
+      be220Buff:
+        text: crwdns40942:0crwdne40942:0
+        content: >-
+          crwdns44126:0crwdne44126:0
+      weaknessBreakBeStacks:
+        text: crwdns40946:0crwdne40946:0
+        content: >-
+          crwdns44128:0crwdne44128:0
+  FuXuan:
+    Content:
+      talentActive:
+        text: crwdns40950:0crwdne40950:0
+        content: crwdns40952:0{{talentDmgReductionValue}}crwdne40952:0
+      skillActive:
+        text: crwdns40954:0crwdne40954:0
+        content: >-
+          crwdns44130:0{{skillHpBuffValue}}crwdnd44130:0{{skillCrBuffValue}}crwdne44130:0
+      e6TeamHpLostPercent:
+        text: crwdns40958:0crwdne40958:0
+        content: crwdns44322:0crwdne44322:0
+    TeammateContent:
+      teammateHPValue:
+        text: crwdns40962:0crwdne40962:0
+        content: crwdns44132:0{{skillHpBuffValue}}crwdne44132:0
+  Gallagher:
+    Content:
+      basicEnhanced:
+        text: crwdns40966:0crwdne40966:0
+        content: crwdns40968:0crwdne40968:0
+      breakEffectToOhbBoost:
+        text: crwdns40970:0crwdne40970:0
+        content: crwdns40972:0crwdne40972:0
+      targetBesotted:
+        text: crwdns40974:0crwdne40974:0
+        content: crwdns40976:0{{talentBesottedScaling}}crwdne40976:0
+      e1ResBuff:
+        text: crwdns40978:0crwdne40978:0
+        content: crwdns44324:0crwdne44324:0
+      e2ResBuff:
+        text: crwdns40982:0crwdne40982:0
+        content: crwdns44326:0crwdne44326:0
+      e6BeBuff:
+        text: crwdns40986:0crwdne40986:0
+        content: crwdns44328:0crwdne44328:0
+  Gepard:
+    Content:
+      e4TeamResBuff:
+        text: crwdns40990:0crwdne40990:0
+        content: crwdns44330:0crwdne44330:0
+  Gilgamesh:
+    Content:
+      herosHauteurStacks:
+        text: crwdns47555:0crwdne47555:0
+        content: crwdns47557:0crwdne47557:0
+      interestSpdStacks:
+        text: crwdns47559:0crwdne47559:0
+        content: crwdns47561:0crwdne47561:0
+      kingsAcknowledgement:
+        text: crwdns47563:0crwdne47563:0
+        content: >-
+          crwdns47565:0{{KingsAcknowledgementDefPen}}crwdnd47565:0:BR:crwdne47565:0
+      kingsBurden:
+        text: crwdns47567:0crwdne47567:0
+        content: crwdns47569:0{{TalentUltDmgBoost}}crwdne47569:0
+      a6TeamBuff:
+        text: crwdns47571:0crwdne47571:0
+        content: crwdns47573:0crwdne47573:0
+      e6ResPen:
+        text: crwdns47575:0crwdne47575:0
+        content: crwdns47577:0crwdne47577:0
+      goldenRuleStacks:
+        text: crwdns47579:0crwdne47579:0
+        content: crwdns47581:0crwdne47581:0
+  Guinaifen:
+    Content:
+      talentDebuffStacks:
+        text: crwdns40994:0crwdne40994:0
+        content: crwdns40996:0{{talentDebuffDmgIncreaseValue}}crwdnd40996:0{{talentDebuffMax}}crwdne40996:0
+      enemyBurned:
+        text: crwdns40998:0crwdne40998:0
+        content: crwdns41000:0crwdne41000:0
+      skillDot:
+        text: crwdns41002:0crwdne41002:0
+        content: crwdns41004:0crwdne41004:0
+      e1EffectResShred:
+        text: crwdns41006:0crwdne41006:0
+        content: crwdns44332:0crwdne44332:0
+      e2BurnMultiBoost:
+        text: crwdns41010:0crwdne41010:0
+        content: crwdns44334:0crwdne44334:0
+  Hanya:
+    Content:
+      ultBuff:
+        text: crwdns41014:0crwdne41014:0
+        content: crwdns41016:0{{ultSpdBuffValue}}crwdnd41016:0{{ultAtkBuffValue}}crwdne41016:0
+      targetBurdenActive:
+        text: crwdns41018:0crwdne41018:0
+        content: crwdns44138:0{{talentDmgBoostValue}}crwdne44138:0
+      burdenAtkBuff:
+        text: crwdns41022:0crwdne41022:0
+        content: crwdns44140:0crwdne44140:0
+      e2SkillSpdBuff:
+        text: crwdns41026:0crwdne41026:0
+        content: crwdns44336:0crwdne44336:0
+    TeammateContent:
+      teammateSPDValue:
+        text: crwdns41030:0crwdne41030:0
+        content: crwdns41032:0{{ultSpdBuffValue}}crwdnd41032:0{{ultAtkBuffValue}}crwdne41032:0
+  Herta:
+    Content:
+      fuaStacks:
+        text: crwdns41034:0crwdne41034:0
+        content: crwdns41036:0crwdne41036:0
+      targetFrozen:
+        text: crwdns41038:0crwdne41038:0
+        content: crwdns41040:0crwdne41040:0
+      enemyHpGte50:
+        text: crwdns41042:0crwdne41042:0
+        content: crwdns41044:0crwdne41044:0
+      techniqueBuff:
+        text: crwdns41046:0crwdne41046:0
+        content: crwdns41048:0crwdne41048:0
+      enemyHpLte50:
+        text: crwdns41050:0crwdne41050:0
+        content: crwdns44338:0crwdne44338:0
+      e2TalentCritStacks:
+        text: crwdns41054:0crwdne41054:0
+        content: crwdns44340:0crwdne44340:0
+      e6UltAtkBuff:
+        text: crwdns41058:0crwdne41058:0
+        content: crwdns44342:0crwdne44342:0
+  Himeko:
+    Content:
+      targetBurned:
+        text: crwdns41062:0crwdne41062:0
+        content: crwdns41064:0crwdne41064:0
+      selfCurrentHp80Percent:
+        text: crwdns41066:0crwdne41066:0
+        content: crwdns41068:0crwdne41068:0
+      e1TalentSpdBuff:
+        text: crwdns41070:0crwdne41070:0
+        content: crwdns44344:0crwdne44344:0
+      e2EnemyHp50DmgBoost:
+        text: crwdns41074:0crwdne41074:0
+        content: crwdns44346:0crwdne44346:0
+      e6UltExtraHits:
+        text: crwdns41078:0crwdne41078:0
+        content: crwdns44348:0crwdne44348:0
+  HimekoNova:
+    Content:
+      navigatorsSemaphore:
+        text: crwdns47583:0crwdne47583:0
+        content: crwdns47585:0{{SemaphoreDmgBoost}}crwdne47585:0
+      selfUseAssistSkill:
+        text: crwdns47587:0crwdne47587:0
+        content: crwdns47589:0crwdne47589:0
+      assistSkillBuff:
+        text: crwdns47591:0crwdne47591:0
+        content: crwdns47593:0{{AssistSkillResPen}}crwdnd47593:0{{AssistSkillCdBuff}}crwdne47593:0
+      companionVerdict:
+        text: 'crwdns47595:0crwdne47595:0'
+        content: crwdns47597:0{{VerdictDmgBuff}}crwdnd47597:0{{VerdictUltDmgBuff}}crwdne47597:0
+      companionDecimation:
+        text: 'crwdns47599:0crwdne47599:0'
+        content: crwdns47601:0{{DecimationCdBuff}}crwdnd47601:0{{DecimationSkillCdBuff}}crwdne47601:0
+      e4ResPen:
+        text: crwdns47603:0crwdne47603:0
+        content: crwdns47605:0crwdne47605:0
+      e6:
+        text: crwdns47607:0crwdne47607:0
+        content: crwdns47609:0crwdne47609:0
+  Hook:
+    Content:
+      enhancedSkill:
+        text: crwdns41082:0crwdne41082:0
+        content: >-
+          crwdns41084:0{{skillEnhancedScaling}}crwdne41084:0
+      targetBurned:
+        text: crwdns41086:0crwdne41086:0
+        content: >-
+          crwdns44142:0{{targetBurnedExtraScaling}}crwdnd44142:0:BR:crwdnd44142:0:E6:crwdne44142:0
+  HuohuoB1:
+    Content:
+      ultBuff:
+        text: crwdns46878:0crwdne46878:0
+        content: >-
+          crwdns46880:0{{ultBuffValue}}crwdnd46880:0:BR:crwdne46880:0
+      skillBuff:
+        text: crwdns46882:0crwdne46882:0
+        content: crwdns46884:0crwdne46884:0
+      e6DmgBuff:
+        text: crwdns46886:0crwdne46886:0
+        content: crwdns46888:0crwdne46888:0
+  Hyacine:
+    Content:
+      healTargetHp50:
+        text: crwdns45284:0crwdne45284:0
+        content: crwdns45286:0crwdne45286:0
+      resBuff:
+        text: crwdns45288:0crwdne45288:0
+        content: crwdns45290:0crwdne45290:0
+      spd200HpBuff:
+        text: crwdns45292:0crwdne45292:0
+        content: crwdns45294:0crwdne45294:0
+      clearSkies:
+        text: crwdns45296:0crwdne45296:0
+        content: crwdns45298:0{{UltHpBuffScaling}}crwdnd45298:0{{UltHpBuffFlat}}crwdne45298:0
+      healingDmgStacks:
+        text: crwdns45300:0crwdne45300:0
+        content: crwdns45302:0{{TalentDmgBuff}}crwdne45302:0
+      healTallyMultiplier:
+        text: crwdns46120:0crwdne46120:0
+        content: crwdns46122:0crwdne46122:0
+      e1HpBuff:
+        text: crwdns45304:0crwdne45304:0
+        content: crwdns45306:0crwdne45306:0
+      e2SpdBuff:
+        text: crwdns45308:0crwdne45308:0
+        content: crwdns45310:0crwdne45310:0
+      e4CdBuff:
+        text: crwdns45312:0crwdne45312:0
+        content: crwdns45314:0crwdne45314:0
+      e6ResPen:
+        text: crwdns45316:0crwdne45316:0
+        content: crwdns45318:0crwdne45318:0
+  Hysilens:
+    Content:
+      skillVulnerability:
+        text: crwdns45836:0crwdne45836:0
+        content: crwdns45838:0{{SkillVuln}}crwdne45838:0
+      ultZone:
+        text: crwdns45840:0crwdne45840:0
+        content: crwdns45842:0{{ZoneDefShred}}crwdne45842:0
+      ultDotStacks:
+        text: crwdns45844:0crwdne45844:0
+        content: crwdns45846:0crwdne45846:0
+      ehrToDmg:
+        text: crwdns45848:0crwdne45848:0
+        content: crwdns45850:0crwdne45850:0
+      dotDetonation:
+        text: crwdns45852:0crwdne45852:0
+        content: crwdns45854:0crwdne45854:0
+      cyreneSpecialEffect:
+        text: crwdns46098:0crwdne46098:0
+        content: >-
+          crwdns46100:0:BR:crwdnd46100:0:BR:crwdne46100:0
+      e1Buffs:
+        text: crwdns45856:0crwdne45856:0
+        content: >-
+          crwdns45858:0:BR:crwdne45858:0
+      e4ResPen:
+        text: crwdns45860:0crwdne45860:0
+        content: crwdns45862:0crwdne45862:0
+      e6Buffs:
+        text: crwdns45864:0crwdne45864:0
+        content: crwdns45866:0crwdne45866:0
+    TeammateContent:
+      e2TeammateEhr:
+        text: "crwdns45868:0crwdne45868:0"
+        content: >-
+          crwdns45870:0:BR:crwdne45870:0
+  ImbibitorLunae:
+    Content:
+      basicEnhanced:
+        text: crwdns41102:0crwdne41102:0
+        content: >-
+          crwdns44144:0{{basicScaling}}crwdnd44144:0:BR:crwdnd44144:0{{basicEnhanced1Scaling}}crwdnd44144:0:BR:crwdnd44144:0{{basicEnhanced2Scaling}}crwdnd44144:0:BR:crwdnd44144:0{{basicEnhanced3Scaling}}crwdne44144:0
+      skillOutroarStacks:
+        text: crwdns41106:0crwdne41106:0
+        content: >-
+          crwdns41108:0{{outroarStackCdValue}}crwdne41108:0
+      talentRighteousHeartStacks:
+        text: crwdns41110:0crwdne41110:0
+        content: crwdns41112:0{{righteousHeartDmgValue}}crwdne41112:0
+      e6ResPenStacks:
+        text: crwdns41114:0crwdne41114:0
+        content: crwdns44354:0crwdne44354:0
+  Jade:
+    Content:
+      enhancedFollowUp:
+        text: crwdns41118:0crwdne41118:0
+        content: crwdns41120:0{{ultFuaScalingBuff}}crwdne41120:0
+      pawnedAssetStacks:
+        text: crwdns41122:0crwdne41122:0
+        content: >-
+          crwdns44146:0{{pawnedAssetCdScaling}}crwdne44146:0
+      e1FuaDmgBoost:
+        text: crwdns41126:0crwdne41126:0
+        content: crwdns44356:0crwdne44356:0
+      e2CrBuff:
+        text: crwdns41130:0crwdne41130:0
+        content: crwdns44358:0crwdne44358:0
+      e4DefShredBuff:
+        text: crwdns41134:0crwdne41134:0
+        content: crwdns44360:0crwdne44360:0
+      e6ResShredBuff:
+        text: crwdns41138:0crwdne41138:0
+        content: crwdns44362:0crwdne44362:0
+    TeammateContent:
+      debtCollectorSpdBuff:
+        text: crwdns41142:0crwdne41142:0
+        content: crwdns44152:0crwdne44152:0
+  Jiaoqiu:
+    Content:
+      ashenRoastStacks:
+        text: crwdns41146:0crwdne41146:0
+        content: >-
+          crwdns44154:0{{AshenRoastInitialVulnerability}}crwdnd44154:0{{AshenRoastAdditionalVulnerability}}crwdnd44154:0:BR:crwdnd44154:0:BR:crwdnd44154:0{{AshenRoastDotMultiplier}}crwdne44154:0
+      ultFieldActive:
+        text: crwdns41150:0crwdne41150:0
+        content: >-
+          crwdns44156:0{{UltScaling}}crwdnd44156:0:BR:crwdnd44156:0{{UltVulnerability}}crwdnd44156:0{{ZoneDebuffChance}}crwdne44156:0
+      ehrToAtkBoost:
+        text: crwdns41154:0crwdne41154:0
+        content: crwdns44158:0crwdne44158:0
+      e1DmgBoost:
+        text: crwdns41158:0crwdne41158:0
+        content: crwdns44364:0crwdne44364:0
+      e2Dot:
+        text: crwdns41162:0crwdne41162:0
+        content: crwdns44366:0crwdne44366:0
+      e6ResShred:
+        text: crwdns41166:0crwdne41166:0
+        content: crwdns44368:0crwdne44368:0
+  JingliuB1:
+    Content:
+      talentEnhancedState:
+        text: crwdns45550:0crwdne45550:0
+        content: >-
+          crwdns45552:0{{UltCRBuff}}crwdnd45552:0:BR:crwdne45552:0
+      maxSyzygyDefPen:
+        text: crwdns45554:0crwdne45554:0
+        content: crwdns45556:0crwdne45556:0
+      moonlightStacks:
+        text: crwdns45558:0crwdne45558:0
+        content: crwdns45560:0{{MoonlightCDBuff}}crwdne45560:0
+      e1Buffs:
+        text: crwdns45562:0crwdne45562:0
+        content: crwdns45564:0crwdne45564:0
+      e2SkillDmgBuff:
+        text: crwdns45566:0crwdne45566:0
+        content: crwdns45568:0crwdne45568:0
+      e4MoonlightCdBuff:
+        text: crwdns45570:0crwdne45570:0
+        content: crwdns45572:0crwdne45572:0
+      e6ResPen:
+        text: crwdns45574:0crwdne45574:0
+        content: crwdns45576:0crwdne45576:0
+  JingYuan:
+    Content:
+      skillCritBuff:
+        text: crwdns41186:0crwdne41186:0
+        content: crwdns41188:0crwdne41188:0
+      talentHitsPerAction:
+        text: crwdns41190:0crwdne41190:0
+        content: crwdns41192:0crwdne41192:0
+      talentAttacks:
+        text: crwdns41194:0crwdne41194:0
+        content: crwdns41196:0crwdne41196:0
+      e2DmgBuff:
+        text: crwdns41198:0crwdne41198:0
+        content: crwdns44374:0crwdne44374:0
+      e6FuaVulnerabilityStacks:
+        text: crwdns41202:0crwdne41202:0
+        content: crwdns44376:0crwdne44376:0
+  KafkaB1:
+    Content:
+      ehrBasedBuff:
+        text: crwdns45578:0crwdne45578:0
+        content: crwdns45580:0crwdne45580:0
+      e1DotDmgReceivedDebuff:
+        text: crwdns45582:0crwdne45582:0
+        content: crwdns45584:0crwdne45584:0
+      e2TeamDotDmg:
+        text: crwdns45586:0crwdne45586:0
+        content: crwdns45588:0crwdne45588:0
+  Lingsha:
+    Content:
+      beConversion:
+        text: crwdns41214:0crwdne41214:0
+        content: crwdns44170:0crwdne44170:0
+      befogState:
+        text: crwdns41218:0crwdne41218:0
+        content: crwdns41220:0{{BefogVulnerability}}crwdne41220:0
+      e1DefShred:
+        text: crwdns41222:0crwdne41222:0
+        content: crwdns44382:0crwdne44382:0
+      e2BeBuff:
+        text: crwdns41226:0crwdne41226:0
+        content: crwdns44384:0crwdne44384:0
+      e6ResShred:
+        text: crwdns41230:0crwdne41230:0
+        content: crwdns44386:0crwdne44386:0
+  Luka:
+    Content:
+      basicEnhanced:
+        text: crwdns41234:0crwdne41234:0
+        content: crwdns41236:0crwdne41236:0
+      targetUltDebuffed:
+        text: crwdns41238:0crwdne41238:0
+        content: crwdns44176:0{{targetUltDebuffDmgTakenValue}}crwdne44176:0
+      basicEnhancedExtraHits:
+        text: crwdns41242:0crwdne41242:0
+        content: crwdns41244:0crwdne41244:0
+      e1TargetBleeding:
+        text: crwdns41246:0crwdne41246:0
+        content: crwdns44388:0crwdne44388:0
+      e4TalentStacks:
+        text: crwdns41250:0crwdne41250:0
+        content: crwdns44390:0crwdne44390:0
+  Luocha:
+    Content:
+      fieldActive:
+        text: crwdns41254:0crwdne41254:0
+        content: crwdns44392:0crwdne44392:0
+      e6ResReduction:
+        text: crwdns41258:0crwdne41258:0
+        content: crwdns44394:0crwdne44394:0
+  Lynx:
+    Content:
+      skillBuff:
+        text: crwdns41262:0crwdne41262:0
+        content: >-
+          crwdns44184:0{{skillHpPercentBuff}}crwdnd44184:0{{skillHpFlatBuff}}crwdnd44184:0:BR:crwdnd44184:0:E4:crwdnd44184:0:BR:crwdnd44184:0:E6:crwdne44184:0
+    TeammateContent:
+      teammateHPValue:
+        text: crwdns41266:0crwdne41266:0
+        content: >-
+          crwdns44186:0{{skillHpPercentBuff}}crwdnd44186:0{{skillHpFlatBuff}}crwdnd44186:0:BR:crwdnd44186:0:E4:crwdnd44186:0:BR:crwdnd44186:0:E6:crwdne44186:0
+  March7thImaginary:
+    Content:
+      enhancedBasic:
+        text: crwdns41270:0crwdne41270:0
+        content: >-
+          crwdns44188:0{{BasicEnhancedScaling}}crwdne44188:0
+      basicAttackHits:
+        text: crwdns41274:0crwdne41274:0
+        content: >-
+          crwdns44190:0{{BasicEnhancedScaling}}crwdne44190:0
+      masterAdditionalDmgBuff:
+        text: crwdns41278:0crwdne41278:0
+        content: crwdns41280:0{{ShifuDmgBuff}}crwdne41280:0
+      masterToughnessRedBuff:
+        text: crwdns41282:0crwdne41282:0
+        content: crwdns41284:0crwdne41284:0
+      talentDmgBuff:
+        text: crwdns41286:0crwdne41286:0
+        content: >-
+          crwdns41288:0:BR:crwdnd41288:0{{TalentDmgBuff}}crwdne41288:0
+      selfSpdBuff:
+        text: crwdns41290:0crwdne41290:0
+        content: crwdns44396:0crwdne44396:0
+      e6CdBuff:
+        text: crwdns41294:0crwdne41294:0
+        content: crwdns44398:0crwdne44398:0
+    TeammateContent:
+      masterBuff:
+        text: crwdns41298:0crwdne41298:0
+        content: crwdns41300:0{{ShifuSpeedBuff}}crwdne41300:0
+      masterCdBeBuffs:
+        text: crwdns41302:0crwdne41302:0
+        content: crwdns44196:0crwdne44196:0
+  Misha:
+    Content:
+      ultHitsOnTarget:
+        text: crwdns41306:0crwdne41306:0
+        content: crwdns41308:0{{ultStackScaling}}crwdne41308:0
+      enemyFrozen:
+        text: crwdns41310:0crwdne41310:0
+        content: crwdns41312:0crwdne41312:0
+      e2DefReduction:
+        text: crwdns41314:0crwdne41314:0
+        content: crwdns44400:0crwdne44400:0
+      e6UltDmgBoost:
+        text: crwdns41318:0crwdne41318:0
+        content: crwdns44402:0crwdne44402:0
+  MortenaxBlade:
+    Content:
+      infiniteFuryActive:
+        text: crwdns47419:0crwdne47419:0
+        content: crwdns47421:0{{cdBuff}}crwdne47421:0
+      ultZone:
+        text: crwdns47423:0crwdne47423:0
+        content: >-
+          crwdns47425:0:BR:crwdnd47425:0:BR:crwdne47425:0
+      e1ResPen:
+        text: crwdns47427:0crwdne47427:0
+        content: crwdns47429:0crwdne47429:0
+      e2FuaDmgBoost:
+        text: crwdns47431:0crwdne47431:0
+        content: crwdns47433:0crwdne47433:0
+      e4DmgBoost:
+        text: crwdns47435:0crwdne47435:0
+        content: crwdns47437:0crwdne47437:0
+      e6EnhancedUlt:
+        text: crwdns47439:0crwdne47439:0
+        content: crwdns47441:0crwdne47441:0
+  Moze:
+    Content:
+      preyMark:
+        text: crwdns41322:0crwdne41322:0
+        content: >-
+          crwdns44200:0:BR:crwdnd44200:0{{PreyAdditionalMultiplier}}crwdnd44200:0{{FuaScaling}}crwdne44200:0
+      e2CdBoost:
+        text: crwdns41326:0crwdne41326:0
+        content: crwdns44404:0crwdne44404:0
+      e4DmgBuff:
+        text: crwdns41330:0crwdne41330:0
+        content: crwdns44204:0crwdne44204:0
+      e6MultiplierIncrease:
+        text: crwdns41334:0crwdne41334:0
+        content: crwdns44206:0crwdne44206:0
+  Mydei:
+    Content:
+      skillEnhances:
+        text: crwdns44598:0crwdne44598:0
+        content: >-
+          crwdns44600:0:BR:crwdnd44600:0{{SkillPrimaryScaling}}crwdnd44600:0{{SkillAdjacentScaling}}crwdnd44600:0:BR:crwdnd44600:0{{EnhancedSkillPrimaryScaling}}crwdnd44600:0{{EnhancedSkillAdjacentScaling}}crwdnd44600:0:BR:crwdnd44600:0{{EnhancedSkill2PrimaryScaling}}crwdnd44600:0{{EnhancedSkill2AdjacentScaling}}crwdne44600:0
+      vendettaState:
+        text: crwdns44602:0crwdne44602:0
+        content: >-
+          crwdns44604:0{{HpRestoration}}crwdnd44604:0:BR:crwdne44604:0
+      hpToCrConversion:
+        text: crwdns44606:0crwdne44606:0
+        content: crwdns44608:0crwdne44608:0
+      cyreneSpecialEffect:
+        text: crwdns46102:0crwdne46102:0
+        content: crwdns46104:0crwdne46104:0
+      e1EnhancedSkillBuff:
+        text: crwdns44610:0crwdne44610:0
+        content: crwdns44612:0crwdne44612:0
+      e2DefPen:
+        text: crwdns44614:0crwdne44614:0
+        content: crwdns44616:0crwdne44616:0
+      e4CdBuff:
+        text: crwdns44618:0crwdne44618:0
+        content: crwdns44620:0crwdne44620:0
+  Pela:
+    Content:
+      teamEhrBuff:
+        text: crwdns41340:0crwdne41340:0
+        content: crwdns41342:0crwdne41342:0
+      enemyDebuffed:
+        text: crwdns41344:0crwdne41344:0
+        content: crwdns41346:0crwdne41346:0
+      skillRemovedBuff:
+        text: crwdns41348:0crwdne41348:0
+        content: "crwdns44208:0:BR:crwdnd44208:0:E2:crwdne44208:0"
+      ultDefPenDebuff:
+        text: crwdns41352:0crwdne41352:0
+        content: crwdns44210:0{{ultDefPenValue}}crwdne44210:0
+      e4SkillResShred:
+        text: crwdns41356:0crwdne41356:0
+        content: crwdns44406:0crwdne44406:0
+  PermansorTerrae:
+    TeammateContent:
+      bondmate:
+        text: crwdns45960:0crwdne45960:0
+        content: crwdns45962:0crwdne45962:0
+      sourceAtk:
+        text: crwdns45964:0crwdne45964:0
+        content: >-
+          crwdns45966:0:BR:crwdne45966:0
+      cyreneSpecialEffect:
+        text: crwdns46106:0crwdne46106:0
+        content: crwdns46108:0crwdne46108:0
+      e1ResPen:
+        text: crwdns45968:0crwdne45968:0
+        content: crwdns45970:0crwdne45970:0
+      e4DmgReduction:
+        text: crwdns45972:0crwdne45972:0
+        content: crwdns45974:0crwdne45974:0
+      e6Buffs:
+        text: crwdns45976:0crwdne45976:0
+        content: crwdns45978:0crwdne45978:0
+  Phainon:
+    Content:
+      transformedState:
+        text: crwdns45590:0crwdne45590:0
+        content: >-
+          crwdns45592:0:BR:crwdnd45592:0{{UltAtkBuff}}crwdnd45592:0{{UltHPBuff}}crwdnd45592:0:BR:crwdnd45592:0:BR:crwdne45592:0
+      enhancedSkillType:
+        text: crwdns45594:0crwdne45594:0
+        content: >-
+          crwdns45596:0:BR:crwdnd45596:0:BR:crwdnd45596:0:BR:crwdne45596:0
+        options:
+          Calamity:
+            display: 'crwdns45598:0crwdne45598:0'
+            label: 'crwdns45600:0crwdne45600:0'
+          Foundation:
+            display: 'crwdns45602:0crwdne45602:0'
+            label: 'crwdns45604:0crwdne45604:0'
+      atkBuffStacks:
+        text: crwdns45606:0crwdne45606:0
+        content: crwdns45608:0crwdne45608:0
+      cdBuff:
+        text: crwdns45610:0crwdne45610:0
+        content: crwdns45612:0{{TalentCdBuff}}crwdne45612:0
+      sustainDmgBuff:
+        text: crwdns45614:0crwdne45614:0
+        content: crwdns45616:0crwdne45616:0
+      spdBuff:
+        text: crwdns45618:0crwdne45618:0
+        content: crwdns45620:0crwdne45620:0
+      cyreneSpecialEffect:
+        text: crwdns46110:0crwdne46110:0
+        content: >-
+          crwdns46112:0:BR:crwdnd46112:0:BR:crwdne46112:0
+      e1Buffs:
+        text: crwdns45622:0crwdne45622:0
+        content: >-
+          crwdns45714:0:BR:crwdne45714:0
+      e2ResPen:
+        text: crwdns45626:0crwdne45626:0
+        content: >-
+          crwdns45628:0crwdne45628:0
+      e6TrueDmg:
+        text: crwdns45630:0crwdne45630:0
+        content: >-
+          crwdns45632:0crwdne45632:0
+  Qingque:
+    Content:
+      basicEnhanced:
+        text: crwdns41360:0crwdne41360:0
+        content: crwdns44214:0{{talentAtkBuff}}crwdne44214:0
+      basicEnhancedSpdBuff:
+        text: crwdns41364:0crwdne41364:0
+        content: crwdns41366:0crwdne41366:0
+      skillDmgIncreaseStacks:
+        text: crwdns41368:0crwdne41368:0
+        content: crwdns44216:0{{skillStackDmg}}crwdne44216:0
+  Rappa:
+    Content:
+      sealformActive:
+        text: crwdns41372:0crwdne41372:0
+        content: >-
+          crwdns41374:0{{ultBeBuff}}crwdne41374:0
+      atkToBreakVulnerability:
+        text: crwdns41376:0crwdne41376:0
+        content: crwdns41378:0crwdne41378:0
+      chargeStacks:
+        text: crwdns41380:0crwdne41380:0
+        content: crwdns41382:0{{talentChargeMultiplier}}crwdne41382:0
+      e1DefPen:
+        text: crwdns41384:0crwdne41384:0
+        content: crwdns41386:0crwdne41386:0
+      e2Buffs:
+        text: crwdns41388:0crwdne41388:0
+        content: crwdns41390:0crwdne41390:0
+      e4SpdBuff:
+        text: crwdns41392:0crwdne41392:0
+        content: crwdns41394:0crwdne41394:0
+    TeammateContent:
+      teammateBreakVulnerability:
+        text: crwdns41396:0crwdne41396:0
+        content: crwdns41398:0crwdne41398:0
+      e4SpdBuff:
+        text: crwdns41400:0crwdne41400:0
+        content: crwdns41402:0crwdne41402:0
+  RinTohsaka:
+    Content:
+      enhancedSkill:
+        text: crwdns47611:0crwdne47611:0
+        content: crwdns47613:0crwdne47613:0
+      skillBounces:
+        text: crwdns47615:0crwdne47615:0
+        content: crwdns47617:0crwdne47617:0
+      enhancedSkillSpConsumed:
+        text: crwdns47619:0crwdne47619:0
+        content: crwdns47621:0crwdne47621:0
+      talentCdBuff:
+        text: crwdns47623:0crwdne47623:0
+        content: crwdns47625:0{{TalentCdBuff}}crwdne47625:0
+      elegantConduct:
+        text: crwdns47627:0crwdne47627:0
+        content: crwdns47629:0crwdne47629:0
+      ladylikePoise:
+        text: crwdns47631:0crwdne47631:0
+        content: crwdns47633:0crwdne47633:0
+      ultDmgTakenDebuff:
+        text: crwdns47635:0crwdne47635:0
+        content: crwdns47637:0{{UltVulnerability}}crwdne47637:0
+      e2Buffs:
+        text: crwdns47639:0crwdne47639:0
+        content: crwdns47641:0crwdne47641:0
+      e4TalentCdStacks:
+        text: crwdns47643:0crwdne47643:0
+        content: crwdns47645:0crwdne47645:0
+      e6ResPen:
+        text: crwdns47647:0crwdne47647:0
+        content: crwdns47649:0crwdne47649:0
+  AventurineWaveflair:
+    Content:
+      ultSpdBuff:
+        text: crwdns47895:0crwdne47895:0
+        content: crwdns47897:0{{SpdBuff}}crwdne47897:0
+      certifiedBanger:
+        text: crwdns47899:0crwdne47899:0
+        content: >-
+          crwdns47901:0{{SkillElationDmg}}crwdnd47901:0{{UltElationDmg}}crwdne47901:0
+      certifiedBangerStacks:
+        text: crwdns47903:0crwdne47903:0
+        content: crwdns47905:0crwdne47905:0
+      punchlineStacks:
+        text: crwdns47907:0crwdne47907:0
+        content: crwdns47909:0crwdne47909:0
+      enhancedElationSkill:
+        text: crwdns47911:0crwdne47911:0
+        content: >-
+          crwdns47913:0{{AoeElationDmg}}crwdnd47913:0{{BounceCount}}crwdnd47913:0{{BounceElationDmg}}crwdnd47913:0{{ElationDmgPerFervor}}crwdne47913:0
+      fervorStacks:
+        text: crwdns47915:0crwdne47915:0
+        content: crwdns47917:0crwdne47917:0
+      spdElationConversion:
+        text: crwdns47919:0crwdne47919:0
+        content: crwdns47921:0crwdne47921:0
+      traceCdBuff:
+        text: crwdns47923:0crwdne47923:0
+        content: crwdns47925:0crwdne47925:0
+      e1ResPen:
+        text: crwdns47927:0crwdne47927:0
+        content: crwdns47929:0crwdne47929:0
+      e4DefPen:
+        text: crwdns47931:0crwdne47931:0
+        content: crwdns47933:0crwdne47933:0
+      e6Merrymaking:
+        text: crwdns47935:0crwdne47935:0
+        content: crwdns47937:0crwdne47937:0
+  Pearl:
+    Content:
+      deepLearning:
+        text: crwdns47939:0crwdne47939:0
+        content: >-
+          crwdns48093:0{{BasicDmg}}crwdnd48093:0{{BasicHealScaling}}crwdnd48093:0{{BasicHealFlat}}crwdne48093:0
+      certifiedBanger:
+        text: crwdns47943:0crwdne47943:0
+        content: crwdns47945:0{{ElationDmg}}crwdne47945:0
+      certifiedBangerStacks:
+        text: crwdns47947:0crwdne47947:0
+        content: crwdns47949:0crwdne47949:0
+      punchlineStacks:
+        text: crwdns47951:0crwdne47951:0
+        content: crwdns47953:0crwdne47953:0
+      lowestHpTargetHeal:
+        text: crwdns47955:0crwdne47955:0
+        content: crwdns47957:0crwdne47957:0
+      traceDefToElation:
+        text: crwdns47959:0crwdne47959:0
+        content: crwdns47961:0crwdne47961:0
+      traceElationToHealing:
+        text: crwdns47963:0crwdne47963:0
+        content: crwdns47965:0crwdne47965:0
+      traceEffectRes:
+        text: crwdns47967:0crwdne47967:0
+        content: crwdns47969:0crwdne47969:0
+      talentLowHpDmgReduction:
+        text: crwdns47971:0crwdne47971:0
+        content: crwdns47973:0{{DmgReduction}}crwdne47973:0
+      e1ElationShare:
+        text: crwdns47975:0crwdne47975:0
+        content: >-
+          crwdns47977:0crwdne47977:0
+      e2Merrymake:
+        text: crwdns47979:0crwdne47979:0
+        content: crwdns47981:0crwdne47981:0
+      e4ElationSkillBoost:
+        text: crwdns47983:0crwdne47983:0
+        content: crwdns47985:0crwdne47985:0
+      e6Buffs:
+        text: crwdns47987:0crwdne47987:0
+        content: >-
+          crwdns48095:0crwdne48095:0
+      elationSkillProc:
+        text: crwdns47995:0crwdne47995:0
+        content: >-
+          crwdns48097:0{{Elation1}}crwdnd48097:0{{Elation2}}crwdnd48097:0{{Elation3}}crwdnd48097:0{{Elation4}}crwdne48097:0
+  Robin:
+    Content:
+      concertoActive:
+        text: crwdns41404:0crwdne41404:0
+        content: >-
+          crwdns41406:0{{ultAtkBuffScalingValue}}crwdnd41406:0{{ultAtkBuffFlatValue}}crwdnd41406:0{{ultScaling}}crwdne41406:0
+      skillDmgBuff:
+        text: crwdns41408:0crwdne41408:0
+        content: crwdns44218:0{{skillDmgBuffValue}}crwdne44218:0
+      talentCdBuff:
+        text: crwdns41412:0crwdne41412:0
+        content: crwdns41414:0{{talentCdBuffValue}}crwdne41414:0
+      e1UltResPen:
+        text: crwdns41416:0crwdne41416:0
+        content: crwdns41418:0crwdne41418:0
+      e4TeamResBuff:
+        text: crwdns41420:0crwdne41420:0
+        content: crwdns41422:0crwdne41422:0
+      e6UltCDBoost:
+        text: crwdns41424:0crwdne41424:0
+        content: >-
+          crwdns44220:0crwdne44220:0
+    TeammateContent:
+      teammateATKValue:
+        text: crwdns41428:0crwdne41428:0
+        content: >-
+          crwdns45980:0{{ultAtkBuffScalingValue}}crwdnd45980:0{{ultAtkBuffFlatValue}}crwdnd45980:0:BR:crwdne45980:0
+      traceFuaCdBoost:
+        text: crwdns41432:0crwdne41432:0
+        content: crwdns41434:0crwdne41434:0
+      e2UltSpdBuff:
+        text: crwdns41436:0crwdne41436:0
+        content: crwdns41438:0crwdne41438:0
+  RobinSummeretto:
+    Content:
+      feverState:
+        text: crwdns47999:0crwdne47999:0
+        content: >-
+          crwdns48001:0{{DamageBoost}}crwdnd48001:0{{DamageBoostPerVibe}}crwdnd48001:0{{DefPen}}crwdne48001:0
+      vibes:
+        text: crwdns48003:0crwdne48003:0
+        content: >-
+          crwdns48005:0{{MaxVibes}}crwdne48005:0
+      songbirdCount:
+        text: crwdns48007:0crwdne48007:0
+        content: >-
+          crwdns48009:0{{Vulnerability1}}crwdnd48009:0{{Vulnerability2}}crwdnd48009:0{{Vulnerability3}}crwdne48009:0
+      deviatedChordCdBuff:
+        text: 'crwdns48011:0crwdne48011:0'
+        content: crwdns48013:0crwdne48013:0
+      techniqueDmgBuff:
+        text: crwdns48099:0crwdne48099:0
+        content: "crwdns48101:0crwdne48101:0"
+      e2ResPen:
+        text: crwdns48015:0crwdne48015:0
+        content: crwdns48017:0crwdne48017:0
+      e4MemoSpdBuff:
+        text: crwdns48019:0crwdne48019:0
+        content: crwdns48021:0crwdne48021:0
+      e6MemoSkillBuff:
+        text: crwdns48023:0crwdne48023:0
+        content: crwdns48025:0crwdne48025:0
+      teammateHPValue:
+        text: crwdns48027:0crwdne48027:0
+        content: crwdns48029:0crwdne48029:0
+      deviatedChordBranch:
+        text: crwdns48031:0crwdne48031:0
+        content: >-
+          crwdns48033:0:BR:crwdne48033:0
+        options:
+          weightBased:
+            display: crwdns48035:0crwdne48035:0
+            label: crwdns48037:0crwdne48037:0
+          atk:
+            display: crwdns48039:0crwdne48039:0
+            label: crwdns48041:0crwdne48041:0
+          critDmg:
+            display: crwdns48043:0crwdne48043:0
+            label: crwdns48045:0crwdne48045:0
+  RuanMei:
+    Content:
+      skillOvertoneBuff:
+        text: crwdns41440:0crwdne41440:0
+        content: >-
+          crwdns44224:0{{skillScaling}}crwdne44224:0
+      teamBEBuff:
+        text: crwdns41444:0crwdne41444:0
+        content: crwdns41446:0crwdne41446:0
+      ultFieldActive:
+        text: crwdns41448:0crwdne41448:0
+        content: >-
+          crwdns41450:0{{fieldResPenValue}}crwdnd41450:0:BR:crwdnd41450:0:E1:crwdne41450:0
+      e2AtkBoost:
+        text: crwdns41452:0crwdne41452:0
+        content: crwdns44408:0crwdne44408:0
+      e4BeBuff:
+        text: crwdns41456:0crwdne41456:0
+        content: crwdns44410:0crwdne44410:0
+    TeammateContent:
+      teamSpdBuff:
+        text: crwdns41460:0crwdne41460:0
+        content: crwdns41462:0{{talentSpdScaling}}crwdne41462:0
+      teamDmgBuff:
+        text: crwdns41464:0crwdne41464:0
+        content: crwdns41466:0crwdne41466:0
+  Saber:
+    Content:
+      enhancedBasic:
+        text: crwdns45634:0crwdne45634:0
+        content: crwdns45636:0crwdne45636:0
+      enhancedSkill:
+        text: crwdns45638:0crwdne45638:0
+        content: crwdns45640:0{{CoreResonanceExtraScaling}}crwdne45640:0
+      talentDmgBuff:
+        text: crwdns45642:0crwdne45642:0
+        content: crwdns45644:0{{TalentDmgBuff}}crwdne45644:0
+      coreResonanceCdBuff:
+        text: crwdns45646:0crwdne45646:0
+        content: crwdns45648:0crwdne45648:0
+      coreResonanceStacks:
+        text: crwdns45650:0crwdne45650:0
+        content: crwdns45652:0{{CoreResonanceExtraScaling}}crwdne45652:0
+      crBuff:
+        text: crwdns45654:0crwdne45654:0
+        content: crwdns45656:0crwdne45656:0
+      cdBuff:
+        text: crwdns45658:0crwdne45658:0
+        content: crwdns45660:0crwdne45660:0
+      e1DmgBuff:
+        text: crwdns45662:0crwdne45662:0
+        content: crwdns45664:0crwdne45664:0
+      e2Buffs:
+        text: crwdns45666:0crwdne45666:0
+        content: crwdns45668:0crwdne45668:0
+      e4ResPen:
+        text: crwdns45670:0crwdne45670:0
+        content: crwdns45716:0crwdne45716:0
+      e6ResPen:
+        text: crwdns45674:0crwdne45674:0
+        content: crwdns45718:0crwdne45718:0
+      gilgameshFuaSaberUltBoost:
+        text: crwdns48047:0crwdne48047:0
+  Sampo:
+    Content:
+      targetDotTakenDebuff:
+        text: crwdns41468:0crwdne41468:0
+        content: crwdns44228:0{{dotVulnerabilityValue}}crwdne44228:0
+      skillExtraHits:
+        text: crwdns41472:0crwdne41472:0
+        content: crwdns41474:0crwdne41474:0
+      targetWindShear:
+        text: crwdns41476:0crwdne41476:0
+        content: crwdns41478:0crwdne41478:0
+  SeeleB1:
+    Content:
+      buffedState:
+        text: crwdns46890:0crwdne46890:0
+        content: >-
+          crwdns46892:0{{buffedStateDmgBuff}}crwdnd46892:0:BR:crwdne46892:0
+      speedBoostStacks:
+        text: crwdns46894:0crwdne46894:0
+        content: "crwdns46896:0:BR:crwdnd46896:0:E2:crwdne46896:0"
+      dmgBoostStacks:
+        text: crwdns46898:0crwdne46898:0
+        content: crwdns46900:0crwdne46900:0
+      e1EnemyHp80CrBoost:
+        text: crwdns46902:0crwdne46902:0
+        content: crwdns46904:0crwdne46904:0
+      e6UltTargetDebuff:
+        text: crwdns46906:0crwdne46906:0
+        content: crwdns46908:0crwdne46908:0
+  Serval:
+    Content:
+      targetShocked:
+        text: crwdns41496:0crwdne41496:0
+        content: crwdns41498:0{{talentExtraDmgScaling}}crwdne41498:0
+      enemyDefeatedBuff:
+        text: crwdns41500:0crwdne41500:0
+        content: crwdns44236:0crwdne44236:0
+  SilverWolfB1:
+    Content:
+      ehrToAtkConversion:
+        text: crwdns45678:0crwdne45678:0
+        content: crwdns45680:0crwdne45680:0
+      skillResShredDebuff:
+        text: crwdns45682:0crwdne45682:0
+        content: crwdns45684:0{{SkillResShred}}crwdne45684:0
+      skillWeaknessResShredDebuff:
+        text: crwdns45686:0crwdne45686:0
+        content: crwdns45688:0{{ImplantBaseChance}}crwdne45688:0
+      talentDefShredDebuff:
+        text: crwdns45690:0crwdne45690:0
+        content: >-
+          crwdns45692:0{{BugAtkDown}}crwdnd45692:0{{BugDefDown}}crwdnd45692:0{{BugSpdDown}}crwdnd45692:0:BR:crwdnd45692:0{{BugBaseChance}}crwdnd45692:0:BR:crwdnd45692:0:BR:crwdne45692:0
+      ultDefShredDebuff:
+        text: crwdns45694:0crwdne45694:0
+        content: crwdns45696:0{{UltBaseChance}}crwdnd45696:0{{UltDefShred}}crwdne45696:0
+      targetDebuffs:
+        text: crwdns45698:0crwdne45698:0
+        content: >-
+          crwdns45700:0{{BugBaseChance}}crwdnd45700:0:BR:crwdnd45700:0:BR:crwdnd45700:0:BR:crwdnd45700:0:BR:crwdne45700:0
+      e2Vulnerability:
+        text: crwdns45702:0crwdne45702:0
+        content: crwdns45704:0crwdne45704:0
+  SilverWolfLv999:
+    Content:
+      godmodePlayer:
+        text: crwdns46910:0crwdne46910:0
+        content: >-
+          crwdns46912:0{{lootboxScaling}}crwdnd46912:0:BR:crwdne46912:0
+      punchlineStacks:
+        text: crwdns46914:0crwdne46914:0
+        content: crwdns46916:0crwdne46916:0
+      certifiedBanger:
+        text: crwdns46918:0crwdne46918:0
+        content: >-
+          crwdns46920:0{{talentCBScaling}}crwdnd46920:0:BR:crwdnd46920:0{{lootboxScaling}}crwdnd46920:0:BR:crwdnd46920:0:BR:crwdnd46920:0:BR:crwdne46920:0
+      certifiedBangerStacks:
+        text: crwdns46922:0crwdne46922:0
+        content: >-
+          crwdns46924:0{{talentCBScaling}}crwdnd46924:0:BR:crwdnd46924:0{{lootboxScaling}}crwdnd46924:0:BR:crwdnd46924:0:BR:crwdnd46924:0:BR:crwdne46924:0
+      hiddenMmr:
+        text: crwdns46926:0crwdne46926:0
+        content: crwdns46928:0{{hiddenMmrCrStep}}crwdnd46928:0{{hiddenMmrCdStep}}crwdne46928:0
+      spdToElation:
+        text: crwdns46930:0crwdne46930:0
+        content: crwdns46932:0crwdne46932:0
+      e1Vulnerability:
+        text: crwdns46934:0crwdne46934:0
+        content: crwdns46936:0crwdne46936:0
+      e4PunchlineBoost:
+        text: crwdns46938:0crwdne46938:0
+        content: crwdns46940:0crwdne46940:0
+      e6Merrymake:
+        text: crwdns46942:0crwdne46942:0
+        content: crwdns46944:0crwdne46944:0
+      e6ResPen:
+        text: crwdns46946:0crwdne46946:0
+        content: >-
+          crwdns46948:0crwdne46948:0
+  SparkleB1:
+    Content:
+      skillBuffs:
+        text: crwdns46426:0crwdne46426:0
+        content: >-
+          crwdns46428:0{{skillCdBuffScaling}}crwdnd46428:0{{skillCdBuffBase}}crwdnd46428:0:BR:crwdnd46428:0:BR:crwdne46428:0
+      cipherBuff:
+        text: crwdns46430:0crwdne46430:0
+        content: >-
+          crwdns46432:0{{cipherTalentStackBoost}}crwdnd46432:0:BR:crwdne46432:0
+      talentStacks:
+        text: crwdns46434:0crwdne46434:0
+        content: >-
+          crwdns46436:0{{talentStackScaling}}crwdnd46436:0:BR:crwdne46436:0
+      teamAtkBuff:
+        text: crwdns46438:0crwdne46438:0
+        content: crwdns46440:0crwdne46440:0
+      e1SpdBuff:
+        text: crwdns46442:0crwdne46442:0
+        content: crwdns46444:0crwdne46444:0
+      e2DefPen:
+        text: crwdns46446:0crwdne46446:0
+        content: crwdns46448:0crwdne46448:0
+    TeammateContent:
+      teammateCDValue:
+        text: crwdns46450:0crwdne46450:0
+        content: crwdns46452:0{{skillCdBuffScaling}}crwdnd46452:0{{skillCdBuffBase}}crwdne46452:0
+  Sparxie:
+    Content:
+      enhancedBasic:
+        text: crwdns46594:0crwdne46594:0
+        content: crwdns46596:0crwdne46596:0
+      punchlineStacks:
+        text: crwdns46598:0crwdne46598:0
+        content: >-
+          crwdns46600:0:BR:crwdnd46600:0:BR:crwdne46600:0
+      certifiedBangerStacks:
+        text: crwdns46602:0crwdne46602:0
+        content: >-
+          crwdns46604:0:BR:crwdnd46604:0{{ebaPrimaryScaling}}crwdnd46604:0{{ebaAdjacentScaling}}crwdnd46604:0{{ebaBounceScaling}}crwdnd46604:0:BR:crwdnd46604:0{{ultElationScaling}}crwdne46604:0
+      engagementFarmingStacks:
+        text: crwdns46606:0crwdne46606:0
+        content: crwdns46608:0{{ebaBounceScaling}}crwdne46608:0
+      certifiedBanger:
+        text: crwdns46610:0crwdne46610:0
+        content: >-
+          crwdns46612:0:BR:crwdnd46612:0{{ebaPrimaryScaling}}crwdnd46612:0{{ebaAdjacentScaling}}crwdnd46612:0{{ebaBounceScaling}}crwdnd46612:0:BR:crwdnd46612:0{{ultElationScaling}}crwdne46612:0
+      atkToElation:
+        text: crwdns46614:0crwdne46614:0
+        content: crwdns46616:0crwdne46616:0
+      punchlineCritDmg:
+        text: crwdns46618:0crwdne46618:0
+        content: crwdns46620:0crwdne46620:0
+      e1PunchlineResPen:
+        text: crwdns46622:0crwdne46622:0
+        content: crwdns46624:0crwdne46624:0
+      e2ThrillStacks:
+        text: crwdns46626:0crwdne46626:0
+        content: crwdns46628:0crwdne46628:0
+      e4UltElation:
+        text: crwdns46630:0crwdne46630:0
+        content: crwdns46632:0crwdne46632:0
+      e6ResPen:
+        text: crwdns46634:0crwdne46634:0
+        content: crwdns46636:0crwdne46636:0
+  Sunday:
+    Content:
+      skillDmgBuff:
+        text: crwdns41544:0crwdne41544:0
+        content: >-
+          crwdns44254:0{{DmgBoost}}crwdnd44254:0{{SummonDmgBoost}}crwdne44254:0
+      talentCrBuffStacks:
+        text: crwdns41548:0crwdne41548:0
+        content: crwdns41550:0{{CritRateBoost}}crwdne41550:0
+      techniqueDmgBuff:
+        text: crwdns41552:0crwdne41552:0
+        content: crwdns41554:0crwdne41554:0
+      e1DefPen:
+        text: crwdns41556:0crwdne41556:0
+        content: >-
+          crwdns41558:0crwdne41558:0
+      e2DmgBuff:
+        text: crwdns41560:0crwdne41560:0
+        content: crwdns41562:0crwdne41562:0
+    TeammateContent:
+      beatified:
+        text: crwdns41564:0crwdne41564:0
+        content: >-
+          crwdns41566:0{{CritBuffScaling}}crwdnd41566:0{{CritBuffFlat}}crwdne41566:0
+      teammateCDValue:
+        text: crwdns41568:0crwdne41568:0
+        content: >-
+          crwdns41570:0{{CritBuffScaling}}crwdnd41570:0{{CritBuffFlat}}crwdne41570:0
+      e6CrToCdConversion:
+        text: crwdns41572:0crwdne41572:0
+        content: >-
+          crwdns41574:0crwdne41574:0
+  Sushang:
+    Content:
+      ultBuffedState:
+        text: crwdns41576:0crwdne41576:0
+        content: >-
+          crwdns44256:0{{ultBuffedAtk}}crwdne44256:0
+      skillExtraHits:
+        text: crwdns41580:0crwdne41580:0
+        content: crwdns41582:0crwdne41582:0
+      skillTriggerStacks:
+        text: crwdns41584:0crwdne41584:0
+        content: crwdns44258:0crwdne44258:0
+      talentSpdBuffStacks:
+        text: crwdns41588:0crwdne41588:0
+        content: >-
+          crwdns44260:0{{talentSpdBuffValue}}crwdnd44260:0:BR:crwdnd44260:0:E6:crwdne44260:0
+      e2DmgReductionBuff:
+        text: crwdns41592:0crwdne41592:0
+        content: crwdns44416:0crwdne44416:0
+  TheDahlia:
+    Content:
+      zoneActive:
+        text: crwdns46160:0crwdne46160:0
+        content: crwdns46162:0crwdne46162:0
+      ultDefPen:
+        text: crwdns46164:0crwdne46164:0
+        content: crwdns46166:0{{DefShred}}crwdne46166:0
+      dancePartner:
+        text: crwdns46168:0crwdne46168:0
+        content: crwdns46170:0{{SBScaling}}crwdne46170:0
+      superBreakDmg:
+        text: crwdns46172:0crwdne46172:0
+        content: crwdns46174:0crwdne46174:0
+      spdBuff:
+        text: crwdns46176:0crwdne46176:0
+        content: crwdns46178:0crwdne46178:0
+      e1Buffs:
+        text: crwdns46180:0crwdne46180:0
+        content: crwdns46182:0crwdne46182:0
+      e2ResPen:
+        text: crwdns46184:0crwdne46184:0
+        content: crwdns46186:0crwdne46186:0
+      e4Vuln:
+        text: crwdns46188:0crwdne46188:0
+        content: crwdns46190:0crwdne46190:0
+      e6BeBuff:
+        text: crwdns46192:0crwdne46192:0
+        content: crwdns46194:0crwdne46194:0
+    TeammateContent:
+      beConversion:
+        text: crwdns46196:0crwdne46196:0
+        content: crwdns46198:0crwdne46198:0
+      teammateBeValue:
+        text: crwdns46200:0crwdne46200:0
+        content: >-
+          crwdns46202:0:BR:crwdne46202:0
+  TheHerta:
+    Content:
+      enhancedSkill:
+        text: crwdns43876:0crwdne43876:0
+        content: crwdns43878:0crwdne43878:0
+      eruditionTeammate:
+        text: crwdns43880:0crwdne43880:0
+        content: >-
+          crwdns44418:0{{PrimaryScalingBonus}}crwdnd44418:0{{AdjacentScalingBonus}}crwdnd44418:0:BR:crwdnd44418:0{{PrimaryScalingBonus}}crwdnd44418:0{{AdjacentScalingBonus}}crwdnd44418:0:BR:crwdnd44418:0:A4:crwdne44418:0
+      ultAtkBuff:
+        text: crwdns43884:0crwdne43884:0
+        content: >-
+          crwdns43886:0{{AtkBuff}}crwdne43886:0
+      interpretationStacks:
+        text: crwdns43888:0crwdne43888:0
+        content: >-
+          crwdns44420:0{{PrimaryScalingBonus}}crwdnd44420:0{{AdjacentScalingBonus}}crwdnd44420:0:BR:crwdnd44420:0{{PrimaryScalingBonus}}crwdnd44420:0{{AdjacentScalingBonus}}crwdnd44420:0:BR:crwdnd44420:0:E1:crwdne44420:0
+      totalInterpretationStacks:
+        text: crwdns43892:0crwdne43892:0
+        content: crwdns43894:0crwdne43894:0
+      e1BonusStacks:
+        text: crwdns43896:0crwdne43896:0
+        content: crwdns43898:0crwdne43898:0
+      e4EruditionSpdBuff:
+        text: crwdns43900:0crwdne43900:0
+        content: crwdns43902:0crwdne43902:0
+      e6Buffs:
+        text: crwdns43904:0crwdne43904:0
+        content: crwdns43906:0crwdne43906:0
+  Tingyun:
+    Content:
+      benedictionBuff:
+        text: crwdns41596:0crwdne41596:0
+        content: >-
+          crwdns41598:0{{skillAtkBoostScaling}}crwdnd41598:0{{skillAtkBoostMax}}crwdnd41598:0{{skillLightningDmgBoostScaling}}crwdne41598:0
+      skillSpdBuff:
+        text: crwdns41600:0crwdne41600:0
+        content: crwdns41602:0crwdne41602:0
+      ultDmgBuff:
+        text: crwdns41604:0crwdne41604:0
+        content: "crwdns44422:0{{ultDmgBoost}}crwdnd44422:0:BR:crwdnd44422:0:E6:crwdne44422:0"
+      ultSpdBuff:
+        text: crwdns41608:0crwdne41608:0
+        content: crwdns44424:0crwdne44424:0
+    TeammateContent:
+      teammateAtkBuffValue:
+        text: crwdns41612:0crwdne41612:0
+        content: >-
+          crwdns41614:0{{skillAtkBoostScaling}}crwdnd41614:0{{skillAtkBoostMax}}crwdnd41614:0{{skillLightningDmgBoostScaling}}crwdne41614:0
+  Topaz:
+    Content:
+      enemyProofOfDebtDebuff:
+        text: crwdns41616:0crwdne41616:0
+        content: crwdns41618:0{{proofOfDebtFuaVulnerability}}crwdne41618:0
+      numbyEnhancedState:
+        text: crwdns41620:0crwdne41620:0
+        content: crwdns41622:0{{enhancedStateFuaScalingBoost}}crwdnd41622:0{{enhancedStateFuaCdBoost}}crwdne41622:0
+      e1DebtorStacks:
+        text: crwdns41624:0crwdne41624:0
+        content: crwdns44426:0crwdne44426:0
+  TrailblazerDestruction:
+    Content:
+      enhancedUlt:
+        text: crwdns41628:0crwdne41628:0
+        content: >-
+          crwdns44270:0:BR:crwdnd44270:0{{ultScaling}}crwdnd44270:0:BR:crwdnd44270:0:Blowout:crwdnd44270:0{{ultEnhancedScaling}}crwdnd44270:0{{ultEnhancedScaling2}}crwdne44270:0
+      talentStacks:
+        text: crwdns41632:0crwdne41632:0
+        content: crwdns41634:0{{talentAtkScalingValue}}crwdne41634:0
+  TrailblazerElation:
+    Content:
+      punchlineStacks:
+        text: crwdns46950:0crwdne46950:0
+        content: crwdns46952:0crwdne46952:0
+      certifiedBanger:
+        text: crwdns46954:0crwdne46954:0
+        content: crwdns46956:0{{skillAdditionalElationScaling}}crwdne46956:0
+      certifiedBangerStacks:
+        text: crwdns46958:0crwdne46958:0
+        content: crwdns46960:0{{skillAdditionalElationScaling}}crwdne46960:0
+      ultCdBuff:
+        text: crwdns46962:0crwdne46962:0
+        content: crwdns46964:0crwdne46964:0
+      atkToElation:
+        text: crwdns46966:0crwdne46966:0
+        content: crwdns46968:0crwdne46968:0
+      e2UltElation:
+        text: crwdns46970:0crwdne46970:0
+        content: crwdns46972:0crwdne46972:0
+      e4Vulnerability:
+        text: crwdns46974:0crwdne46974:0
+        content: crwdns46976:0crwdne46976:0
+      e6CritDmg:
+        text: crwdns46978:0crwdne46978:0
+        content: crwdns46980:0crwdne46980:0
+  TrailblazerHarmony:
+    Content:
+      backupDancer:
+        text: crwdns41636:0crwdne41636:0
+        content: >-
+          crwdns44272:0{{ultBeScaling}}crwdne44272:0
+      superBreakDmg:
+        text: crwdns41640:0crwdne41640:0
+        content: >-
+          crwdns41642:0:BR:crwdne41642:0
+      skillHitsOnTarget:
+        text: crwdns41644:0crwdne41644:0
+        content: crwdns41646:0crwdne41646:0
+      e2EnergyRegenBuff:
+        text: crwdns41648:0crwdne41648:0
+        content: crwdns44274:0crwdne44274:0
+    TeammateContent:
+      teammateBeValue:
+        text: crwdns41652:0crwdne41652:0
+        content: crwdns41654:0crwdne41654:0
+  TrailblazerPreservation:
+    Content:
+      enhancedBasic:
+        text: crwdns41656:0crwdne41656:0
+        content: crwdns41658:0{{basicEnhancedAtkScaling}}crwdne41658:0
+      skillActive:
+        text: crwdns41660:0crwdne41660:0
+        content: crwdns41662:0{{skillDamageReductionValue}}crwdne41662:0
+      shieldActive:
+        text: crwdns41664:0crwdne41664:0
+        content: crwdns41666:0crwdne41666:0
+      e6DefStacks:
+        text: crwdns41668:0crwdne41668:0
+        content: crwdns44428:0crwdne44428:0
+  TrailblazerRemembrance:
+    Content:
+      enhancedBasic:
+        text: crwdns46204:0crwdne46204:0
+        content: >-
+          crwdns46206:0:BR:crwdnd46206:0{{Scaling}}crwdnd46206:0{{Scaling}}crwdne46206:0
+      memoSkillHits:
+        text: crwdns43908:0crwdne43908:0
+        content: >-
+          crwdns43910:0{{SingleScaling}}crwdnd43910:0{{AoeScaling}}crwdne43910:0
+      teamCdBuff:
+        text: crwdns43912:0crwdne43912:0
+        content: >-
+          crwdns43914:0{{ScalingBuff}}crwdnd43914:0{{FlatBuff}}crwdne43914:0
+      memsSupport:
+        text: >-
+          crwdns43916:0crwdne43916:0
+        content: >-
+          crwdns44430:0{{TrueDmgScaling}}crwdnd44430:0:BR:crwdnd44430:0:E1:crwdnd44430:0:BR:crwdnd44430:0:E4:crwdne44430:0
+      energyTrueDmgValue:
+        text: crwdns43920:0crwdne43920:0
+        content: >-
+          crwdns43922:0crwdne43922:0
+      e1CrBuff:
+        text: crwdns43924:0crwdne43924:0
+        content: >-
+          crwdns43926:0crwdne43926:0
+      e4TrueDmgBoost:
+        text: crwdns43928:0crwdne43928:0
+        content: >-
+          crwdns43930:0crwdne43930:0
+      e6UltCrBoost:
+        text: crwdns43932:0crwdne43932:0
+        content: >-
+          crwdns43934:0crwdne43934:0
+    TeammateContent:
+      memCDValue:
+        text: >-
+          crwdns43936:0crwdne43936:0
+        content: >-
+          crwdns43938:0{{ScalingBuff}}crwdnd43938:0{{FlatBuff}}crwdne43938:0
+  Tribbie:
+    Content:
+      numinosity:
+        text: crwdns44622:0crwdne44622:0
+        content: crwdns44624:0{{ResPen}}crwdne44624:0
+      ultZone:
+        text: crwdns44626:0crwdne44626:0
+        content: crwdns44628:0{{UltScaling}}crwdnd44628:0{{ZoneVulnerability}}crwdnd44628:0{{AdditionalDmgScaling}}crwdne44628:0
+      alliesMaxHp:
+        text: crwdns44630:0crwdne44630:0
+        content: crwdns44632:0crwdne44632:0
+      talentFuaStacks:
+        text: crwdns44634:0crwdne44634:0
+        content: crwdns44636:0crwdne44636:0
+      cyreneSpecialEffect:
+        text: crwdns46114:0crwdne46114:0
+        content: crwdns46116:0crwdne46116:0
+      e1TrueDmg:
+        text: crwdns44638:0crwdne44638:0
+        content: crwdns44640:0crwdne44640:0
+      e2AdditionalDmg:
+        text: crwdns44642:0crwdne44642:0
+        content: crwdns44644:0crwdne44644:0
+      e4DefPen:
+        text: crwdns44646:0crwdne44646:0
+        content: crwdns44648:0crwdne44648:0
+      e6FuaScaling:
+        text: crwdns44650:0crwdne44650:0
+        content: crwdns44652:0crwdne44652:0
+  WeltB1:
+    Content:
+      enemySlowed:
+        text: crwdns46982:0crwdne46982:0
+        content: crwdns46984:0{{talentAdditionalScaling}}crwdne46984:0
+      enemyWeightless:
+        text: crwdns46986:0crwdne46986:0
+        content: >-
+          crwdns46988:0:BR:crwdnd46988:0:BR:crwdne46988:0
+      retributionDmgStacks:
+        text: crwdns46990:0crwdne46990:0
+        content: crwdns46992:0crwdne46992:0
+      ehrToAtkBoost:
+        text: crwdns46994:0crwdne46994:0
+        content: crwdns46996:0crwdne46996:0
+      traceAdditionalDmg:
+        text: crwdns46998:0crwdne46998:0
+        content: crwdns47000:0crwdne47000:0
+      skillExtraHits:
+        text: crwdns47002:0crwdne47002:0
+        content: >-
+          crwdns47004:0{{skillScaling}}crwdnd47004:0{{skillScaling}}crwdne47004:0
+      e1WeightlessAdditionalDmg:
+        text: crwdns47006:0crwdne47006:0
+        content: crwdns47008:0crwdne47008:0
+      e4WeightlessResPen:
+        text: crwdns47010:0crwdne47010:0
+        content: crwdns47012:0crwdne47012:0
+      e6SlowedCrCdBoost:
+        text: crwdns47014:0crwdne47014:0
+        content: crwdns47016:0crwdne47016:0
+  Xueyi:
+    Content:
+      beToDmgBoost:
+        text: crwdns41688:0crwdne41688:0
+        content: crwdns41690:0crwdne41690:0
+      enemyToughness50:
+        text: crwdns41692:0crwdne41692:0
+        content: crwdns41694:0crwdne41694:0
+      toughnessReductionDmgBoost:
+        text: crwdns41696:0crwdne41696:0
+        content: crwdns41698:0{{ultBoostMax}}crwdne41698:0
+      fuaHits:
+        text: crwdns41700:0crwdne41700:0
+        content: >-
+          crwdns41702:0{{fuaScaling}}crwdne41702:0
+      e4BeBuff:
+        text: crwdns41704:0crwdne41704:0
+        content: crwdns44434:0crwdne44434:0
+  Yanqing:
+    Content:
+      ultBuffActive:
+        text: crwdns41708:0crwdne41708:0
+        content: crwdns41710:0{{ultCdBuffValue}}crwdne41710:0
+      soulsteelBuffActive:
+        text: crwdns41712:0crwdne41712:0
+        content: >-
+          crwdns41714:0{{talentCrBuffValue}}crwdnd41714:0{{talentCdBuffValue}}crwdnd41714:0:BR:crwdnd41714:0{{ultCdBuffValue}}crwdnd41714:0:BR:crwdnd41714:0:BR:crwdnd41714:0:E2:crwdne41714:0
+      critSpdBuff:
+        text: crwdns41716:0crwdne41716:0
+        content: crwdns44282:0crwdne44282:0
+      e1TargetFrozen:
+        text: crwdns41720:0crwdne41720:0
+        content: crwdns44436:0crwdne44436:0
+      e4CurrentHp80:
+        text: crwdns41724:0crwdne41724:0
+        content: crwdns44438:0crwdne44438:0
+  Yaoguang:
+    Content:
+      punchlineStacks:
+        text: crwdns46638:0crwdne46638:0
+        content: crwdns46640:0crwdne46640:0
+      certifiedBangerStacks:
+        text: crwdns46642:0crwdne46642:0
+        content: crwdns46644:0crwdne46644:0
+      skillZoneActive:
+        text: crwdns46646:0crwdne46646:0
+        content: crwdns46648:0{{elationConversion}}crwdne46648:0
+      ultResPenBuff:
+        text: crwdns46650:0crwdne46650:0
+        content: crwdns46652:0{{resPen}}crwdne46652:0
+      certifiedBanger:
+        text: crwdns46654:0crwdne46654:0
+        content: >-
+          crwdns46656:0:BR:crwdnd46656:0{{greatBoonScaling}}crwdnd46656:0:BR:crwdnd46656:0:BR:crwdne46656:0
+      yaoguangAhaInstant:
+        text: crwdns46658:0crwdne46658:0
+        content: >-
+          crwdns46660:0{{punchlineCount}}crwdnd46660:0:BR:crwdnd46660:0:BR:crwdne46660:0
+      woesWhisperVulnerability:
+        text: >-
+          crwdns46662:0crwdne46662:0
+        content: crwdns46664:0{{woeWhisperVulnerability}}crwdne46664:0
+      traceSpdElation:
+        text: crwdns46666:0crwdne46666:0
+        content: crwdns46668:0crwdne46668:0
+      e1DefPen:
+        text: crwdns46670:0crwdne46670:0
+        content: crwdns46672:0crwdne46672:0
+      e2ZoneSpdBuff:
+        text: crwdns46674:0crwdne46674:0
+        content: crwdns46676:0crwdne46676:0
+      e6Merrymaking:
+        text: crwdns46678:0crwdne46678:0
+        content: crwdns46680:0crwdne46680:0
+    TeammateContent:
+      consumesSkillPoints:
+        text: crwdns46682:0crwdne46682:0
+        content: >-
+          crwdns46684:0:BR:crwdnd46684:0{{greatBoonScaling}}crwdne46684:0
+      teammateCertifiedBangerStacks:
+        text: crwdns46686:0crwdne46686:0
+        content: crwdns46688:0crwdne46688:0
+      teammateElationValue:
+        text: crwdns46690:0crwdne46690:0
+        content: >-
+          crwdns46692:0:BR:crwdne46692:0
+  Yukong:
+    Content:
+      teamImaginaryDmgBoost:
+        text: crwdns41728:0crwdne41728:0
+        content: crwdns41730:0crwdne41730:0
+      roaringBowstringsActive:
+        text: crwdns41732:0crwdne41732:0
+        content: 'crwdns41734:0{{skillAtkBuffValue}}crwdnd41734:0:BR:crwdnd41734:0:E4:crwdne41734:0'
+      ultBuff:
+        text: crwdns41736:0crwdne41736:0
+        content: >-
+          crwdns41738:0{{ultCrBuffValue}}crwdnd41738:0{{ultCdBuffValue}}crwdnd41738:0{{ultScaling}}crwdne41738:0
+      initialSpeedBuff:
+        text: crwdns41740:0crwdne41740:0
+        content: crwdns44440:0crwdne44440:0
+  Yunli:
+    Content:
+      blockActive:
+        text: crwdns41744:0crwdne41744:0
+        content: crwdns44286:0crwdne44286:0
+      ultCull:
+        text: 'crwdns41748:0crwdne41748:0'
+        content: >-
+          crwdns41750:0{{CullScaling}}crwdnd41750:0{{CullAdjacentScaling}}crwdnd41750:0{{CullAdditionalScaling}}crwdne41750:0
+      ultCullHits:
+        text: 'crwdns41752:0crwdne41752:0'
+        content: >-
+          crwdns41754:0{{CullScaling}}crwdnd41754:0{{CullAdjacentScaling}}crwdnd41754:0{{CullAdditionalScaling}}crwdne41754:0
+      counterAtkBuff:
+        text: crwdns41756:0crwdne41756:0
+        content: crwdns44288:0crwdne44288:0
+      e1UltBuff:
+        text: crwdns41760:0crwdne41760:0
+        content: 'crwdns44442:0crwdne44442:0'
+      e2DefShred:
+        text: crwdns41764:0crwdne41764:0
+        content: crwdns44292:0crwdne44292:0
+      e4ResBuff:
+        text: crwdns41768:0crwdne41768:0
+        content: "crwdns44294:0crwdne44294:0"
+      e6Buffs:
+        text: crwdns41772:0crwdne41772:0
+        content: >-
+          crwdns44296:0crwdne44296:0
