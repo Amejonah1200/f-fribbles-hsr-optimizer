@@ -16,6 +16,10 @@ import {
   UnstyledButton,
 } from '@mantine/core'
 import { IconRefresh } from '@tabler/icons-react'
+import {
+  keyFromSelector,
+  type SelectorKey,
+} from 'i18next'
 import { DEFAULT_CONFIG } from 'lib/characterPreview/color/colorPipelineConfig'
 import { oklchCharacterListColor } from 'lib/characterPreview/color/colorUtilsOklch'
 import { getCharacterConfig } from 'lib/conditionals/resolver/characterConfigRegistry'
@@ -66,32 +70,25 @@ const RARITY_COLORS: Record<number, string> = {
   3: 'blue',
 }
 
-/** The keys are typed as literals so i18next's type augmentation resolves them to their strings —
- * left as plain `string`, the typed t() falls back to a union that includes the resource tree's
- * object nodes, which aren't renderable */
-type PoolTitleKey =
-  | 'Pools.Character'
-  | 'Pools.LightCone'
-  | 'Pools.Standard'
-  | 'Pools.CollabCharacter'
-  | 'Pools.CollabLightCone'
-  | 'Pools.Departure'
-
-const POOL_TITLE_KEYS: Record<number, PoolTitleKey> = {
-  11: 'Pools.Character',
-  12: 'Pools.LightCone',
-  1: 'Pools.Standard',
-  21: 'Pools.CollabCharacter',
-  22: 'Pools.CollabLightCone',
-  2: 'Pools.Departure',
+/** The rows look their labels up by a dynamic key, and the typed t() only takes literal
+ * selectors — keyFromSelector precomputes a key from one, so these maps stay data-driven and
+ * every key still resolves against the resource tree */
+const POOL_TITLE_KEYS: Record<number, SelectorKey> = {
+  11: keyFromSelector(($) => $.Pools.Character, { ns: 'warpHistoryTab' }),
+  12: keyFromSelector(($) => $.Pools.LightCone, { ns: 'warpHistoryTab' }),
+  1: keyFromSelector(($) => $.Pools.Standard, { ns: 'warpHistoryTab' }),
+  21: keyFromSelector(($) => $.Pools.CollabCharacter, { ns: 'warpHistoryTab' }),
+  22: keyFromSelector(($) => $.Pools.CollabLightCone, { ns: 'warpHistoryTab' }),
+  2: keyFromSelector(($) => $.Pools.Departure, { ns: 'warpHistoryTab' }),
 }
 
-type ResultKey = 'Results.Won' | 'Results.Lost' | 'Results.Guaranteed'
+/** The pool a warp type outside the map stands for */
+const POOL_OTHER_TITLE_KEY = keyFromSelector(($) => $.Pools.Other, { ns: 'warpHistoryTab' })
 
-const RESULT_KEYS: Record<WarpPullResult, ResultKey> = {
-  won: 'Results.Won',
-  lost: 'Results.Lost',
-  guaranteed: 'Results.Guaranteed',
+const RESULT_KEYS: Record<WarpPullResult, SelectorKey> = {
+  won: keyFromSelector(($) => $.Results.Won, { ns: 'warpHistoryTab' }),
+  lost: keyFromSelector(($) => $.Results.Lost, { ns: 'warpHistoryTab' }),
+  guaranteed: keyFromSelector(($) => $.Results.Guaranteed, { ns: 'warpHistoryTab' }),
 }
 
 /** The colors each 50/50 outcome fades the row's right edge into */
@@ -503,7 +500,7 @@ function CurrentBanners({ current }: { current: number[] }) {
   return (
     <Flex direction='column' gap={8}>
       <Text size='sm' fw={600} c='dimmed'>
-        {t('CurrentBanners.Title')}
+        {t(($) => $.CurrentBanners.Title)}
       </Text>
       {characterIds.length > 0 && (
         <div style={CARD_ROW_STYLE}>
@@ -533,7 +530,7 @@ function FiveStarStrip({ fiveStars }: { fiveStars: WarpHistoryPull[] }) {
   if (fiveStars.length === 0) {
     return (
       <Text size='sm' fw={600} c='dimmed'>
-        {t('FiveStarStrip.Title', { total: 0 })}
+        {t(($) => $.FiveStarStrip.Title, { total: 0 })}
       </Text>
     )
   }
@@ -541,7 +538,7 @@ function FiveStarStrip({ fiveStars }: { fiveStars: WarpHistoryPull[] }) {
   return (
     <Flex direction='column' gap={6}>
       <Text size='sm' fw={600} c='dimmed'>
-        {t('FiveStarStrip.Title', { total: fiveStars.length })}
+        {t(($) => $.FiveStarStrip.Title, { total: fiveStars.length })}
       </Text>
       <Group gap={6} wrap='wrap'>
         {fiveStars.map((pull) => {
@@ -599,26 +596,26 @@ function StatsSection({ pool, pulls, currentFiveStarPity }: { pool: number | nul
   const { t } = useTranslation('warpHistoryTab')
   const stats = useMemo(() => warpStats(pulls), [pulls])
   const rows: [string, string][] = [
-    [t('Stats.TotalWarps'), String(stats.total)],
-    [t('Stats.FiveStarWarps'), String(stats.fiveStars)],
-    [t('Stats.FourStarWarps'), String(stats.fourStars)],
+    [t(($) => $.Stats.TotalWarps), String(stats.total)],
+    [t(($) => $.Stats.FiveStarWarps), String(stats.fiveStars)],
+    [t(($) => $.Stats.FourStarWarps), String(stats.fourStars)],
   ]
   // The departure warp's one-time guarantee isn't a counter to stand at, so it shows no current pity
   if (pool !== 2) {
-    rows.push([t('Stats.CurrentFiveStarPity'), currentFiveStarPity != null ? String(currentFiveStarPity) : '—'])
+    rows.push([t(($) => $.Stats.CurrentFiveStarPity), currentFiveStarPity != null ? String(currentFiveStarPity) : '—'])
   }
   rows.push(
-    [t('Stats.AvgFiveStarPity'), stats.avgFiveStarPity != null ? stats.avgFiveStarPity.toFixed(1) : '—'],
-    [t('Stats.AvgFourStarPity'), stats.avgFourStarPity != null ? stats.avgFourStarPity.toFixed(1) : '—'],
+    [t(($) => $.Stats.AvgFiveStarPity), stats.avgFiveStarPity != null ? stats.avgFiveStarPity.toFixed(1) : '—'],
+    [t(($) => $.Stats.AvgFourStarPity), stats.avgFourStarPity != null ? stats.avgFourStarPity.toFixed(1) : '—'],
   )
   if (pool !== 1 && pool !== 2) {
-    rows.push([t('Stats.WinRate'), stats.fiftyFiftyWinRate != null ? `${(stats.fiftyFiftyWinRate * 100).toFixed(1)}%` : '—'])
+    rows.push([t(($) => $.Stats.WinRate), stats.fiftyFiftyWinRate != null ? `${(stats.fiftyFiftyWinRate * 100).toFixed(1)}%` : '—'])
   }
 
   return (
     <Flex direction='column' gap={6}>
       <Text size='sm' fw={600} c='dimmed'>
-        {t('Stats.Title')}
+        {t(($) => $.Stats.Title)}
       </Text>
       {rows.map(([label, value]) => (
         <Flex key={label} justify='space-between' gap={8}>
@@ -645,15 +642,15 @@ export function WarpHistoryTab() {
 
   let content: ReactNode
   if (!ingest) {
-    content = <Placeholder text={t('Placeholder.IngestOff')} />
+    content = <Placeholder text={t(($) => $.Placeholder.IngestOff)} />
   } else if (!connected) {
-    content = <Placeholder text={t('Placeholder.Disconnected')} />
+    content = <Placeholder text={t(($) => $.Placeholder.Disconnected)} />
   } else if (hasScan || standing === 'known') {
     // A scan loads the history at once; without one, the history loads once the archiver
     // confirms it holds the account — no need to wait for the scanner to send it again
     content = <HistoryBody />
   } else if (standing === 'unknown') {
-    content = <Placeholder text={t('Placeholder.WaitingForScan')} />
+    content = <Placeholder text={t(($) => $.Placeholder.WaitingForScan)} />
   } else {
     content = <LoadingPlaceholder />
   }
@@ -661,7 +658,7 @@ export function WarpHistoryTab() {
   return (
     <Flex direction='column' align='center' gap='xl' style={{ maxWidth: '90%', width: '100%' }}>
       <Text fw={600} fz={28} mt={15}>
-        {t('Title')}
+        {t(($) => $.Title)}
       </Text>
       {content}
     </Flex>
@@ -781,7 +778,7 @@ function HistoryBody() {
     return (
       <Paper withBorder p={16} style={{ width: '100%' }}>
         <Center h={120}>
-          <Text c='red'>{t('Error', { message: error })}</Text>
+          <Text c='red'>{t(($) => $.Error, { message: error })}</Text>
         </Center>
       </Paper>
     )
@@ -798,7 +795,7 @@ function HistoryBody() {
       {pool == null
         ? (
           <Center h={120}>
-            <Text>{t('Empty')}</Text>
+            <Text>{t(($) => $.Empty)}</Text>
           </Center>
         )
         : (
@@ -837,7 +834,7 @@ function HistoryBody() {
                   <Tabs.List>
                     {presentPools.map((gachaType) => (
                       <Tabs.Tab key={gachaType} value={String(gachaType)}>
-                        {t(POOL_TITLE_KEYS[gachaType] ?? 'Pools.Other')}
+                        {t(POOL_TITLE_KEYS[gachaType] ?? POOL_OTHER_TITLE_KEY)}
                       </Tabs.Tab>
                     ))}
                   </Tabs.List>
@@ -882,11 +879,11 @@ function HistoryBody() {
                   </Group>
                   {anyFilter && (
                     <Button variant='subtle' size='xs' onClick={clearFilters}>
-                      {t('Filters.Clear')}
+                      {t(($) => $.Filters.Clear)}
                     </Button>
                   )}
                   {baseUrl && uid != null && (
-                    <Tooltip label={t('Filters.Refresh') /* Refresh */}>
+                    <Tooltip label={t(($) => $.Filters.Refresh)}>
                       <Button
                         variant='subtle'
                         size='xs'
@@ -896,7 +893,7 @@ function HistoryBody() {
                           void fetchHistory(baseUrl, uid)
                         }}
                       >
-                        {t('Filters.Refresh') /* Refresh */}
+                        {t(($) => $.Filters.Refresh)}
                       </Button>
                     </Tooltip>
                   )}
@@ -913,7 +910,7 @@ function HistoryBody() {
                       */
                       }
                       <Text size='sm' fw={600} c='dimmed'>
-                        {t('PulledBanners.Title')}
+                        {t(($) => $.PulledBanners.Title)}
                       </Text>
                       <Group gap={6} wrap='wrap'>
                         {timeline.map((gachaId) => {
@@ -941,8 +938,8 @@ function HistoryBody() {
                               }}
                             >
                               {bannerPool === 1 || bannerPool === 2
-                                ? t(POOL_TITLE_KEYS[bannerPool] ?? 'Pools.Other')
-                                : featuredName(banner?.title) ?? t('Filters.BannerOption', { id: gachaId })}
+                                ? t(POOL_TITLE_KEYS[bannerPool] ?? POOL_OTHER_TITLE_KEY)
+                                : featuredName(banner?.title) ?? t(($) => $.Filters.BannerOption, { id: gachaId })}
                             </Button>
                           )
                         })}
@@ -955,7 +952,7 @@ function HistoryBody() {
             {filtered.length === 0
               ? (
                 <Center h={120}>
-                  <Text>{anyFilter ? t('EmptyFiltered') : t('Empty')}</Text>
+                  <Text>{anyFilter ? t(($) => $.EmptyFiltered) : t(($) => $.Empty)}</Text>
                 </Center>
               )
               // The standard and departure warps report no 50/50 outcome, so their tables
@@ -1001,7 +998,7 @@ function PoolSection({ pulls, showResult }: { pulls: WarpHistoryPull[], showResu
   return (
     <Paper withBorder p={12}>
       <Text size='sm' fw={600} c='dimmed' mb={4}>
-        {t('Pulls.Title')}
+        {t(($) => $.Pulls.Title)}
       </Text>
       <Flex align='center' gap={8} mb={8}>
         <Badge size='sm' variant='light'>
@@ -1009,18 +1006,18 @@ function PoolSection({ pulls, showResult }: { pulls: WarpHistoryPull[], showResu
         </Badge>
         {hasMore && (
           <Text size='sm' c='dimmed'>
-            {t('ShowingLatest', { shown: shown.length, total: pulls.length })}
+            {t(($) => $.ShowingLatest, { shown: shown.length, total: pulls.length })}
           </Text>
         )}
       </Flex>
       <Table striped highlightOnHover>
         <Table.Thead>
           <Table.Tr>
-            <Table.Th>{t('Columns.Time')}</Table.Th>
-            <Table.Th>{t('Columns.Pity')}</Table.Th>
-            <Table.Th>{t('Columns.Item')}</Table.Th>
-            <Table.Th>{t('Columns.Rarity')}</Table.Th>
-            {showResult && <Table.Th>{t('Columns.Result')}</Table.Th>}
+            <Table.Th>{t(($) => $.Columns.Time)}</Table.Th>
+            <Table.Th>{t(($) => $.Columns.Pity)}</Table.Th>
+            <Table.Th>{t(($) => $.Columns.Item)}</Table.Th>
+            <Table.Th>{t(($) => $.Columns.Rarity)}</Table.Th>
+            {showResult && <Table.Th>{t(($) => $.Columns.Result)}</Table.Th>}
           </Table.Tr>
         </Table.Thead>
         <Table.Tbody>
@@ -1057,7 +1054,7 @@ function RunRow({ run, showResult }: { run: ThreeStarRun, showResult: boolean })
         {run.pity ?? '—'}
       </Table.Td>
       <Table.Td c='dimmed'>
-        {t('Collapsed', { times: run.count })}
+        {t(($) => $.Collapsed, { times: run.count })}
       </Table.Td>
       <Table.Td>
         <Text component='span' fw={600} c={RARITY_COLORS[3]}>

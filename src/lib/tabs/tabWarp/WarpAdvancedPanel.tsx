@@ -118,7 +118,7 @@ export function WarpAdvancedPanel(props: {
     <Flex direction='column' gap={12} style={{ marginTop: 16 }}>
       <Flex gap={16} justify='flex-end'>
         <Flex direction='column' gap={2} w={130}>
-          <HeaderText>{t('Runs') /* Runs */}</HeaderText>
+          <HeaderText>{t(($) => $.Runs)}</HeaderText>
           <NumberInput
             size='xs'
             min={1}
@@ -129,12 +129,12 @@ export function WarpAdvancedPanel(props: {
           />
         </Flex>
         <Flex direction='column' gap={2} w={170}>
-          <HeaderText>{t('Distribution') /* Distribution */}</HeaderText>
+          <HeaderText>{t(($) => $.Distribution)}</HeaderText>
           <Select
             size='xs'
             data={[
-              { value: AdvancedDistribution.EMPIRICAL, label: t('DistributionEmpirical') /* Empirical */ },
-              { value: AdvancedDistribution.CALCULATED, label: t('DistributionCalculated') /* Calculated */ },
+              { value: AdvancedDistribution.EMPIRICAL, label: t(($) => $.DistributionEmpirical) },
+              { value: AdvancedDistribution.CALCULATED, label: t(($) => $.DistributionCalculated) },
             ]}
             value={form.getValues().advancedDistribution}
             onChange={(val) => {
@@ -161,13 +161,13 @@ export function WarpAdvancedPanel(props: {
 
       <Flex gap={8} py={4}>
         <Button variant='subtle' size='xs' leftSection={<IconPlus size={14} />} onClick={addCharacterPull.open}>
-          {t('AddCharacterStep') /* Add character step */}
+          {t(($) => $.AddCharacterStep)}
         </Button>
         <Button variant='subtle' size='xs' leftSection={<IconPlus size={14} />} onClick={addLightConePull.open}>
-          {t('AddLightConeStep') /* Add light cone step */}
+          {t(($) => $.AddLightConeStep)}
         </Button>
         <Button variant='subtle' size='xs' leftSection={<IconPlus size={14} />} onClick={() => addIncomeStep(form)}>
-          {t('AddIncomeStep') /* Add income step */}
+          {t(($) => $.AddIncomeStep)}
         </Button>
         <HiddenSelectHost>
           <CharacterSelect
@@ -297,8 +297,8 @@ function PullStepRow(props: RowProps & { step: AdvancedPullStep }) {
       <SegmentedControl
         size='xs'
         data={[
-          { label: t('Character'), /* Character */ value: String(WarpType.CHARACTER) },
-          { label: t('LightCone'), /* Light Cone */ value: String(WarpType.LIGHTCONE) },
+          { label: t(($) => $.Character), /* Character */ value: String(WarpType.CHARACTER) },
+          { label: t(($) => $.LightCone), /* Light Cone */ value: String(WarpType.LIGHTCONE) },
         ]}
         value={String(step.warpType)}
         onChange={(val) => switchPullStepBanner(form, index, Number(val) as WarpType)}
@@ -310,7 +310,7 @@ function PullStepRow(props: RowProps & { step: AdvancedPullStep }) {
 
       <div className={classes.rowControls}>
         <Flex direction='column' gap={2} w={110}>
-          <HeaderText>{t('MaxPulls') /* Max pulls */}</HeaderText>
+          <HeaderText>{t(($) => $.MaxPulls)}</HeaderText>
           <NumberInput
             size='xs'
             min={1}
@@ -322,7 +322,7 @@ function PullStepRow(props: RowProps & { step: AdvancedPullStep }) {
           />
         </Flex>
         <Flex direction='column' gap={2}>
-          <HeaderText>{t('Required') /* Required */}</HeaderText>
+          <HeaderText>{t(($) => $.Required)}</HeaderText>
           <SegmentedControl
             size='xs'
             data={[
@@ -374,7 +374,7 @@ function IncomeStepRow(props: RowProps & { step: AdvancedIncomeStep }) {
       </div>
 
       <Flex direction='column' gap={2} style={{ flex: 1, maxWidth: 360 }}>
-        <HeaderText>{t('StepLabel') /* Label */}</HeaderText>
+        <HeaderText>{t(($) => $.StepLabel)}</HeaderText>
         <TextInput
           size='xs'
           value={step.label}
@@ -382,7 +382,7 @@ function IncomeStepRow(props: RowProps & { step: AdvancedIncomeStep }) {
         />
       </Flex>
       <Flex direction='column' gap={2} w={120}>
-        <HeaderText>{t('Warps') /* Warps */}</HeaderText>
+        <HeaderText>{t(($) => $.Warps)}</HeaderText>
         <NumberInput
           size='xs'
           min={0}

@@ -85,7 +85,7 @@ export function ArchiverAccountSelect() {
 
   return (
     <Flex direction='column'>
-      <div>{t('Import.LiveImport.AdvancedSettings.Account')}</div>
+      <div>{t(($) => $.Import.LiveImport.AdvancedSettings.Account)}</div>
       <Select
         data={accounts.map((account) => ({
           value: String(account.uid),

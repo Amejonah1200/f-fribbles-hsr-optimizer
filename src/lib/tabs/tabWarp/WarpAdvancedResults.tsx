@@ -7,9 +7,9 @@ import {
 import { getGameMetadata } from 'lib/state/gameMetadata'
 import classes from 'lib/tabs/tabWarp/WarpCalculatorTab.module.css'
 import {
-  AdvancedStepKind,
   type AdvancedPullStep,
   type AdvancedStep,
+  AdvancedStepKind,
   WarpType,
 } from 'lib/tabs/tabWarp/warpCalculatorTypes'
 import {
@@ -45,7 +45,7 @@ export function WarpAdvancedResults({ steps, simulation }: {
   if (pullSteps.length === 0) {
     return (
       <Text c='dimmed' size='sm' ta='center' mt={12}>
-        {tSections('NoPullSteps') /* No pull steps yet */}
+        {tSections(($) => $.NoPullSteps)}
       </Text>
     )
   }
@@ -65,9 +65,9 @@ export function WarpAdvancedResults({ steps, simulation }: {
       <Table className={classes.warpTable} style={TABLE_STYLE}>
         <Table.Thead>
           <Table.Tr>
-            <Table.Th style={{ textAlign: 'center', width: '25%' }}>{t('AdvancedTarget') /* Target */}</Table.Th>
-            <Table.Th style={{ textAlign: 'center' }}>{t('AdvancedChance') /* Chance */}</Table.Th>
-            <Table.Th style={{ textAlign: 'center' }}>{t('AdvancedAverage') /* Average */}</Table.Th>
+            <Table.Th style={{ textAlign: 'center', width: '25%' }}>{t(($) => $.AdvancedTarget)}</Table.Th>
+            <Table.Th style={{ textAlign: 'center' }}>{t(($) => $.AdvancedChance)}</Table.Th>
+            <Table.Th style={{ textAlign: 'center' }}>{t(($) => $.AdvancedAverage)}</Table.Th>
           </Table.Tr>
         </Table.Thead>
         <Table.Tbody>
@@ -90,13 +90,13 @@ export function WarpAdvancedResults({ steps, simulation }: {
           })}
 
           <OverallRow
-            label={tSections('AllSteps') /* All steps obtained */}
+            label={tSections(($) => $.AllSteps)}
             count={result?.allCount ?? 0}
             warpsSum={result?.allWarpsSum ?? 0}
             runs={runs}
           />
           <OverallRow
-            label={tSections('RequiredSteps') /* Required steps only */}
+            label={tSections(($) => $.RequiredSteps)}
             count={result?.requiredCount ?? 0}
             warpsSum={result?.requiredWarpsSum ?? 0}
             runs={runs}
@@ -140,8 +140,8 @@ function pullStepNames(pullSteps: AdvancedPullStep[]): string[] {
     const name = characterId != null
       ? metadata.characters[characterId]?.name
       : lightConeId != null
-        ? metadata.lightCones[lightConeId]?.name
-        : null
+      ? metadata.lightCones[lightConeId]?.name
+      : null
     if (name == null) return '—'
 
     // Keyed by banner + id so duplicate counting never crosses the two catalogs.
