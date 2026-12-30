@@ -28,7 +28,7 @@ import {
 } from 'react-i18next'
 
 const warpChanceColorScale = chroma.scale(['#df524bcc', '#efe959cc', '#89d86dcc']).domain([0, 0.33, 1])
-const chanceThreshold = 0.0005
+export const chanceThreshold = 0.0005
 
 function translateLabel(label: string) {
   const tCommon = tNs('common')
@@ -120,7 +120,7 @@ export function SkinDrawRows({ draws, rowKeyPrefix }: {
   )
 }
 
-function MilestoneRow({ label, wins, chance, disabled, cost, icon }: {
+export function MilestoneRow({ label, wins, chance, disabled, cost, icon }: {
   label: string,
   wins: number,
   chance: number,

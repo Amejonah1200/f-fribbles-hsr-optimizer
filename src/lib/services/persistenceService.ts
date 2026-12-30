@@ -211,6 +211,7 @@ export function loadSaveData(saveData: HsrOptimizerSaveFormat, autosave = true, 
     scannerState.setIngestCharacters(saveData.scannerSettings.ingestCharacters)
     scannerState.setIngestOnlyExistingCharacters(saveData.scannerSettings.ingestOnlyExistingCharacters ?? false)
     scannerState.setIngestWarpResources(saveData.scannerSettings.ingestWarpResources)
+    scannerState.setSelectedUid(saveData.scannerSettings.selectedUid ?? null)
 
     // For security, don't restore the websocket url if we're sanitizing (manual load)
     if (!sanitize && saveData.scannerSettings.customUrl) {

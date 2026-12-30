@@ -7,6 +7,11 @@ import {
   WarpIncomeOptions,
 } from 'lib/tabs/tabWarp/warpCalculatorController'
 import {
+  ADVANCED_DEFAULT_RUNS,
+  ADVANCED_MAX_RUNS,
+  ADVANCED_MIN_RUNS,
+  AdvancedDistribution,
+  AdvancedStepKind,
   DEFAULT_WARP_REQUEST,
   DEFAULT_WARP_TARGET,
   EidolonLevel,
@@ -19,6 +24,7 @@ import {
   type WarpTarget,
   WarpTargetKind,
   type WarpTargetResult,
+  WarpType,
 } from 'lib/tabs/tabWarp/warpCalculatorTypes'
 import {
   createSkinTarget,
@@ -332,6 +338,29 @@ test('split none and s5 target pulls only light cone milestones', () => {
 test('normalizeWarpRequest fills defaults for missing or empty input', () => {
   expect(normalizeWarpRequest(undefined)).toEqual(DEFAULT_WARP_REQUEST)
   expect(normalizeWarpRequest({})).toEqual(DEFAULT_WARP_REQUEST)
+})
+
+test('normalizeWarpRequest reads empty counters as account mode and keeps typed ones', () => {
+  // Empty — null, undefined, or a cleared NumberInput's "" — means "take the account's value";
+  // a typed number (even 0) is the user's own and survives the round trip. A saved plan from
+  // before the starlight split has no starlightCount and reads as empty (account mode) too
+  const empty = normalizeWarpRequest({
+    jades: '',
+    passes: '',
+    starlightCount: '',
+    pityCharacter: '',
+    pityLightCone: undefined,
+  })
+  expect(empty).toMatchObject({ jades: null, passes: null, starlightCount: null, pityCharacter: null, pityLightCone: null })
+  expect(normalizeWarpRequest({}).starlightCount).toBeNull()
+
+  const typed = normalizeWarpRequest({ jades: 8000, passes: 12, starlightCount: 1200, pityCharacter: 62, pityLightCone: 0 })
+  expect(typed).toMatchObject({ jades: 8000, passes: 12, starlightCount: 1200, pityCharacter: 62, pityLightCone: 0 })
+})
+
+test('normalizeWarpRequest floors fractional counters to whole numbers', () => {
+  const result = normalizeWarpRequest({ jades: 8000.7, passes: 12.9, starlightCount: 1200.9, pityCharacter: 62.5, pityLightCone: -3.2 })
+  expect(result).toMatchObject({ jades: 8000, passes: 12, starlightCount: 1200, pityCharacter: 62, pityLightCone: 0 })
 })
 
 test('normalizeWarpRequest keeps known income ids and drops unknown ones', () => {
@@ -753,6 +782,98 @@ test.each(['2', NaN, Infinity, -2, 0.5, null, undefined])('saved numeric fields 
 
   expect(result.targets).toEqual([DEFAULT_WARP_TARGET, skinTarget()])
   expect(result.simpleSkinGoal).toEqual(skinTarget().skin)
+})
+
+describe('Advanced mode normalization', () => {
+  test('defaults apply for missing advanced fields', () => {
+    const result = normalizeWarpRequest({})
+    expect(result.advancedSteps).toEqual([])
+    expect(result.advancedRuns).toBe(ADVANCED_DEFAULT_RUNS)
+    expect(result.advancedDistribution).toBe(AdvancedDistribution.EMPIRICAL)
+  })
+
+  test('steps with unknown kinds or non-object entries are dropped', () => {
+    const result = normalizeWarpRequest({
+      advancedSteps: [
+        { kind: 'bogus', id: 'a' },
+        null,
+        'string',
+        { kind: AdvancedStepKind.INCOME, id: 'b', warps: 10 },
+      ],
+    })
+    expect(result.advancedSteps).toEqual([
+      { kind: AdvancedStepKind.INCOME, id: 'b', label: '', warps: 10 },
+    ])
+  })
+
+  test('steps without an id get a generated one', () => {
+    const result = normalizeWarpRequest({ advancedSteps: [{ kind: AdvancedStepKind.PULL }] })
+    expect(result.advancedSteps[0]).toMatchObject({ id: 'advanced-step-1', kind: AdvancedStepKind.PULL })
+  })
+
+  test('income steps sanitize label and warps', () => {
+    const result = normalizeWarpRequest({
+      advancedSteps: [
+        { kind: AdvancedStepKind.INCOME, id: 'a', warps: -5 },
+        { kind: AdvancedStepKind.INCOME, id: 'b', warps: 12.7, label: 42 },
+        { kind: AdvancedStepKind.INCOME, id: 'c', warps: 'abc' },
+      ],
+    })
+    expect(result.advancedSteps).toEqual([
+      { kind: AdvancedStepKind.INCOME, id: 'a', label: '', warps: 0 },
+      { kind: AdvancedStepKind.INCOME, id: 'b', label: '', warps: 12 },
+      { kind: AdvancedStepKind.INCOME, id: 'c', label: '', warps: 0 },
+    ])
+  })
+
+  test('pull steps sanitize characterId, maxPulls and required', () => {
+    const result = normalizeWarpRequest({
+      advancedSteps: [
+        { kind: AdvancedStepKind.PULL, id: 'a', characterId: 42, maxPulls: 0, required: 'yes' },
+        { kind: AdvancedStepKind.PULL, id: 'b', maxPulls: -3 },
+        { kind: AdvancedStepKind.PULL, id: 'c', maxPulls: 2.5 },
+        { kind: AdvancedStepKind.PULL, id: 'd', maxPulls: '90', required: false },
+        { kind: AdvancedStepKind.PULL, id: 'e', maxPulls: '' },
+      ],
+    })
+    expect(result.advancedSteps).toEqual([
+      { kind: AdvancedStepKind.PULL, id: 'a', warpType: WarpType.CHARACTER, characterId: null, lightConeId: null, maxPulls: null, required: true },
+      { kind: AdvancedStepKind.PULL, id: 'b', warpType: WarpType.CHARACTER, characterId: null, lightConeId: null, maxPulls: null, required: true },
+      { kind: AdvancedStepKind.PULL, id: 'c', warpType: WarpType.CHARACTER, characterId: null, lightConeId: null, maxPulls: null, required: true },
+      { kind: AdvancedStepKind.PULL, id: 'd', warpType: WarpType.CHARACTER, characterId: null, lightConeId: null, maxPulls: 90, required: false },
+      { kind: AdvancedStepKind.PULL, id: 'e', warpType: WarpType.CHARACTER, characterId: null, lightConeId: null, maxPulls: null, required: true },
+    ])
+  })
+
+  test('light cone steps keep the light cone target and drop the character one', () => {
+    const result = normalizeWarpRequest({
+      advancedSteps: [
+        { kind: AdvancedStepKind.PULL, id: 'a', warpType: WarpType.LIGHTCONE, characterId: '1308', lightConeId: '21001', maxPulls: 80 },
+        { kind: AdvancedStepKind.PULL, id: 'b', warpType: 'bogus', lightConeId: 42 },
+      ],
+    })
+    expect(result.advancedSteps).toEqual([
+      { kind: AdvancedStepKind.PULL, id: 'a', warpType: WarpType.LIGHTCONE, characterId: null, lightConeId: '21001', maxPulls: 80, required: true },
+      // Unknown warpType falls back to the character banner; its non-string lightConeId is dropped.
+      { kind: AdvancedStepKind.PULL, id: 'b', warpType: WarpType.CHARACTER, characterId: null, lightConeId: null, maxPulls: null, required: true },
+    ])
+  })
+
+  test.each([
+    { raw: 0, expected: ADVANCED_MIN_RUNS },
+    { raw: -10, expected: ADVANCED_MIN_RUNS },
+    { raw: 2.7, expected: 2 },
+    { raw: 5_000_000, expected: ADVANCED_MAX_RUNS },
+    { raw: NaN, expected: ADVANCED_DEFAULT_RUNS },
+    { raw: undefined, expected: ADVANCED_DEFAULT_RUNS },
+  ])('advancedRuns clamps $raw to $expected', ({ raw, expected }) => {
+    expect(normalizeWarpRequest({ advancedRuns: raw }).advancedRuns).toBe(expected)
+  })
+
+  test('unknown distributions fall back to empirical while calculated is preserved', () => {
+    expect(normalizeWarpRequest({ advancedDistribution: 'bogus' }).advancedDistribution).toBe(AdvancedDistribution.EMPIRICAL)
+    expect(normalizeWarpRequest({ advancedDistribution: AdvancedDistribution.CALCULATED }).advancedDistribution).toBe(AdvancedDistribution.CALCULATED)
+  })
 })
 
 function expectPercent(actual: number, expectedPercent: number) {

@@ -3,11 +3,13 @@ import { AppPages } from 'lib/tabs/navigation/constants'
 export enum NewFeatureKey {
   WARP = 'warp',
   WARP_MULTI_TARGET = 'warp_multiTarget',
+  WARP_ADVANCED = 'warp_advanced',
   LEADERBOARD = 'leaderboard',
 }
 
 export const ACTIVE_NEW_FEATURES = new Set<string>([
   NewFeatureKey.LEADERBOARD,
+  NewFeatureKey.WARP_ADVANCED,
 ])
 
 export const PAGE_FEATURE_KEYS: Partial<Record<AppPages, NewFeatureKey>> = {

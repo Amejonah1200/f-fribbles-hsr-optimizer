@@ -30,7 +30,43 @@ export enum WarpIncomeType {
 export enum PlannerMode {
   SIMPLE = 'simple',
   MULTI = 'multi',
+  ADVANCED = 'advanced',
 }
+
+export enum AdvancedStepKind {
+  INCOME = 'income',
+  PULL = 'pull',
+}
+
+// Advanced mode plan steps, evaluated in order by the Monte Carlo simulation. Income steps add
+// warps to the balance; pull steps attempt to obtain exactly one 5★ (see warpSimulation.ts).
+export type AdvancedIncomeStep = {
+  kind: AdvancedStepKind.INCOME,
+  id: string,
+  label: string, // optional free-text, may be ''
+  warps: number, // >= 0
+}
+
+export type AdvancedPullStep = {
+  kind: AdvancedStepKind.PULL,
+  id: string,
+  warpType: WarpType, // which banner the step pulls from (character and light cone banners are independent)
+  characterId: CharacterId | null, // set when warpType = CHARACTER; null until chosen — the sim skips the step
+  lightConeId: LightConeId | null, // set when warpType = LIGHTCONE; null until chosen — the sim skips the step
+  maxPulls: number | null, // per-step attempt budget; null = no cap (default)
+  required: boolean, // true = must-get (pull through 50/50 losses); false = optional (abandon on a loss)
+}
+
+export type AdvancedStep = AdvancedIncomeStep | AdvancedPullStep
+
+export enum AdvancedDistribution {
+  EMPIRICAL = 'empirical', // observed PULL_NUM_STATS counts (default)
+  CALCULATED = 'calculated', // soft-pity model used by the PMF engine
+}
+
+export const ADVANCED_MIN_RUNS = 1
+export const ADVANCED_DEFAULT_RUNS = 100_000
+export const ADVANCED_MAX_RUNS = 1_000_000
 
 export enum WarpStrategy {
   E0 = 0, // E0 -> S1 -> E6 -> S5
@@ -83,18 +119,31 @@ export const StarlightMultiplier: Record<StarlightRefund, number> = {
 }
 
 export type WarpRequest = {
-  passes: number,
-  jades: number,
+  // An empty (null) budget means "start from the account's jades/passes/starlight", read live from
+  // the scanner's funds and materials; a typed number is the user's own and the scanner never
+  // overwrites it. Same account-mode contract as the pity counters below. `passes` holds the Pass
+  // tickets on hand; `starlightCount` holds the raw Undying Starlight, which the planner converts
+  // to passes at 20:1 when it resolves the plan's starting budget.
+  passes: number | null,
+  starlightCount: number | null,
+  jades: number | null,
   income: string[],
   targets: PlannerTarget[],
   simpleSkinGoal: SkinGoal | null,
   plannerMode: PlannerMode,
   strategy: WarpStrategy,
   starlight: StarlightRefund,
-  pityCharacter: number,
+  // An empty (null) pity counter means "start from the account's pity", read from the archiver's
+  // summary; a typed number is the user's own and the scanner never overwrites it. The guarantee
+  // only takes effect on its own while the pity box holds a number, or when no account is connected.
+  pityCharacter: number | null,
   guaranteedCharacter: boolean,
-  pityLightCone: number,
+  pityLightCone: number | null,
   guaranteedLightCone: boolean,
+  // Advanced mode keeps its own plan, independent from Multi's targets.
+  advancedSteps: AdvancedStep[],
+  advancedRuns: number,
+  advancedDistribution: AdvancedDistribution,
 }
 
 export enum WarpTargetKind {
@@ -148,6 +197,16 @@ export type EnrichedWarpRequest = {
   totalPasses: number,
   additionalPasses: number,
   totalJade: number,
+  // Enrichment runs on the planner's resolved values: empty (account-mode) budgets and pity have
+  // already been resolved into concrete numbers by then, so the enriched request always carries
+  // numbers here. `passes` is the resolved Pass tickets plus the starlight converted at 20:1.
+  jades: number,
+  passes: number,
+  starlightCount: number,
+  pityCharacter: number,
+  guaranteedCharacter: boolean,
+  pityLightCone: number,
+  guaranteedLightCone: boolean,
 } & WarpRequest
 
 export type WarpIncomeDefinition = {
@@ -170,18 +229,22 @@ export const DEFAULT_WARP_TARGET: WarpTarget = {
 }
 
 export const DEFAULT_WARP_REQUEST: WarpRequest = {
-  passes: 0,
-  jades: 0,
+  passes: null,
+  starlightCount: null,
+  jades: null,
   income: [],
   targets: [],
   simpleSkinGoal: null,
   plannerMode: PlannerMode.SIMPLE,
   strategy: WarpStrategy.E0,
   starlight: StarlightRefund.REFUND_AVG,
-  pityCharacter: 0,
+  pityCharacter: null,
   guaranteedCharacter: false,
-  pityLightCone: 0,
+  pityLightCone: null,
   guaranteedLightCone: false,
+  advancedSteps: [],
+  advancedRuns: ADVANCED_DEFAULT_RUNS,
+  advancedDistribution: AdvancedDistribution.EMPIRICAL,
 }
 
 function generateOption(version: string, phase: number, type: WarpIncomeType, passes: number): WarpIncomeDefinition {
